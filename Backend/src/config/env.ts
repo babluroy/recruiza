@@ -1,0 +1,26 @@
+import dotenv from 'dotenv';
+import path from 'path';
+
+dotenv.config({ path: path.resolve(process.cwd(), '.env') });
+
+export const config = {
+  port: parseInt(process.env.PORT || '5001', 10),
+  nodeEnv: process.env.NODE_ENV || 'development',
+  corsOrigin: process.env.CORS_ORIGIN || '*',
+  isProduction: process.env.NODE_ENV === 'production',
+  jwtSecret: process.env.JWT_SECRET || 'fallback_jwt_secret_change_in_production',
+  jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
+  frontendUrl: process.env.FRONTEND_URL || 'http://localhost:3000',
+  google: {
+    clientId: process.env.GOOGLE_CLIENT_ID || '',
+    clientSecret: process.env.GOOGLE_CLIENT_SECRET || '',
+    redirectUri: process.env.GOOGLE_REDIRECT_URI || 'http://localhost:5001/api/auth/google/callback',
+  },
+  outlook: {
+    clientId: process.env.OUTLOOK_CLIENT_ID || process.env.MICROSOFT_CLIENT_ID || '',
+    clientSecret: process.env.OUTLOOK_CLIENT_SECRET || process.env.MICROSOFT_CLIENT_SECRET || '',
+    redirectUri: process.env.OUTLOOK_REDIRECT_URI || process.env.MICROSOFT_REDIRECT_URI || 'http://localhost:5001/api/auth/outlook/callback',
+    tenantId: process.env.OUTLOOK_TENANT_ID || 'common',
+  }
+};
+
