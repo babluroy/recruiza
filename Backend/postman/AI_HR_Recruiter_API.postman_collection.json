@@ -1,0 +1,1472 @@
+{
+  "info": {
+    "_postman_id": "ai-hr-recruiter-api-collection",
+    "name": "AI HR Recruiter Agent API",
+    "description": "Comprehensive Postman collection for AI HR Recruiter Agent API with automated environment variable persistence, OAuth flows, Organization Management, Profiles, and Job Posts.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{authToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5001",
+      "type": "string"
+    },
+    {
+      "key": "authToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "userId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "orgId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "memberUserId",
+      "value": "2",
+      "type": "string"
+    },
+    {
+      "key": "profileId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "jobPostId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "magicToken",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01. System & Health",
+      "item": [
+        {
+          "name": "Root Welcome",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                ""
+              ]
+            },
+            "description": "Root welcome endpoint returning API status and docs pointer."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"API is online\", function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.status).to.eql(\"online\");",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "health"
+              ]
+            },
+            "description": "Check server uptime and operational health."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Health status UP\", function () {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.success).to.be.true;",
+                  "    pm.expect(json.data.status).to.eql(\"UP\");",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02. Authentication",
+      "item": [
+        {
+          "name": "Email & Password",
+          "item": [
+            {
+              "name": "Register User",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"recruiter{{$randomInt}}@example.com\",\n  \"password\": \"Password123!\"\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/register",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "register"
+                  ]
+                },
+                "description": "Registers a new user using email & password."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test(\"Registration successful (201)\", function () {",
+                      "    pm.response.to.have.status(201);",
+                      "    var res = pm.response.json();",
+                      "    pm.expect(res.success).to.be.true;",
+                      "    if (res.data && res.data.token) {",
+                      "        pm.collectionVariables.set(\"authToken\", res.data.token);",
+                      "        pm.environment.set(\"authToken\", res.data.token);",
+                      "        console.log(\"Saved authToken:\", res.data.token);",
+                      "    }",
+                      "    if (res.data && res.data.user) {",
+                      "        pm.collectionVariables.set(\"userId\", res.data.user.id);",
+                      "        pm.environment.set(\"userId\", res.data.user.id);",
+                      "    }",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Register With Organization",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"owner{{$randomInt}}@enterprise.com\",\n  \"password\": \"Password123!\",\n  \"companyName\": \"Acme AI Recruiter\",\n  \"phone\": \"+1-555-0199\",\n  \"plan\": \"enterprise\"\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/register-with-org",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "register-with-org"
+                  ]
+                },
+                "description": "Creates an account and organization simultaneously in one onboarding call."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test(\"Registration with Org successful (201)\", function () {",
+                      "    pm.response.to.have.status(201);",
+                      "    var res = pm.response.json();",
+                      "    pm.expect(res.success).to.be.true;",
+                      "    if (res.data && res.data.token) {",
+                      "        pm.collectionVariables.set(\"authToken\", res.data.token);",
+                      "        pm.environment.set(\"authToken\", res.data.token);",
+                      "    }",
+                      "    if (res.data && res.data.user) {",
+                      "        pm.collectionVariables.set(\"userId\", res.data.user.id);",
+                      "        pm.environment.set(\"userId\", res.data.user.id);",
+                      "    }",
+                      "    if (res.data && res.data.org) {",
+                      "        pm.collectionVariables.set(\"orgId\", res.data.org.id);",
+                      "        pm.environment.set(\"orgId\", res.data.org.id);",
+                      "    }",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Login",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"recruiter@example.com\",\n  \"password\": \"Password123!\"\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "login"
+                  ]
+                },
+                "description": "Login with email & password to retrieve JWT auth token."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test(\"Login status is 200\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "    var res = pm.response.json();",
+                      "    pm.expect(res.success).to.be.true;",
+                      "    if (res.data && res.data.token) {",
+                      "        pm.collectionVariables.set(\"authToken\", res.data.token);",
+                      "        pm.environment.set(\"authToken\", res.data.token);",
+                      "        console.log(\"Updated authToken:\", res.data.token);",
+                      "    }",
+                      "    if (res.data && res.data.user) {",
+                      "        pm.collectionVariables.set(\"userId\", res.data.user.id);",
+                      "        pm.environment.set(\"userId\", res.data.user.id);",
+                      "    }",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Get Current User Profile (/me)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/me",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "me"
+                  ]
+                },
+                "description": "Fetches user record for the authenticated bearer token."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test(\"Profile retrieved (200)\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "    var res = pm.response.json();",
+                      "    pm.expect(res.success).to.be.true;",
+                      "    pm.expect(res.data.user.email).to.be.a(\"string\");",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "OAuth - Google",
+          "item": [
+            {
+              "name": "Get Google OAuth URL",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/google/url",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "google",
+                    "url"
+                  ]
+                },
+                "description": "Generates Google OAuth consent screen URL."
+              }
+            },
+            {
+              "name": "Google OAuth Callback",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/google/callback?code=mock_google_code_here&redirect=false",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "google",
+                    "callback"
+                  ],
+                  "query": [
+                    {
+                      "key": "code",
+                      "value": "mock_google_code_here",
+                      "description": "Authorization code returned by Google"
+                    },
+                    {
+                      "key": "redirect",
+                      "value": "false",
+                      "description": "Set false to receive JSON instead of frontend redirect"
+                    }
+                  ]
+                },
+                "description": "Callback endpoint invoked with authorization code from Google."
+              }
+            },
+            {
+              "name": "Google Token Auth (Mobile / Single Sign-On)",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"idToken\": \"sample_google_id_token\",\n  \"accessToken\": \"sample_google_access_token\"\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/google",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "google"
+                  ]
+                },
+                "description": "Authenticate or sign up directly using an ID Token or Access Token from Google SDK."
+              }
+            }
+          ]
+        },
+        {
+          "name": "OAuth - Microsoft Outlook",
+          "item": [
+            {
+              "name": "Get Outlook OAuth URL",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/outlook/url",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "outlook",
+                    "url"
+                  ]
+                },
+                "description": "Generates Microsoft Outlook / 365 OAuth consent screen URL."
+              }
+            },
+            {
+              "name": "Outlook OAuth Callback",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/outlook/callback?code=mock_outlook_code_here&redirect=false",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "outlook",
+                    "callback"
+                  ],
+                  "query": [
+                    {
+                      "key": "code",
+                      "value": "mock_outlook_code_here",
+                      "description": "Authorization code returned by Microsoft"
+                    },
+                    {
+                      "key": "redirect",
+                      "value": "false",
+                      "description": "Set false to receive JSON response"
+                    }
+                  ]
+                },
+                "description": "Callback endpoint for Outlook OAuth authorization code exchange."
+              }
+            },
+            {
+              "name": "Outlook Token Auth",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"accessToken\": \"sample_microsoft_graph_access_token\"\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/outlook",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "outlook"
+                  ]
+                },
+                "description": "Authenticate directly with a Microsoft Graph access token."
+              }
+            }
+          ]
+        },
+        {
+          "name": "Passwordless / Magic Link",
+          "item": [
+            {
+              "name": "Send Magic Link (Email ID Auth)",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"candidate{{$randomInt}}@example.com\"\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/email-id/send",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "email-id",
+                    "send"
+                  ]
+                },
+                "description": "Generates a magic token and verification URL for passwordless login."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "pm.test(\"Magic token generated (200)\", function () {",
+                      "    pm.response.to.have.status(200);",
+                      "    var res = pm.response.json();",
+                      "    pm.expect(res.success).to.be.true;",
+                      "    if (res.data && res.data.token) {",
+                      "        pm.collectionVariables.set(\"magicToken\", res.data.token);",
+                      "        pm.environment.set(\"magicToken\", res.data.token);",
+                      "    }",
+                      "});"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Verify Magic Link (Email ID Auth)",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"candidate@example.com\",\n  \"token\": \"{{magicToken}}\"\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/email-id/verify",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "email-id",
+                    "verify"
+                  ]
+                },
+                "description": "Verifies token from magic link and logs user in."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "if (pm.response.code === 200) {",
+                      "    var res = pm.response.json();",
+                      "    if (res.data && res.data.token) {",
+                      "        pm.collectionVariables.set(\"authToken\", res.data.token);",
+                      "        pm.environment.set(\"authToken\", res.data.token);",
+                      "    }",
+                      "}"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Send Magic Link (Alias /magic-link/send)",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"candidate2@example.com\"\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/magic-link/send",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "magic-link",
+                    "send"
+                  ]
+                },
+                "description": "Alias endpoint to send magic link."
+              }
+            },
+            {
+              "name": "Verify Magic Link (Alias /magic-link/verify)",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"candidate2@example.com\",\n  \"token\": \"{{magicToken}}\"\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/magic-link/verify",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "magic-link",
+                    "verify"
+                  ]
+                },
+                "description": "Alias endpoint to verify magic link."
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03. Organizations",
+      "item": [
+        {
+          "name": "Create Organization",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyName\": \"TalentForge AI\",\n  \"phone\": \"+1-800-555-0144\",\n  \"plan\": \"pro\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/orgs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "orgs"
+              ]
+            },
+            "description": "Creates a new organization under the authenticated user (limit: 10 per account)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Organization created (201)\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "    var res = pm.response.json();",
+                  "    pm.expect(res.success).to.be.true;",
+                  "    if (res.data && res.data.id) {",
+                  "        pm.collectionVariables.set(\"orgId\", res.data.id);",
+                  "        pm.environment.set(\"orgId\", res.data.id);",
+                  "        console.log(\"Saved orgId:\", res.data.id);",
+                  "    }",
+                  "    if (res.data && res.data.token) {",
+                  "        pm.collectionVariables.set(\"authToken\", res.data.token);",
+                  "        pm.environment.set(\"authToken\", res.data.token);",
+                  "        console.log(\"Saved authToken:\", res.data.token);",
+                  "    }",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get All Organizations",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/orgs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "orgs"
+              ]
+            },
+            "description": "List all organizations the authenticated user belongs to."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Organizations retrieved (200)\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    var res = pm.response.json();",
+                  "    pm.expect(res.success).to.be.true;",
+                  "    pm.expect(res.data).to.be.an(\"array\");",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Organization By ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/orgs/{{orgId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "orgs",
+                "{{orgId}}"
+              ]
+            },
+            "description": "Retrieve single organization details by integer ID."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Organization retrieved (200)\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    var res = pm.response.json();",
+                  "    pm.expect(res.success).to.be.true;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Organization (PUT)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyName\": \"TalentForge AI Global Inc\",\n  \"phone\": \"+1-800-555-9999\",\n  \"plan\": \"enterprise\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/orgs/{{orgId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "orgs",
+                "{{orgId}}"
+              ]
+            },
+            "description": "Full update of organization details."
+          }
+        },
+        {
+          "name": "Update Organization (PATCH)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyName\": \"TalentForge AI Solutions\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/orgs/{{orgId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "orgs",
+                "{{orgId}}"
+              ]
+            },
+            "description": "Partial update of organization details."
+          }
+        },
+        {
+          "name": "Delete Organization",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/orgs/{{orgId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "orgs",
+                "{{orgId}}"
+              ]
+            },
+            "description": "Deletes the organization with specified ID."
+          }
+        }
+      ]
+    },
+    {
+      "name": "04. Organization Members",
+      "item": [
+        {
+          "name": "Get My Organizations & Roles",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/org-members/my-orgs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "org-members",
+                "my-orgs"
+              ]
+            },
+            "description": "Lists all organizations the current authenticated user belongs to with role assignments."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"My orgs retrieved (200)\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    var res = pm.response.json();",
+                  "    pm.expect(res.success).to.be.true;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Members of Organization",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/org-members/{{orgId}}/members",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "org-members",
+                "{{orgId}}",
+                "members"
+              ]
+            },
+            "description": "Lists all members and their roles for the specified organization."
+          }
+        },
+        {
+          "name": "Add Member to Organization",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": 2,\n  \"role\": \"member\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/org-members/{{orgId}}/members",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "org-members",
+                "{{orgId}}",
+                "members"
+              ]
+            },
+            "description": "Adds a user to the organization. Requires admin or owner role."
+          }
+        },
+        {
+          "name": "Update Member Role",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"admin\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/org-members/{{orgId}}/members/{{memberUserId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "org-members",
+                "{{orgId}}",
+                "members",
+                "{{memberUserId}}"
+              ]
+            },
+            "description": "Updates role of an existing org member (allowed roles: 'owner', 'admin', 'member')."
+          }
+        },
+        {
+          "name": "Remove Member / Leave Org",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/org-members/{{orgId}}/members/{{memberUserId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "org-members",
+                "{{orgId}}",
+                "members",
+                "{{memberUserId}}"
+              ]
+            },
+            "description": "Removes user from the organization. Can be invoked by admin/owner or self-removal to leave."
+          }
+        }
+      ]
+    },
+    {
+      "name": "05. User Profiles",
+      "item": [
+        {
+          "name": "Get My Profile",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/profiles/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profiles",
+                "me"
+              ]
+            },
+            "description": "Fetches profile info for the currently authenticated user."
+          }
+        },
+        {
+          "name": "Upsert My Profile (POST)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Alex Morgan\",\n  \"phone\": \"+1-555-8822\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/profiles/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profiles",
+                "me"
+              ]
+            },
+            "description": "Creates or updates profile for the current user."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Profile upserted (200)\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    var res = pm.response.json();",
+                  "    pm.expect(res.success).to.be.true;",
+                  "    if (res.data && res.data.id) {",
+                  "        pm.collectionVariables.set(\"profileId\", res.data.id);",
+                  "        pm.environment.set(\"profileId\", res.data.id);",
+                  "    }",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Upsert My Profile (PUT)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Alex Morgan, Lead Recruiter\",\n  \"phone\": \"+1-555-8833\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/profiles/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profiles",
+                "me"
+              ]
+            },
+            "description": "Idempotent update or insert for profile."
+          }
+        },
+        {
+          "name": "Get All Profiles",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/profiles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profiles"
+              ]
+            },
+            "description": "List all user profiles."
+          }
+        },
+        {
+          "name": "Get Profile By ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/profiles/{{profileId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profiles",
+                "{{profileId}}"
+              ]
+            },
+            "description": "Retrieve a specific profile by its integer ID."
+          }
+        },
+        {
+          "name": "Update Profile (PUT)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Alex Morgan Updated\",\n  \"phone\": \"+1-555-9999\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/profiles/{{profileId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profiles",
+                "{{profileId}}"
+              ]
+            },
+            "description": "Update profile record by ID."
+          }
+        },
+        {
+          "name": "Update Profile (PATCH)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Alex Morgan (Patched)\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/profiles/{{profileId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profiles",
+                "{{profileId}}"
+              ]
+            },
+            "description": "Partial update profile record."
+          }
+        },
+        {
+          "name": "Delete Profile",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/profiles/{{profileId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profiles",
+                "{{profileId}}"
+              ]
+            },
+            "description": "Deletes a profile by ID."
+          }
+        }
+      ]
+    },
+    {
+      "name": "06. Job Posts",
+      "item": [
+        {
+          "name": "Create Job Post",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orgId\": 1,\n  \"title\": \"Senior Full Stack AI Engineer\",\n  \"description\": \"Lead design and deployment of LLM agent workflows, vector search pipelines, and responsive React applications.\",\n  \"skills\": \"TypeScript, Node.js, Express, PostgreSQL, Drizzle ORM, OpenAI, Python\",\n  \"noticePeriod\": \"Immediate / 30 Days\",\n  \"salaryRange\": \"$140,000 - $185,000\",\n  \"location\": \"San Francisco, CA / Remote\",\n  \"employmentType\": \"full-time\",\n  \"status\": \"published\",\n  \"applicationDeadline\": \"2026-12-31T23:59:59.000Z\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/job-posts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "job-posts"
+              ]
+            },
+            "description": "Creates a new job post under the specified organization."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Job post created (201)\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "    var res = pm.response.json();",
+                  "    pm.expect(res.success).to.be.true;",
+                  "    if (res.data && res.data.id) {",
+                  "        pm.collectionVariables.set(\"jobPostId\", res.data.id);",
+                  "        pm.environment.set(\"jobPostId\", res.data.id);",
+                  "        console.log(\"Saved jobPostId:\", res.data.id);",
+                  "    }",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get All Job Posts (Filtered & Paginated)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/job-posts?page=1&limit=10&status=published&search=Engineer",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "job-posts"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "Page number (default 1)"
+                },
+                {
+                  "key": "limit",
+                  "value": "10",
+                  "description": "Items per page (default 10)"
+                },
+                {
+                  "key": "status",
+                  "value": "published",
+                  "description": "Filter by status: draft, published, closed"
+                },
+                {
+                  "key": "search",
+                  "value": "Engineer",
+                  "description": "Keyword search in title, description, skills"
+                },
+                {
+                  "key": "orgId",
+                  "value": "{{orgId}}",
+                  "disabled": true,
+                  "description": "Filter by organization ID"
+                },
+                {
+                  "key": "userId",
+                  "value": "{{userId}}",
+                  "disabled": true,
+                  "description": "Filter by author user ID"
+                }
+              ]
+            },
+            "description": "Fetches paginated list of job posts with optional search and filters."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Job posts retrieved (200)\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    var res = pm.response.json();",
+                  "    pm.expect(res.success).to.be.true;",
+                  "    pm.expect(res.data).to.have.property(\"jobPosts\");",
+                  "    pm.expect(res.data).to.have.property(\"pagination\");",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Job Post By ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/job-posts/{{jobPostId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "job-posts",
+                "{{jobPostId}}"
+              ]
+            },
+            "description": "Fetches details of a specific job post by ID."
+          }
+        },
+        {
+          "name": "Update Job Post (PUT)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Staff AI Solutions Engineer\",\n  \"description\": \"Updated responsibilities including direct candidate evaluation using AI scoring models.\",\n  \"skills\": \"TypeScript, Python, PyTorch, LLMs, PostgreSQL, Node.js\",\n  \"noticePeriod\": \"15 Days\",\n  \"salaryRange\": \"$160,000 - $200,000\",\n  \"location\": \"Remote\",\n  \"employmentType\": \"full-time\",\n  \"status\": \"published\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/job-posts/{{jobPostId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "job-posts",
+                "{{jobPostId}}"
+              ]
+            },
+            "description": "Full update of a job post."
+          }
+        },
+        {
+          "name": "Update Job Post Status (PATCH)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"closed\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/job-posts/{{jobPostId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "job-posts",
+                "{{jobPostId}}"
+              ]
+            },
+            "description": "Partial update of a job post (e.g. changing status to 'draft', 'published', or 'closed')."
+          }
+        },
+        {
+          "name": "Delete Job Post",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/job-posts/{{jobPostId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "job-posts",
+                "{{jobPostId}}"
+              ]
+            },
+            "description": "Deletes the specified job post."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 import bcrypt from 'bcryptjs';
 import { eq } from 'drizzle-orm';
-import { db, users, orgs } from '../db_schemas';
+import { db, users, orgs, orgMembers } from '../db_schemas';
 import { AuthUser, AuthTokenPayload } from '../types';
 import { generateToken } from '../utils/jwt';
 import { OAuthUserProfile } from './oauth.service';
@@ -44,11 +44,20 @@ export const formatUserResponse = (user: typeof users.$inferSelect): AuthUser =>
   };
 };
 
-const createTokenForUser = (user: typeof users.$inferSelect): string => {
+
+export const getUserOrgRole = async (userId: number) => {
+  const result = await db.select().from(orgMembers).where(eq(orgMembers.userId, userId)).limit(1);
+  return result[0] || null;
+};
+
+const createTokenForUser = async (user: typeof users.$inferSelect): Promise<string> => {
+  const orgMember = await getUserOrgRole(user.id);
   const payload: AuthTokenPayload = {
     userId: user.id,
     email: user.email,
     authProvider: user.authProvider,
+    role: orgMember?.role,
+    orgId: orgMember?.orgId || null,
   };
   return generateToken(payload);
 };
@@ -78,7 +87,7 @@ export const registerUserWithPassword = async (
     })
     .returning();
 
-  const token = createTokenForUser(newUser);
+  const token = await createTokenForUser(newUser);
 
   return {
     user: formatUserResponse(newUser),
@@ -105,7 +114,7 @@ export const loginUserWithPassword = async (
     throw new Error('Invalid email or password');
   }
 
-  const token = createTokenForUser(user);
+  const token = await createTokenForUser(user);
 
   return {
     user: formatUserResponse(user),
@@ -164,7 +173,7 @@ export const upsertOAuthUser = async (profile: OAuthUserProfile): Promise<AuthRe
     user = newUser;
   }
 
-  const token = createTokenForUser(user);
+  const token = await createTokenForUser(user);
 
   return {
     user: formatUserResponse(user),
@@ -208,7 +217,7 @@ export const loginOrRegisterWithEmailId = async (email: string): Promise<AuthRes
     user = newUser;
   }
 
-  const token = createTokenForUser(user);
+  const token = await createTokenForUser(user);
 
   return {
     user: formatUserResponse(user),
@@ -270,7 +279,7 @@ export const registerWithOrg = async (
     role: 'owner',
   });
 
-  const token = createTokenForUser(newUser);
+  const token = await createTokenForUser(newUser);
 
   return {
     user: formatUserResponse(newUser),

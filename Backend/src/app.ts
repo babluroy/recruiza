@@ -15,6 +15,7 @@ app.use(
   cors({
     origin: config.corsOrigin,
     credentials: true,
+    exposedHeaders: ['Authorization'],
   })
 );
 app.use(morgan(config.isProduction ? 'combined' : 'dev'));

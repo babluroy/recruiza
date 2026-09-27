@@ -29,4 +29,6 @@ export interface AuthTokenPayload {
   userId: number;
   email: string;
   authProvider: string;
+  role?: string;
+  orgId?: number | null;
 }

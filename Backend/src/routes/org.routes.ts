@@ -14,7 +14,6 @@ router.post('/', authenticateToken, createOrg);
 router.get('/', authenticateToken, getAllOrgs);
 router.get('/:id', authenticateToken, getOrgById);
 router.put('/:id', authenticateToken, updateOrg);
-router.patch('/:id', authenticateToken, updateOrg);
 router.delete('/:id', authenticateToken, deleteOrg);
 
 export default router;

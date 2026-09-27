@@ -9,6 +9,8 @@ import {
   updateOrg as updateOrgService,
   deleteOrg as deleteOrgService,
 } from '../../services/org.service';
+import { generateToken } from '../../utils/jwt';
+import { findUserById } from '../../services/auth.service';
 
 const MAX_ORGS_PER_ACCOUNT = 10;
 
@@ -27,13 +29,19 @@ const updateOrgSchema = z.object({
 
 export const createOrg = async (req: Request, res: Response) => {
   try {
+    const userPayload = req.user;
+    if (!userPayload?.userId) {
+      return sendError(res, 401, 'Unauthorized');
+    }
+    const userId = userPayload.userId;
+
     const parseResult = createOrgSchema.safeParse(req.body);
     if (!parseResult.success) {
       return sendError(res, 400, 'Validation Error', parseResult.error.flatten());
     }
 
     // Restrict to maximum 10 organizations per account
-    const currentOrgCount = await getOrgCountService();
+    const currentOrgCount = await getOrgCountService(userId);
     if (currentOrgCount >= MAX_ORGS_PER_ACCOUNT) {
       return sendError(
         res,
@@ -42,8 +50,25 @@ export const createOrg = async (req: Request, res: Response) => {
       );
     }
 
-    const org = await createOrgService(parseResult.data);
-    return sendSuccess(res, 201, 'Organization created successfully', org);
+    const org = await createOrgService(parseResult.data, userId);
+
+    // Generate updated bearer token containing the new orgId and owner role
+    const user = await findUserById(userId);
+    const token = generateToken({
+      userId,
+      email: user?.email || userPayload.email,
+      authProvider: user?.authProvider || userPayload.authProvider || 'local',
+      role: 'owner',
+      orgId: org.id,
+    });
+
+    res.setHeader('Authorization', `Bearer ${token}`);
+
+    return sendSuccess(res, 201, 'Organization created successfully', {
+      ...org,
+      org,
+      token,
+    });
   } catch (error: any) {
     return sendError(res, 500, error.message || 'Failed to create organization', error);
   }
@@ -51,8 +76,13 @@ export const createOrg = async (req: Request, res: Response) => {
 
 export const getAllOrgs = async (req: Request, res: Response) => {
   try {
-    const userId = req.user?.userId as number;
-    const orgs = await getAllOrgsService(userId);
+    const userId = req.user?.userId;
+    if (!userId) {
+      return sendError(res, 401, 'Unauthorized');
+    }
+
+    const userRole = req.user?.role;
+    const orgs = await getAllOrgsService(userId, userRole);
     return sendSuccess(res, 200, 'Organizations retrieved successfully', orgs);
   } catch (error: any) {
     return sendError(res, 500, error.message || 'Failed to retrieve organizations', error);
@@ -64,6 +94,11 @@ export const getOrgById = async (req: Request, res: Response) => {
     const id = parseInt(req.params.id as string, 10);
     if (isNaN(id)) {
       return sendError(res, 400, 'Invalid organization ID');
+    }
+    const orgId = req.user?.orgId;
+
+    if (orgId !== id) {
+      return sendError(res, 403, 'Forbidden: You are not authorized to view this organization');
     }
 
     const org = await getOrgByIdService(id);
@@ -82,6 +117,10 @@ export const updateOrg = async (req: Request, res: Response) => {
     const id = parseInt(req.params.id as string, 10);
     if (isNaN(id)) {
       return sendError(res, 400, 'Invalid organization ID');
+    }
+
+    if (id != req.user?.orgId) {
+      return sendError(res, 403, 'Forbidden: You are not authorized to update this organization');
     }
 
     const parseResult = updateOrgSchema.safeParse(req.body);
@@ -105,6 +144,10 @@ export const deleteOrg = async (req: Request, res: Response) => {
     const id = parseInt(req.params.id as string, 10);
     if (isNaN(id)) {
       return sendError(res, 400, 'Invalid organization ID');
+    }
+
+    if (id != req.user?.orgId) {
+      return sendError(res, 403, 'Forbidden: You are not authorized to delete this organization');
     }
 
     const deletedOrg = await deleteOrgService(id);
