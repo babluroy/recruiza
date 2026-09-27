@@ -11,6 +11,7 @@ import {
 
 // Zod schemas (userId & orgId strictly removed from body validation to prevent tampering)
 const createJobPostSchema = z.object({
+  orgId: z.number(),
   title: z.string().min(1, 'Title is required'),
   description: z.string().min(1, 'Description is required'),
   skills: z.string().optional(),
@@ -41,10 +42,9 @@ const updateJobPostSchema = z.object({
 export const createJobPost = async (req: Request, res: Response) => {
   try {
     const userId = req.user?.userId;
-    const orgId = req.user?.orgId;
 
-    if (!userId || !orgId) {
-      return sendError(res, 401, 'Unauthorized: User ID and Organization ID must be present in token');
+    if (!userId) {
+      return sendError(res, 401, 'Unauthorized');
     }
 
     const parseResult = createJobPostSchema.safeParse(req.body);
@@ -54,11 +54,9 @@ export const createJobPost = async (req: Request, res: Response) => {
 
     const payload = parseResult.data;
 
-    // Strictly assign userId and orgId from authenticated JWT token payload
     const jobPost = await createJobPostService({
       ...payload,
       userId,
-      orgId,
     });
 
     return sendSuccess(res, 201, 'Job post created successfully', jobPost);
@@ -69,10 +67,8 @@ export const createJobPost = async (req: Request, res: Response) => {
 
 export const getAllJobPosts = async (req: Request, res: Response) => {
   try {
-    // Default to the user's organization from JWT token unless specified
-    const tokenOrgId = req.user?.orgId;
     const queryOrgId = req.query.orgId ? parseInt(req.query.orgId as string, 10) : undefined;
-    const orgId = !isNaN(queryOrgId!) ? queryOrgId : tokenOrgId;
+    const orgId = !isNaN(queryOrgId!) ? queryOrgId : undefined;
 
     const queryUserId = req.query.userId ? parseInt(req.query.userId as string, 10) : undefined;
     const userId = !isNaN(queryUserId!) ? queryUserId : undefined;
@@ -136,9 +132,7 @@ export const updateJobPost = async (req: Request, res: Response) => {
     }
 
     // Check ownership: ensure user belongs to the same organization
-    if (req.user?.orgId && existingJobPost.orgId !== req.user.orgId) {
-      return sendError(res, 403, 'Forbidden: You cannot modify job posts belonging to another organization');
-    }
+    // TODO: re-implement via org_members lookup once membership service is ready
 
     const updatedJobPost = await updateJobPostService(id, parseResult.data);
     return sendSuccess(res, 200, 'Job post updated successfully', updatedJobPost);
@@ -161,9 +155,7 @@ export const deleteJobPost = async (req: Request, res: Response) => {
     }
 
     // Check ownership: ensure user belongs to the same organization
-    if (req.user?.orgId && existingJobPost.orgId !== req.user.orgId) {
-      return sendError(res, 403, 'Forbidden: You cannot delete job posts belonging to another organization');
-    }
+    // TODO: re-implement via org_members lookup once membership service is ready
 
     const deletedJobPost = await deleteJobPostService(id);
     return sendSuccess(res, 200, 'Job post deleted successfully', deletedJobPost);

@@ -15,13 +15,13 @@ const MAX_ORGS_PER_ACCOUNT = 10;
 // Zod schemas
 const createOrgSchema = z.object({
   companyName: z.string().min(1, 'Company name is required'),
-  phone: z.number().optional(),
+  phone: z.string().optional(),
   plan: z.string().optional().default('free'),
 });
 
 const updateOrgSchema = z.object({
   companyName: z.string().min(1).optional(),
-  phone: z.number().optional(),
+  phone: z.string().optional(),
   plan: z.string().optional(),
 });
 
@@ -49,9 +49,10 @@ export const createOrg = async (req: Request, res: Response) => {
   }
 };
 
-export const getAllOrgs = async (_req: Request, res: Response) => {
+export const getAllOrgs = async (req: Request, res: Response) => {
   try {
-    const orgs = await getAllOrgsService();
+    const userId = req.user?.userId as number;
+    const orgs = await getAllOrgsService(userId);
     return sendSuccess(res, 200, 'Organizations retrieved successfully', orgs);
   } catch (error: any) {
     return sendError(res, 500, error.message || 'Failed to retrieve organizations', error);

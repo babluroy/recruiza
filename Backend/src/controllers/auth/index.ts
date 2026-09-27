@@ -8,6 +8,7 @@ import {
   loginOrRegisterWithEmailId,
   findUserById,
   formatUserResponse,
+  registerWithOrg,
 } from '../../services/auth.service';
 import {
   getGoogleAuthUrl,
@@ -28,9 +29,6 @@ import { config } from '../../config/env';
 const registerSchema = z.object({
   email: z.string().email('Invalid email address'),
   password: z.string().min(6, 'Password must be at least 6 characters long'),
-  role: z.string().optional().default('admin'),
-  orgId: z.number().optional(),
-  companyName: z.string().optional(),
 });
 
 const loginSchema = z.object({
@@ -69,12 +67,38 @@ export const register = async (req: Request, res: Response) => {
       return sendError(res, 400, 'Validation Error', parseResult.error.flatten());
     }
 
-    const { email, password, role, orgId, companyName } = parseResult.data;
-    const result = await registerUserWithPassword(email, password, role, orgId, companyName);
+    const { email, password } = parseResult.data;
+    const result = await registerUserWithPassword(email, password);
 
     return sendSuccess(res, 201, 'User registered successfully with email/password', result);
   } catch (error: any) {
     return sendError(res, 400, error.message || 'Failed to register user', error);
+  }
+};
+
+// ==========================================
+// REGISTER WITH ORG (COMBINED ONBOARDING)
+// ==========================================
+
+const registerWithOrgSchema = z.object({
+  email: z.string().email('Invalid email address'),
+  password: z.string().min(6, 'Password must be at least 6 characters long'),
+  companyName: z.string().min(1, 'Company name is required'),
+  phone: z.string().optional(),
+  plan: z.string().optional(),
+});
+
+export const registerWithOrgController = async (req: Request, res: Response) => {
+  try {
+    const parseResult = registerWithOrgSchema.safeParse(req.body);
+    if (!parseResult.success) {
+      return sendError(res, 400, 'Validation Error', parseResult.error.flatten());
+    }
+
+    const result = await registerWithOrg(parseResult.data);
+    return sendSuccess(res, 201, 'Account and organization created successfully', result);
+  } catch (error: any) {
+    return sendError(res, 400, error.message || 'Failed to register with organization', error);
   }
 };
 

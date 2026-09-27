@@ -16,5 +16,8 @@ router.get('/:id', authenticateToken, getJobPostById);
 router.put('/:id', authenticateToken, updateJobPost);
 router.patch('/:id', authenticateToken, updateJobPost);
 router.delete('/:id', authenticateToken, deleteJobPost);
+// TODO: Filter job posts - by user, status, date
+// TODO: Save Draft jobs, publish jobs
+// TODO: Get job posts by user
 
 export default router;

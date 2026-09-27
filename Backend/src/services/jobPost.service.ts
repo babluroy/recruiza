@@ -3,7 +3,7 @@ import { db, jobPosts } from '../db_schemas';
 
 export interface CreateJobPostInput {
   userId?: number | null;
-  orgId?: number | null;
+  orgId: number;
   title: string;
   description: string;
   skills?: string | null;
@@ -58,7 +58,7 @@ export const createJobPost = async (input: CreateJobPostInput) => {
   const [newJobPost] = await db
     .insert(jobPosts)
     .values({
-      userId: input.userId,
+      userId: input.userId ?? null,
       orgId: input.orgId,
       title: input.title,
       description: input.description,

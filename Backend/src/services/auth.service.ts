@@ -4,6 +4,7 @@ import { db, users, orgs } from '../db_schemas';
 import { AuthUser, AuthTokenPayload } from '../types';
 import { generateToken } from '../utils/jwt';
 import { OAuthUserProfile } from './oauth.service';
+import { addOrgMember } from './orgMember.service';
 
 export interface AuthResponseData {
   user: AuthUser;
@@ -35,8 +36,6 @@ export const formatUserResponse = (user: typeof users.$inferSelect): AuthUser =>
   return {
     id: user.id,
     email: user.email,
-    role: user.role,
-    orgId: user.orgId,
     avatarUrl: user.avatarUrl,
     authProvider: user.authProvider,
     emailVerified: user.emailVerified,
@@ -49,8 +48,6 @@ const createTokenForUser = (user: typeof users.$inferSelect): string => {
   const payload: AuthTokenPayload = {
     userId: user.id,
     email: user.email,
-    role: user.role,
-    orgId: user.orgId,
     authProvider: user.authProvider,
   };
   return generateToken(payload);
@@ -63,9 +60,6 @@ const createTokenForUser = (user: typeof users.$inferSelect): string => {
 export const registerUserWithPassword = async (
   email: string,
   password: string,
-  role: string = 'admin',
-  orgId?: number,
-  companyName?: string
 ): Promise<AuthResponseData> => {
   const existingUser = await findUserByEmail(email);
   if (existingUser) {
@@ -73,15 +67,12 @@ export const registerUserWithPassword = async (
   }
 
   const passwordHash = await bcrypt.hash(password, 10);
-  const targetOrgId = orgId || (await createDefaultOrg(companyName || `${email.split('@')[0]}'s Org`));
 
   const [newUser] = await db
     .insert(users)
     .values({
       email: email.toLowerCase(),
       passwordHash,
-      role,
-      orgId: targetOrgId,
       authProvider: 'local',
       emailVerified: false,
     })
@@ -157,14 +148,11 @@ export const upsertOAuthUser = async (profile: OAuthUserProfile): Promise<AuthRe
 
     user = updated;
   } else {
-    // Insert new user with default org
-    const targetOrgId = await createDefaultOrg(`${profile.name || normalizedEmail.split('@')[0]}'s Org`);
-
+    // Insert new OAuth user
     const [newUser] = await db
       .insert(users)
       .values({
         email: normalizedEmail,
-        orgId: targetOrgId,
         avatarUrl: profile.avatarUrl || null,
         authProvider: profile.provider,
         googleId: profile.provider === 'google' ? profile.id : null,
@@ -207,14 +195,11 @@ export const loginOrRegisterWithEmailId = async (email: string): Promise<AuthRes
 
     user = updated;
   } else {
-    // Create user via email id oauth with default org
-    const targetOrgId = await createDefaultOrg(`${normalizedEmail.split('@')[0]}'s Org`);
-
+    // Create user via email id oauth
     const [newUser] = await db
       .insert(users)
       .values({
         email: normalizedEmail,
-        orgId: targetOrgId,
         authProvider: 'email_id',
         emailVerified: true,
       })
@@ -228,5 +213,72 @@ export const loginOrRegisterWithEmailId = async (email: string): Promise<AuthRes
   return {
     user: formatUserResponse(user),
     token,
+  };
+};
+
+// ==========================================
+// REGISTER WITH ORG (COMBINED ONBOARDING)
+// ==========================================
+
+export interface RegisterWithOrgInput {
+  email: string;
+  password: string;
+  companyName: string;
+  phone?: string;
+  plan?: string;
+}
+
+export interface RegisterWithOrgResponse extends AuthResponseData {
+  org: { id: number; companyName: string; plan: string | null };
+}
+
+export const registerWithOrg = async (
+  input: RegisterWithOrgInput
+): Promise<RegisterWithOrgResponse> => {
+  const existingUser = await findUserByEmail(input.email);
+  if (existingUser) {
+    throw new Error('User with this email already exists');
+  }
+
+  const passwordHash = await bcrypt.hash(input.password, 10);
+
+  // 1. Create the user
+  const [newUser] = await db
+    .insert(users)
+    .values({
+      email: input.email.toLowerCase(),
+      passwordHash,
+      authProvider: 'local',
+      emailVerified: false,
+    })
+    .returning();
+
+  // 2. Create the org
+  const [newOrg] = await db
+    .insert(orgs)
+    .values({
+      companyName: input.companyName,
+      phone: input.phone,
+      plan: input.plan || 'free',
+    })
+    .returning();
+
+  // 3. Link user to org as owner
+  await addOrgMember({
+    userId: newUser.id,
+    orgId: newOrg.id,
+    role: 'owner',
+  });
+
+  const token = createTokenForUser(newUser);
+
+  return {
+    user: formatUserResponse(newUser),
+    token,
+    org: {
+      id: newOrg.id,
+      companyName: newOrg.companyName,
+      plan: newOrg.plan,
+    },
   };
 };

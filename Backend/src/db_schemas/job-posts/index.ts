@@ -17,7 +17,7 @@ export const jobPosts = pgTable("job_posts", {
         onUpdate: "no action",
     }),
 
-    orgId: integer("org_id").references(() => orgs.id, {
+    orgId: integer("org_id").notNull().references(() => orgs.id, {
         onDelete: "cascade",
         onUpdate: "no action",
     }),

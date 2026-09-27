@@ -18,8 +18,6 @@ export interface Candidate {
 export interface AuthUser {
   id: number;
   email: string;
-  role: string;
-  orgId: number;
   avatarUrl?: string | null;
   authProvider: 'local' | 'google' | 'outlook' | 'email_id' | string;
   emailVerified: boolean;
@@ -30,10 +28,5 @@ export interface AuthUser {
 export interface AuthTokenPayload {
   userId: number;
   email: string;
-  role: string;
-  orgId: number;
   authProvider: string;
 }
-
-
-

@@ -11,6 +11,7 @@ import {
   sendMagicLink,
   verifyMagicLinkController,
   getMe,
+  registerWithOrgController,
 } from '../controllers/auth';
 import { authenticateToken } from '../middlewares/auth.middleware';
 
@@ -20,6 +21,7 @@ const router = Router();
 // 1. EMAIL & PASSWORD OPTION
 // ------------------------------------------
 router.post('/register', register);
+router.post('/register-with-org', registerWithOrgController);
 router.post('/login', login);
 
 // ------------------------------------------

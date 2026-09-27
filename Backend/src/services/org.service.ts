@@ -3,13 +3,13 @@ import { db, orgs } from '../db_schemas';
 
 export interface CreateOrgInput {
   companyName: string;
-  phone?: number;
+  phone?: string;
   plan?: string;
 }
 
 export interface UpdateOrgInput {
   companyName?: string;
-  phone?: number;
+  phone?: string;
   plan?: string;
 }
 
@@ -30,7 +30,8 @@ export const getOrgCount = async (): Promise<number> => {
   return total;
 };
 
-export const getAllOrgs = async () => {
+export const getAllOrgs = async (userId: number) => {
+  // TODO:
   return await db.select().from(orgs);
 };
 

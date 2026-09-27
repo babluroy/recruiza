@@ -4,9 +4,7 @@ import {
     varchar,
     timestamp,
     boolean,
-    integer,
 } from "drizzle-orm/pg-core";
-import { orgs } from "../orgs";
 
 export const users = pgTable("users", {
     id: serial("id").primaryKey(),
@@ -14,14 +12,6 @@ export const users = pgTable("users", {
     email: varchar("email", {
         length: 255,
     }).notNull().unique(),
-
-    role: varchar("role", {
-        length: 50,
-    }).notNull().default("admin"),
-
-    orgId: integer("org_id")
-        .notNull()
-        .references(() => orgs.id, { onDelete: "no action", onUpdate: "no action" }),
 
     passwordHash: varchar("password_hash", {
         length: 255,
@@ -32,16 +22,16 @@ export const users = pgTable("users", {
     }),
 
     authProvider: varchar("auth_provider", {
-        length: 50,
-    }).default("local").notNull(),
+        length: 255,
+    }).notNull(),
 
     googleId: varchar("google_id", {
         length: 255,
-    }).unique(),
+    }),
 
     outlookId: varchar("outlook_id", {
         length: 255,
-    }).unique(),
+    }),
 
     emailVerified: boolean("email_verified")
         .default(false)
