@@ -10,14 +10,17 @@ import { authenticateToken } from '../middlewares/auth.middleware';
 
 const router = Router();
 
+// Create job post
 router.post('/', authenticateToken, createJobPost);
+// Get all job posts with filters
 router.get('/', authenticateToken, getAllJobPosts);
+// Get job post by id
 router.get('/:id', authenticateToken, getJobPostById);
+// update job post
 router.put('/:id', authenticateToken, updateJobPost);
+// update job post status
 router.patch('/:id', authenticateToken, updateJobPost);
+// delete job post
 router.delete('/:id', authenticateToken, deleteJobPost);
-// TODO: Filter job posts - by user, status, date
-// TODO: Save Draft jobs, publish jobs
-// TODO: Get job posts by user
 
 export default router;
