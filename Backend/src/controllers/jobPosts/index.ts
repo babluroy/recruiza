@@ -9,34 +9,82 @@ import {
   deleteJobPost as deleteJobPostService,
 } from '../../services/jobPost.service';
 
+const EMPLOYMENT_TYPES = [
+  'Full Time',
+  'Part Time',
+  'Contract',
+  'Temporary',
+  'Internship',
+  'Other',
+] as const;
+
+const normalizeEmploymentType = (val: unknown) => {
+  if (typeof val !== 'string') return val;
+  const cleaned = val.trim().toLowerCase().replace(/[-_]/g, ' ');
+  const matched = EMPLOYMENT_TYPES.find(
+    (type) => type.toLowerCase() === cleaned
+  );
+  return matched || val;
+};
+
+const employmentTypeSchema = z.preprocess(
+  normalizeEmploymentType,
+  z.enum(EMPLOYMENT_TYPES)
+);
+
+const roundInterviewerSchema = z.object({
+  interviewerEmail: z.string().email('Valid interviewer email is required'),
+});
+
+const interviewRoundSchema = z.object({
+  roundNumber: z.coerce.number().int().positive('roundNumber must be a positive number'),
+  name: z.string().min(1, 'Round name is required'),
+  title: z.string().optional(),
+  type: z
+    .enum(['ai_interview', 'technical', 'coding_challenge', 'behavioral', 'managerial', 'hr', 'other'])
+    .default('technical')
+    .optional(),
+  description: z.string().optional().nullable(),
+  durationMinutes: z.coerce.number().int().positive().default(45).optional(),
+  interviewers: z.array(roundInterviewerSchema).optional().default([]),
+});
+
 // Zod schemas (userId & orgId strictly removed from body validation to prevent tampering)
 const createJobPostSchema = z.object({
   orgId: z.number(),
   title: z.string().min(1, 'Title is required'),
   description: z.string().min(1, 'Description is required'),
-  skills: z.string().optional(),
-  noticePeriod: z.string().optional(),
-  salaryRange: z.string().optional(),
-  location: z.string().optional(),
-  employmentType: z.string().optional(),
-  status: z.string().optional().default('draft'),
-  applicationDeadline: z.coerce.date().optional(),
-  publishedAt: z.coerce.date().optional(),
-  closedAt: z.coerce.date().optional(),
+  skills: z.string().optional().nullable(),
+  noticePeriod: z.string().optional().nullable(),
+  salary: z.string().optional().nullable(),
+  salaryRange: z.string().optional().nullable(),
+  location: z.string().optional().nullable(),
+  employmentType: employmentTypeSchema.optional().default('Full Time'),
+  status: z.enum(['draft', 'published', 'closed']).optional().default('draft'),
+  interviewRounds: z.coerce.number().int().min(1).optional(),
+  hideSalary: z.boolean().optional().default(false),
+  applicationDeadline: z.coerce.date().optional().nullable(),
+  publishedAt: z.coerce.date().optional().nullable(),
+  closedAt: z.coerce.date().optional().nullable(),
+  rounds: z.array(interviewRoundSchema).optional(),
 });
 
 const updateJobPostSchema = z.object({
   title: z.string().min(1).optional(),
   description: z.string().min(1).optional(),
-  skills: z.string().optional(),
-  noticePeriod: z.string().optional(),
-  salaryRange: z.string().optional(),
-  location: z.string().optional(),
-  employmentType: z.string().optional(),
-  status: z.string().optional(),
-  applicationDeadline: z.coerce.date().optional(),
-  publishedAt: z.coerce.date().optional(),
-  closedAt: z.coerce.date().optional(),
+  skills: z.string().optional().nullable(),
+  noticePeriod: z.string().optional().nullable(),
+  salary: z.string().optional().nullable(),
+  salaryRange: z.string().optional().nullable(),
+  location: z.string().optional().nullable(),
+  employmentType: employmentTypeSchema.optional(),
+  status: z.enum(['draft', 'published', 'closed']).optional(),
+  interviewRounds: z.coerce.number().int().min(1).optional(),
+  hideSalary: z.boolean().optional(),
+  applicationDeadline: z.coerce.date().optional().nullable(),
+  publishedAt: z.coerce.date().optional().nullable(),
+  closedAt: z.coerce.date().optional().nullable(),
+  rounds: z.array(interviewRoundSchema).optional(),
 });
 
 export const createJobPost = async (req: Request, res: Response) => {

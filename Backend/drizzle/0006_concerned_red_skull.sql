@@ -1,0 +1,1 @@
+ALTER TABLE "job_interview_rounds" RENAME COLUMN "type" TO "title";
