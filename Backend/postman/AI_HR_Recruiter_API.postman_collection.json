@@ -55,6 +55,16 @@
       "key": "magicToken",
       "value": "",
       "type": "string"
+    },
+    {
+      "key": "applicationId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "roundId",
+      "value": "1",
+      "type": "string"
     }
   ],
   "item": [
@@ -1268,7 +1278,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"orgId\": 1,\n  \"title\": \"Senior Full Stack AI Engineer\",\n  \"description\": \"Lead design and deployment of LLM agent workflows, vector search pipelines, and responsive React applications.\",\n  \"skills\": \"TypeScript, Node.js, Express, PostgreSQL, Drizzle ORM, OpenAI, Python\",\n  \"noticePeriod\": \"Immediate / 30 Days\",\n  \"salaryRange\": \"$140,000 - $185,000\",\n  \"location\": \"San Francisco, CA / Remote\",\n  \"employmentType\": \"full-time\",\n  \"status\": \"published\",\n  \"applicationDeadline\": \"2026-12-31T23:59:59.000Z\"\n}"
+              "raw": "{\n  \"orgId\": 1,\n  \"title\": \"Senior Full Stack AI Engineer\",\n  \"description\": \"Lead design and deployment of LLM agent workflows, vector search pipelines, and responsive React applications.\",\n  \"skills\": \"TypeScript, Node.js, Express, PostgreSQL, Drizzle ORM, OpenAI, Python\",\n  \"noticePeriod\": \"Immediate / 30 Days\",\n  \"salaryRange\": \"$140,000 - $185,000\",\n  \"location\": \"San Francisco, CA / Remote\",\n  \"employmentType\": \"full-time\",\n  \"status\": \"published\",\n  \"applicationDeadline\": \"2026-12-31T23:59:59.000Z\",\n  \"rounds\": [\n    {\n      \"roundNumber\": 1,\n      \"name\": \"Initial Screening\",\n      \"title\": \"screening\",\n      \"durationMinutes\": 30\n    },\n    {\n      \"roundNumber\": 2,\n      \"name\": \"Technical Assessment\",\n      \"title\": \"technical\",\n      \"durationMinutes\": 60\n    },\n    {\n      \"roundNumber\": 3,\n      \"name\": \"System Design & Behavioral\",\n      \"title\": \"behavioral\",\n      \"durationMinutes\": 45\n    }\n  ]\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/job-posts",
@@ -1464,6 +1474,442 @@
               ]
             },
             "description": "Deletes the specified job post."
+          }
+        }
+      ]
+    },
+    {
+      "name": "07. Job Applications",
+      "item": [
+        {
+          "name": "Submit Job Application",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Job application created (201)\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "    var res = pm.response.json();",
+                  "    pm.expect(res.success).to.be.true;",
+                  "    if (res.data && res.data.id) {",
+                  "        pm.collectionVariables.set(\"applicationId\", res.data.id);",
+                  "        pm.environment.set(\"applicationId\", res.data.id);",
+                  "        console.log(\"Saved applicationId:\", res.data.id);",
+                  "    }",
+                  "    if (res.data && res.data.rounds && res.data.rounds.length > 0) {",
+                  "        pm.collectionVariables.set(\"roundId\", res.data.rounds[0].id);",
+                  "        pm.environment.set(\"roundId\", res.data.rounds[0].id);",
+                  "        console.log(\"Saved roundId:\", res.data.rounds[0].id);",
+                  "    }",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jobPostId\": {{jobPostId}},\n  \"name\": \"Jane Doe\",\n  \"email\": \"jane.doe@example.com\",\n  \"phone\": \"+1-555-0199\",\n  \"resumeUrl\": \"https://storage.googleapis.com/resumes/jane_doe_cv.pdf\",\n  \"currentCity\": \"San Francisco, CA\",\n  \"currentSalary\": \"$150,000\",\n  \"expectedSalary\": \"$180,000\",\n  \"experienceYears\": \"6 years\",\n  \"portfolioUrl\": \"https://janedoe.dev\",\n  \"linkedinUrl\": \"https://linkedin.com/in/janedoe\",\n  \"status\": \"applied\",\n  \"aiMatchScore\": 92,\n  \"aiScreeningSummary\": \"Strong match for TypeScript, Node.js, and LLM orchestration requirements.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/job-applications",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "job-applications"
+              ]
+            },
+            "description": "Submits a new job application for a job post. Automatically initializes configured interview rounds in application_interview_rounds."
+          }
+        },
+        {
+          "name": "Get All Job Applications (Filtered & Paginated)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/job-applications?jobPostId={{jobPostId}}&status=applied&search=Jane&page=1&limit=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "job-applications"
+              ],
+              "query": [
+                {
+                  "key": "jobPostId",
+                  "value": "{{jobPostId}}",
+                  "description": "Filter by job post ID"
+                },
+                {
+                  "key": "status",
+                  "value": "applied",
+                  "description": "Filter by status: applied, screening, in_review, interviewing, offered, hired, rejected, ai_rejected, ai_in_progress, ai_accepted"
+                },
+                {
+                  "key": "search",
+                  "value": "Jane",
+                  "description": "Search in candidate name or email"
+                },
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "Page number (defaults to 1)"
+                },
+                {
+                  "key": "limit",
+                  "value": "10",
+                  "description": "Items per page (defaults to 10, max 100)"
+                }
+              ]
+            },
+            "description": "Fetches a paginated list of job applications with optional filters."
+          }
+        },
+        {
+          "name": "Get Job Application By ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/job-applications/{{applicationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "job-applications",
+                "{{applicationId}}"
+              ]
+            },
+            "description": "Retrieves comprehensive application details including candidate info, associated job post title, and all interview rounds with round details."
+          }
+        },
+        {
+          "name": "Update Job Application (PUT)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Jane Doe\",\n  \"email\": \"jane.doe@example.com\",\n  \"phone\": \"+1-555-0199\",\n  \"resumeUrl\": \"https://storage.googleapis.com/resumes/jane_doe_cv_updated.pdf\",\n  \"currentCity\": \"New York, NY\",\n  \"currentSalary\": \"$155,000\",\n  \"expectedSalary\": \"$185,000\",\n  \"experienceYears\": \"7 years\",\n  \"portfolioUrl\": \"https://janedoe.dev\",\n  \"linkedinUrl\": \"https://linkedin.com/in/janedoe\",\n  \"aiMatchScore\": 95,\n  \"aiScreeningSummary\": \"Updated screening evaluation score after comprehensive resume parsing.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/job-applications/{{applicationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "job-applications",
+                "{{applicationId}}"
+              ]
+            },
+            "description": "Updates job application profile, salary details, URLs, or AI screening fields."
+          }
+        },
+        {
+          "name": "Update Application Status (PATCH)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"interviewing\",\n  \"currentRoundNumber\": 2\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/job-applications/{{applicationId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "job-applications",
+                "{{applicationId}}",
+                "status"
+              ]
+            },
+            "description": "Updates application status lifecycle (e.g. screening, interviewing, offered, hired, rejected)."
+          }
+        },
+        {
+          "name": "Get Application Interview Rounds",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Rounds retrieved (200)\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    var res = pm.response.json();",
+                  "    pm.expect(res.success).to.be.true;",
+                  "    if (res.data && res.data.length > 0) {",
+                  "        pm.collectionVariables.set(\"roundId\", res.data[0].id);",
+                  "        pm.environment.set(\"roundId\", res.data[0].id);",
+                  "        console.log(\"Saved roundId:\", res.data[0].id);",
+                  "    }",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/job-applications/{{applicationId}}/rounds",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "job-applications",
+                "{{applicationId}}",
+                "rounds"
+              ]
+            },
+            "description": "Fetches all interview rounds for a specific job application ordered by round number."
+          }
+        },
+        {
+          "name": "Add Interview Round to Application",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Interview round added (201)\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "    var res = pm.response.json();",
+                  "    pm.expect(res.success).to.be.true;",
+                  "    if (res.data && res.data.id) {",
+                  "        pm.collectionVariables.set(\"roundId\", res.data.id);",
+                  "        pm.environment.set(\"roundId\", res.data.id);",
+                  "        console.log(\"Saved roundId:\", res.data.id);",
+                  "    }",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roundId\": 1,\n  \"roundNumber\": 1,\n  \"status\": \"scheduled\",\n  \"result\": \"pending\",\n  \"scheduledAt\": \"2026-11-01T14:00:00.000Z\",\n  \"feedback\": \"Initial screening scheduled with technical interviewer.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/job-applications/{{applicationId}}/rounds",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "job-applications",
+                "{{applicationId}}",
+                "rounds"
+              ]
+            },
+            "description": "Manually adds an interview round entry to a specific job application."
+          }
+        },
+        {
+          "name": "Update Nested Interview Round (PUT)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"completed\",\n  \"result\": \"passed\",\n  \"score\": \"Excellent\",\n  \"completedAt\": \"2026-11-01T15:00:00.000Z\",\n  \"feedback\": \"Candidate demonstrated excellent technical skills and clear communication.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/job-applications/{{applicationId}}/rounds/{{roundId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "job-applications",
+                "{{applicationId}}",
+                "rounds",
+                "{{roundId}}"
+              ]
+            },
+            "description": "Updates round status, result, score, and feedback via nested application route. Automatically progresses candidate if passed or marks rejected if failed."
+          }
+        },
+        {
+          "name": "Delete Application Interview Round",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/job-applications/{{applicationId}}/rounds/{{roundId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "job-applications",
+                "{{applicationId}}",
+                "rounds",
+                "{{roundId}}"
+              ]
+            },
+            "description": "Deletes an interview round from an application."
+          }
+        },
+        {
+          "name": "Delete Job Application",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/job-applications/{{applicationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "job-applications",
+                "{{applicationId}}"
+              ]
+            },
+            "description": "Deletes the specified job application and all associated interview rounds."
+          }
+        }
+      ]
+    },
+    {
+      "name": "08. Application Interview Rounds",
+      "item": [
+        {
+          "name": "Get Interview Round By ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/application-interview-rounds/{{roundId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "application-interview-rounds",
+                "{{roundId}}"
+              ]
+            },
+            "description": "Retrieves interview round details along with candidate and job round meta information."
+          }
+        },
+        {
+          "name": "Update Interview Round (PUT)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"completed\",\n  \"result\": \"passed\",\n  \"score\": \"Excellent\",\n  \"completedAt\": \"2026-11-02T16:30:00.000Z\",\n  \"feedback\": \"Passed interview round with high scores in algorithm and system architecture.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/application-interview-rounds/{{roundId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "application-interview-rounds",
+                "{{roundId}}"
+              ]
+            },
+            "description": "Updates round status, result (passed/failed/rejected/skipped), score (Poor/Average/Good/Excellent), and feedback. Intelligent workflow automatically updates candidate's current round or marks rejected."
+          }
+        },
+        {
+          "name": "Update Interview Round (PATCH)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"scheduled\",\n  \"scheduledAt\": \"2026-11-03T10:00:00.000Z\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/application-interview-rounds/{{roundId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "application-interview-rounds",
+                "{{roundId}}"
+              ]
+            },
+            "description": "Partial update for an interview round (e.g. rescheduling or updating feedback)."
+          }
+        },
+        {
+          "name": "Delete Interview Round",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/application-interview-rounds/{{roundId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "application-interview-rounds",
+                "{{roundId}}"
+              ]
+            },
+            "description": "Deletes the interview round record by round ID."
           }
         }
       ]

@@ -5,6 +5,8 @@ import orgRoutes from './org.routes';
 import orgMemberRoutes from './orgMember.routes';
 import profileRoutes from './profile.routes';
 import jobPostRoutes from './jobPost.routes';
+import jobApplicationRoutes from './jobApplication.routes';
+import applicationInterviewRoundRoutes from './applicationInterviewRound.routes';
 
 const router = Router();
 
@@ -14,5 +16,7 @@ router.use('/orgs', orgRoutes);
 router.use('/org-members', orgMemberRoutes);
 router.use('/profiles', profileRoutes);
 router.use('/job-posts', jobPostRoutes);
+router.use('/job-applications', jobApplicationRoutes);
+router.use('/application-interview-rounds', applicationInterviewRoundRoutes);
 
 export default router;
