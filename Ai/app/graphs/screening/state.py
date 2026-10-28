@@ -3,7 +3,6 @@ from typing import TypedDict, Literal
 
 # recruiter job post state
 class RecruiterState(TypedDict):
-    jobPostId: float
     jobTitle: str
     jobDes: str
     skills: str
