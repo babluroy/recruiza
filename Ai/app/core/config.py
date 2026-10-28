@@ -10,7 +10,6 @@ class Settings(BaseSettings):
     DEBUG: bool = True
     HOST: str = "0.0.0.0"
     PORT: int = 8000
-    OPENAI_API_KEY: str = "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"
 
     CORS_ORIGINS: List[Union[str, AnyHttpUrl]] = [
         "http://localhost:3000",

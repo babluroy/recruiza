@@ -3,7 +3,6 @@ from app.schemas.screening import ScreeningRequest, ScreeningResponse
 from app.services.screening_service import screening_service
 from openai import OpenAI
 from agents import Agent, Runner
-from typing import TypedDict, Literal
 
 
 router = APIRouter()

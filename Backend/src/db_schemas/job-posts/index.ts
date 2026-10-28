@@ -29,6 +29,8 @@ export const jobPosts = pgTable("job_posts", {
 
     skills: text("skills"),
 
+    minExperienceYears: integer("min_experience_years").default(0),
+
     noticePeriod: varchar("notice_period", {
         length: 255,
     }),

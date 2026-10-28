@@ -1,0 +1,48 @@
+from typing import TypedDict, Literal
+
+
+# recruiter job post state
+class RecruiterState(TypedDict):
+    jobPostId: float
+    jobTitle: str
+    jobDes: str
+    skills: str
+    minExperienceYears: float
+    noticePeriod: str
+    salaryRange: str
+    location: str
+
+# job requirements - extracted from job description
+class JobRequirements(TypedDict):
+    jobDes: str
+    skills: list[str]
+    minExperienceYears: float
+    noticePeriod: str
+    salaryRange: str
+    location: str
+
+# candidate info
+class CandidateState(TypedDict):
+    resumeText: str
+    skills: list[str]
+    experienceYears: float
+    noticePeriod: str
+    expectedSalary: str
+
+# candidate evaluation
+class CandidateEvaluation(TypedDict):
+    aiScreeningSummary: str
+    status: Literal["ai_rejected", "ai_in_progress", "ai_accepted"]
+    aiMatchScore: float
+    matchedSkills: list[str]
+    missingSkills: list[str]
+
+class ScreeningOverallState(TypedDict, total=False):
+    # Inputs to the graph
+    recruiter: RecruiterState
+    candidate: CandidateState
+
+    # Outputs of the graph
+    jobRequirements: JobRequirements
+    candidateEvaluation: CandidateEvaluation
+    

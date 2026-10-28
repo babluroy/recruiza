@@ -21,6 +21,7 @@ export interface CreateJobPostInput {
   title: string;
   description: string;
   skills?: string | null;
+  minExperienceYears?: number | null;
   noticePeriod?: string | null;
   salary?: string | null;
   salaryRange?: string | null;
@@ -39,6 +40,7 @@ export interface UpdateJobPostInput {
   title?: string;
   description?: string;
   skills?: string | null;
+  minExperienceYears?: number | null;
   noticePeriod?: string | null;
   salary?: string | null;
   salaryRange?: string | null;
@@ -90,6 +92,7 @@ export const createJobPost = async (input: CreateJobPostInput) => {
         title: input.title,
         description: input.description,
         skills: input.skills,
+        minExperienceYears: input.minExperienceYears ?? 0,
         noticePeriod: input.noticePeriod,
         salary: input.salary ?? input.salaryRange ?? null,
         location: input.location,
@@ -258,6 +261,7 @@ export const updateJobPost = async (id: number, input: UpdateJobPostInput) => {
     if (input.title !== undefined) updateData.title = input.title;
     if (input.description !== undefined) updateData.description = input.description;
     if (input.skills !== undefined) updateData.skills = input.skills;
+    if (input.minExperienceYears !== undefined) updateData.minExperienceYears = input.minExperienceYears;
     if (input.noticePeriod !== undefined) updateData.noticePeriod = input.noticePeriod;
     if (input.salary !== undefined) updateData.salary = input.salary;
     else if (input.salaryRange !== undefined) updateData.salary = input.salaryRange;
