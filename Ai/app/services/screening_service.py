@@ -2,6 +2,7 @@ from typing import List, Tuple
 from app.schemas.screening import ScreeningRequest, ScreeningResponse
 
 
+# dummy funciton
 class ScreeningService:
     @staticmethod
     def screen_candidate(data: ScreeningRequest) -> ScreeningResponse:
