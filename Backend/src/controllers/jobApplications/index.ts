@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { z } from 'zod';
 import { sendSuccess, sendError } from '../../utils/responseHandler';
+import { uploadResumeToStorage, deleteResumeFromStorage } from '../../services/storage.service';
 import {
   APPLICATION_STATUSES,
   ROUND_STATUSES,
@@ -32,7 +33,7 @@ const createJobApplicationSchema = z.object({
   name: z.string().trim().min(1, 'Candidate name is required'),
   email: z.string().trim().email('Valid email address is required'),
   phone: z.string().trim().optional().nullable(),
-  resumeUrl: z.string().trim().min(1, 'Resume URL is required'),
+  resumeUrl: z.string().trim().min(1, 'Resume is required'),
   currentCity: z.string().trim().optional().nullable(),
   currentSalary: z.string().trim().optional().nullable(),
   expectedSalary: z.string().trim().optional().nullable(),
@@ -95,9 +96,40 @@ const updateInterviewRoundSchema = z.object({
 // JOB APPLICATIONS CONTROLLERS
 // ----------------------------------------------------
 
+export const uploadResumeOnly = async (req: Request, res: Response) => {
+  try {
+    if (!req.file) {
+      return sendError(
+        res,
+        400,
+        'Resume file is required. Upload a file (PDF, DOC, or DOCX, max 10MB) in the "resume" field.'
+      );
+    }
+
+    const resumeUrl = await uploadResumeToStorage(req.file);
+    return sendSuccess(res, 200, 'Resume uploaded successfully', { resumeUrl });
+  } catch (error: any) {
+    return sendError(res, 500, error.message || 'Failed to upload resume', error);
+  }
+};
+
 export const createJobApplication = async (req: Request, res: Response) => {
   try {
-    const parseResult = createJobApplicationSchema.safeParse(req.body);
+    // Upload resume file to Supabase Storage if provided
+    let resumeUrl: string | undefined;
+    if (req.file) {
+      resumeUrl = await uploadResumeToStorage(req.file);
+    }
+
+    // A resume must be provided either as a file upload or as a URL in the body
+    if (!resumeUrl && !req.body.resumeUrl) {
+      return sendError(res, 400, 'Resume is required. Upload a file (PDF, DOC, or DOCX, max 10MB) in the "resume" field.');
+    }
+
+    // Merge the uploaded resume URL into the body for validation
+    const bodyWithResume = { ...req.body, resumeUrl: resumeUrl || req.body.resumeUrl };
+
+    const parseResult = createJobApplicationSchema.safeParse(bodyWithResume);
     if (!parseResult.success) {
       return sendError(res, 400, 'Validation Error', parseResult.error.flatten());
     }
@@ -222,6 +254,11 @@ export const deleteJobApplication = async (req: Request, res: Response) => {
     const existingApplication = await getJobApplicationByIdService(id);
     if (!existingApplication) {
       return sendError(res, 404, 'Job application not found');
+    }
+
+    // Delete resume from Supabase Storage if it exists
+    if (existingApplication.resumeUrl) {
+      await deleteResumeFromStorage(existingApplication.resumeUrl);
     }
 
     const deleted = await deleteJobApplicationService(id);

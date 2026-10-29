@@ -21,6 +21,10 @@ export const config = {
     clientSecret: process.env.OUTLOOK_CLIENT_SECRET || process.env.MICROSOFT_CLIENT_SECRET || '',
     redirectUri: process.env.OUTLOOK_REDIRECT_URI || process.env.MICROSOFT_REDIRECT_URI || 'http://localhost:5001/api/auth/outlook/callback',
     tenantId: process.env.OUTLOOK_TENANT_ID || 'common',
-  }
+  },
+  supabase: {
+    url: process.env.SUPABASE_URL || '',
+    serviceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY || '',
+  },
 };
 

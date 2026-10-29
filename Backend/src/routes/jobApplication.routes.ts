@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import {
   createJobApplication,
+  uploadResumeOnly,
   getAllJobApplications,
   getJobApplicationById,
   updateJobApplication,
@@ -13,6 +14,7 @@ import {
   deleteApplicationInterviewRound,
 } from '../controllers/jobApplications';
 import { authenticateToken } from '../middlewares/auth.middleware';
+import { uploadResume } from '../middlewares/upload.middleware';
 
 const router = Router();
 
@@ -20,8 +22,11 @@ const router = Router();
 // JOB APPLICATIONS ROUTES
 // ==========================================
 
-// Submit a new job application (candidate / recruiter)
-router.post('/', createJobApplication);
+// Submit a new job application (candidate / recruiter) — accepts multipart/form-data with resume file
+router.post('/', uploadResume.single('resume'), createJobApplication);
+
+// Dedicated endpoint to upload resume only — returns { resumeUrl }
+router.post('/upload-resume', uploadResume.single('resume'), uploadResumeOnly);
 
 // Get all job applications with filtering and pagination
 router.get('/', authenticateToken, getAllJobApplications);

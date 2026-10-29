@@ -92,4 +92,3 @@ builder.add_edge("extractRequirements", "evaluateCandidate")
 builder.add_edge("evaluateCandidate", END)
 
 screening_graph = builder.compile()
-
