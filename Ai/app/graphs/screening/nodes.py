@@ -1,16 +1,33 @@
-from app.graphs.screening.state import *
-from langchain_openai import ChatOpenAI
-from dotenv import load_dotenv
-from langgraph.graph import StateGraph, START, END
+from __future__ import annotations
+import io
 import os
+import httpx
+import pypdf
+from dotenv import load_dotenv
+from langchain_openai import ChatOpenAI
+from langgraph.graph import StateGraph, START, END
+from app.graphs.screening.state import *
 
 load_dotenv()
 
 llm = ChatOpenAI(
-    model_name = "gpt-4.1-mini",
-    temperature= 0.2,
+    model_name="gpt-4.1-mini",
+    temperature=0.2,
     api_key=os.getenv("OPENAI_API_KEY")
 )
+
+
+def load_resume_text(url: str) -> str:
+    """Download or read a PDF resume and return extracted text."""
+    if url.startswith(("http://", "https://")):
+        content = httpx.get(url, follow_redirects=True).content
+    else:
+        with open(url, "rb") as f:
+            content = f.read()
+
+    reader = pypdf.PdfReader(io.BytesIO(content))
+    return "\n".join([page.extract_text() or "" for page in reader.pages]).strip()
+
 
 # node 1 : extracts requirements from job description
 def extractRequirements(state: ScreeningOverallState):
@@ -36,7 +53,17 @@ def extractRequirements(state: ScreeningOverallState):
     print(result)
     return {"jobRequirements": result}
 
-# node 2 : evaluate candidate based on job requirements
+
+# node 2 : parses resume URL to extract text content
+def parseResume(state: ScreeningOverallState):
+    candidate = dict(state.get("candidate", {}))
+    url = candidate.get("resumeUrl")
+    if url and not candidate.get("resumeText"):
+        candidate["resumeText"] = load_resume_text(url)
+    return {"candidate": candidate}
+
+
+# node 3 : evaluate candidate based on job requirements and resume
 def evaluateCandidate(state: ScreeningOverallState):
     print(state)
     prompt = f"""
@@ -54,13 +81,13 @@ def evaluateCandidate(state: ScreeningOverallState):
         - Location          : {state['jobRequirements']['location']}
 
         Candidate Profile:
-        - Skills            : {", ".join(state['candidate']['skills'])}
-        - Experience        : {state['candidate']['experienceYears']} years
-        - Notice Period     : {state['candidate']['noticePeriod']}
-        - Expected Salary   : {state['candidate']['expectedSalary']}
+        - Skills            : {", ".join(state['candidate'].get('skills', []))}
+        - Experience        : {state['candidate'].get('experienceYears', '')} years
+        - Notice Period     : {state['candidate'].get('noticePeriod', '')}
+        - Expected Salary   : {state['candidate'].get('expectedSalary', '')}
 
-        Resume Summary:
-        {state['candidate']['resumeText']}
+        Resume Content:
+        {state['candidate'].get('resumeText', '')}
         -
 
         Evaluation Instructions:
@@ -79,16 +106,17 @@ def evaluateCandidate(state: ScreeningOverallState):
     result = llm.with_structured_output(CandidateEvaluation).invoke(prompt)
     print(result)
     return {"candidateEvaluation": result}
-    
+
 
 builder = StateGraph(ScreeningOverallState)
 
 builder.add_node("extractRequirements", extractRequirements)
+builder.add_node("parseResume", parseResume)
 builder.add_node("evaluateCandidate", evaluateCandidate)
 
 builder.add_edge(START, "extractRequirements")
-# nodes should be in order of execution
-builder.add_edge("extractRequirements", "evaluateCandidate")
+builder.add_edge("extractRequirements", "parseResume")
+builder.add_edge("parseResume", "evaluateCandidate")
 builder.add_edge("evaluateCandidate", END)
 
 screening_graph = builder.compile()

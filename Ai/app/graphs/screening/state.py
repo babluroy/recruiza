@@ -1,3 +1,4 @@
+from __future__ import annotations
 from typing import TypedDict, Literal
 
 
@@ -21,7 +22,8 @@ class JobRequirements(TypedDict):
     location: str
 
 # candidate info
-class CandidateState(TypedDict):
+class CandidateState(TypedDict, total=False):
+    resumeUrl: str
     resumeText: str
     skills: list[str]
     experienceYears: float
@@ -44,4 +46,3 @@ class ScreeningOverallState(TypedDict, total=False):
     # Outputs of the graph
     jobRequirements: JobRequirements
     candidateEvaluation: CandidateEvaluation
-    
