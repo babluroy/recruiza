@@ -40,7 +40,7 @@ export const jobApplications = pgTable("job_applications", {
 
     status: varchar("status", {
         length: 50,
-        enum: ["applied", "screening", "in_review", "interviewing", "offered", "hired", "rejected", "ai_rejected", "ai_in_progress", "ai_accepted"],
+        enum: ["applied", "screening", "in_review", "interviewing", "offered", "hired", "rejected", "ai_rejected", "ai_in_progress", "manual_review_needed", "ai_accepted"],
     })
         .default("applied")
         .notNull(),

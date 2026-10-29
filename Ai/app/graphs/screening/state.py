@@ -2,8 +2,9 @@ from typing import TypedDict, Literal
 
 
 # recruiter job post state
-class RecruiterState(TypedDict):
+class RecruiterState(TypedDict, total=False):
     jobTitle: str
+    jobDescription: str
     jobDes: str
     skills: str
     minExperienceYears: float
@@ -13,7 +14,6 @@ class RecruiterState(TypedDict):
 
 # job requirements - extracted from job description
 class JobRequirements(TypedDict):
-    jobDes: str
     skills: list[str]
     minExperienceYears: float
     noticePeriod: str
@@ -31,7 +31,7 @@ class CandidateState(TypedDict):
 # candidate evaluation
 class CandidateEvaluation(TypedDict):
     aiScreeningSummary: str
-    status: Literal["ai_rejected", "ai_in_progress", "ai_accepted"]
+    status: Literal["ai_rejected", "ai_accepted", "manual_review_needed"]
     aiMatchScore: float
     matchedSkills: list[str]
     missingSkills: list[str]
