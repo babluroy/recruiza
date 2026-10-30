@@ -28,6 +28,7 @@ const roundStatusSchema = z.enum(ROUND_STATUSES);
 const roundResultSchema = z.enum(ROUND_RESULTS);
 const roundScoreSchema = z.enum(ROUND_SCORES);
 
+// Zod schemas (status, round progress, and AI evaluations are strictly excluded from creation to prevent tampering)
 const createJobApplicationSchema = z.object({
   jobPostId: z.coerce.number().int().positive('jobPostId must be a positive integer'),
   name: z.string().trim().min(1, 'Candidate name is required'),
@@ -40,11 +41,6 @@ const createJobApplicationSchema = z.object({
   experienceYears: z.string().trim().optional().nullable(),
   portfolioUrl: z.string().trim().optional().nullable(),
   linkedinUrl: z.string().trim().optional().nullable(),
-  status: applicationStatusSchema.optional().default('applied'),
-  currentRoundNumber: z.coerce.number().int().positive().optional().default(1),
-  rejectedAtRound: z.coerce.number().int().positive().optional().nullable(),
-  aiMatchScore: z.coerce.number().int().min(0).max(100).optional().nullable(),
-  aiScreeningSummary: z.string().optional().nullable(),
 });
 
 const updateJobApplicationSchema = z.object({

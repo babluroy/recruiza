@@ -17,6 +17,7 @@ export const APPLICATION_STATUSES = [
   'rejected',
   'ai_rejected',
   'ai_in_progress',
+  'manual_review_needed',
   'ai_accepted',
 ] as const;
 
@@ -55,11 +56,6 @@ export interface CreateJobApplicationInput {
   experienceYears?: string | null;
   portfolioUrl?: string | null;
   linkedinUrl?: string | null;
-  status?: ApplicationStatus;
-  currentRoundNumber?: number;
-  rejectedAtRound?: number | null;
-  aiMatchScore?: number | null;
-  aiScreeningSummary?: string | null;
 }
 
 export interface UpdateJobApplicationInput {
@@ -140,7 +136,7 @@ export const createJobApplication = async (input: CreateJobApplicationInput) => 
       throw new Error(`Job post with ID ${input.jobPostId} does not exist`);
     }
 
-    // 2. Insert application
+    // 2. Insert application with safe defaults (status, AI score, summary, and round progress cannot be tampered on creation)
     const [newApplication] = await tx
       .insert(jobApplications)
       .values({
@@ -155,11 +151,11 @@ export const createJobApplication = async (input: CreateJobApplicationInput) => 
         experienceYears: input.experienceYears ?? null,
         portfolioUrl: input.portfolioUrl ?? null,
         linkedinUrl: input.linkedinUrl ?? null,
-        status: input.status || 'applied',
-        currentRoundNumber: input.currentRoundNumber ?? 1,
-        rejectedAtRound: input.rejectedAtRound ?? null,
-        aiMatchScore: input.aiMatchScore ?? null,
-        aiScreeningSummary: input.aiScreeningSummary ?? null,
+        status: 'applied',
+        currentRoundNumber: 1,
+        rejectedAtRound: null,
+        aiMatchScore: null,
+        aiScreeningSummary: null,
       })
       .returning();
 
