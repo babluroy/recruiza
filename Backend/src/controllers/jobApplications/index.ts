@@ -18,7 +18,7 @@ import {
   updateApplicationInterviewRound as updateApplicationInterviewRoundService,
   deleteApplicationInterviewRound as deleteApplicationInterviewRoundService,
 } from '../../services/jobApplication.service';
-
+import { screeningQueue } from "../../queues/screening"
 // ----------------------------------------------------
 // VALIDATION SCHEMAS
 // ----------------------------------------------------
@@ -131,6 +131,10 @@ export const createJobApplication = async (req: Request, res: Response) => {
     }
 
     const application = await createJobApplicationService(parseResult.data);
+    const job = await screeningQueue.add("process-screening", {
+      application
+    });
+
     return sendSuccess(res, 201, 'Job application submitted successfully', application);
   } catch (error: any) {
     return sendError(res, 500, error.message || 'Failed to submit job application', error);

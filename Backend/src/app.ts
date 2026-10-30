@@ -6,6 +6,7 @@ import { config } from './config/env';
 import apiRoutes from './routes';
 import { notFoundHandler } from './middlewares/notFound.middleware';
 import { errorHandler } from './middlewares/error.middleware';
+import { serverAdapter } from './config/bull-board';
 
 const app: Application = express();
 
@@ -30,6 +31,8 @@ app.get('/', (_req, res) => {
     docs: '/api/health',
   });
 });
+
+app.use("/admin/queues", serverAdapter.getRouter());
 
 // Main API Routes
 app.use('/api', apiRoutes);
