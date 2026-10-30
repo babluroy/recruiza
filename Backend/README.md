@@ -145,6 +145,8 @@ All API routes are prefixed with `/api`.
 | `GET` | `/api/health` | Service health status | None |
 | `GET` | `/` | Root API welcome message | None |
 
+### BULL BOARD 
+http://localhost:5001/admin/queues/queue/screening-processing/1
 ---
 
 ## ⚙️ Environment Variables (`.env`)
