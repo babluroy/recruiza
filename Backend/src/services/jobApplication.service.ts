@@ -76,6 +76,15 @@ export interface UpdateJobApplicationInput {
   aiScreeningSummary?: string | null;
 }
 
+export interface SaveAiScreeningResultInput {
+  applicationId: number;
+  aiMatchScore: number;
+  status: ApplicationStatus;
+  matchedSkills?: string[];
+  missingSkills?: string[];
+  aiScreeningSummary: string;
+}
+
 export interface GetJobApplicationsFilter {
   jobPostId?: number;
   status?: ApplicationStatus;
@@ -125,9 +134,19 @@ export interface UpdateApplicationInterviewRoundInput {
 
 export const createJobApplication = async (input: CreateJobApplicationInput) => {
   return await db.transaction(async (tx) => {
-    // 1. Verify job post exists
+    // 1. Verify job post exists and fetch requirements
     const [jobPost] = await tx
-      .select({ id: jobPosts.id, title: jobPosts.title })
+      .select({
+        id: jobPosts.id,
+        title: jobPosts.title,
+        description: jobPosts.description,
+        skills: jobPosts.skills,
+        minExperienceYears: jobPosts.minExperienceYears,
+        noticePeriod: jobPosts.noticePeriod,
+        salary: jobPosts.salary,
+        location: jobPosts.location,
+        employmentType: jobPosts.employmentType,
+      })
       .from(jobPosts)
       .where(eq(jobPosts.id, input.jobPostId))
       .limit(1);
@@ -217,6 +236,7 @@ export const createJobApplication = async (input: CreateJobApplicationInput) => 
     return {
       ...newApplication,
       jobPostTitle: jobPost.title,
+      jobPost,
       rounds: initialRounds,
     };
   });
@@ -416,6 +436,89 @@ export const deleteJobApplication = async (id: number) => {
     .returning();
 
   return deleted;
+};
+
+export const saveAiScreeningResult = async (input: SaveAiScreeningResultInput) => {
+  return await db.transaction(async (tx) => {
+    // 1. Verify application exists
+    const [application] = await tx
+      .select()
+      .from(jobApplications)
+      .where(eq(jobApplications.id, input.applicationId))
+      .limit(1);
+
+    if (!application) {
+      throw new Error(`Job application with ID ${input.applicationId} does not exist`);
+    }
+
+    // 2. Determine workflow status progression
+    const isRejected = input.status === 'ai_rejected';
+    const isAccepted = input.status === 'ai_accepted';
+
+    const [updatedApplication] = await tx
+      .update(jobApplications)
+      .set({
+        aiMatchScore: input.aiMatchScore,
+        aiScreeningSummary: input.aiScreeningSummary,
+        status: input.status,
+        rejectedAtRound: isRejected ? 1 : null,
+        currentRoundNumber: isAccepted ? 2 : application.currentRoundNumber,
+        updatedAt: new Date(),
+      })
+      .where(eq(jobApplications.id, input.applicationId))
+      .returning();
+
+    // 3. Find and update Round 1 (Screening Round) if configured
+    const [screeningRound] = await tx
+      .select()
+      .from(applicationInterviewRounds)
+      .where(
+        and(
+          eq(applicationInterviewRounds.applicationId, input.applicationId),
+          eq(applicationInterviewRounds.roundNumber, 1)
+        )
+      )
+      .limit(1);
+
+    let updatedRound = null;
+    if (screeningRound) {
+      let score: RoundScore = 'Average';
+      const numScore = input.aiMatchScore;
+      if (numScore <= 3 || (numScore <= 30 && numScore > 10)) {
+        score = 'Poor';
+      } else if (numScore >= 8 || numScore >= 80) {
+        score = 'Excellent';
+      } else if (numScore >= 6 || numScore >= 60) {
+        score = 'Good';
+      } else {
+        score = 'Average';
+      }
+
+      const result: RoundResult = isAccepted ? 'passed' : isRejected ? 'failed' : 'pending';
+
+      const [roundRes] = await tx
+        .update(applicationInterviewRounds)
+        .set({
+          status: 'completed',
+          result,
+          score,
+          feedback: input.aiScreeningSummary,
+          completedAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .where(eq(applicationInterviewRounds.id, screeningRound.id))
+        .returning();
+
+      updatedRound = roundRes;
+    }
+
+    return {
+      application: updatedApplication,
+      screeningRound: updatedRound,
+      matchedSkills: input.matchedSkills || [],
+      missingSkills: input.missingSkills || [],
+    };
+  });
 };
 
 // ----------------------------------------------------

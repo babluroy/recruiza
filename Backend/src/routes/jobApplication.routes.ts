@@ -2,6 +2,7 @@ import { Router } from 'express';
 import {
   createJobApplication,
   uploadResumeOnly,
+  saveAiScreeningResult,
   getAllJobApplications,
   getJobApplicationById,
   updateJobApplication,
@@ -13,7 +14,7 @@ import {
   updateApplicationInterviewRound,
   deleteApplicationInterviewRound,
 } from '../controllers/jobApplications';
-import { authenticateToken } from '../middlewares/auth.middleware';
+import { authenticateToken, authenticateInternalService } from '../middlewares/auth.middleware';
 import { uploadResume } from '../middlewares/upload.middleware';
 
 const router = Router();
@@ -21,6 +22,10 @@ const router = Router();
 // ==========================================
 // JOB APPLICATIONS ROUTES
 // ==========================================
+
+// Dedicated internal callback for AI screening result (accepts applicationId in body or in URL)
+router.post('/ai-screening-result', authenticateInternalService, saveAiScreeningResult);
+router.post('/:id/ai-screening-result', authenticateInternalService, saveAiScreeningResult);
 
 // Submit a new job application (candidate / recruiter) — accepts multipart/form-data with resume file
 router.post('/', uploadResume.single('resume'), createJobApplication);

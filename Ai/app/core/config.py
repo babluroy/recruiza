@@ -1,4 +1,4 @@
-from typing import List, Union
+from typing import Any, Dict, List, Optional, Union
 from pydantic import AnyHttpUrl, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -10,6 +10,32 @@ class Settings(BaseSettings):
     DEBUG: bool = True
     HOST: str = "0.0.0.0"
     PORT: int = 8000
+
+    # BullMQ / Redis configuration
+    BULLMQ_HOST: str = "localhost"
+    BULLMQ_PORT: int = 6379
+    REDIS_HOST: str = "localhost"
+    REDIS_PORT: int = 6379
+    BULLMQ_APPLICATIONS_QUEUE: str = "screening-processing,process-screening"
+    BULLMQ_CONCURRENCY: int = 5
+    BULLMQ_WORKER_ENABLED: bool = True
+
+    # Backend API configuration for reporting screening results
+    BACKEND_BASE_URL: str = "http://localhost:5001"
+    BACKEND_API_BASE_URL: Optional[str] = None
+    INTERNAL_API_KEY: Optional[str] = None
+
+    def get_screening_callback_url(self, application_id: Any) -> str:
+        """Constructs the target callback URL for saving AI screening results."""
+        if self.BACKEND_API_BASE_URL:
+            base = self.BACKEND_API_BASE_URL.rstrip("/")
+        else:
+            base = f"{self.BACKEND_BASE_URL.rstrip('/')}/api/job-applications"
+
+        if not base.endswith("/api/job-applications") and "/api/job-applications" not in base:
+            base = f"{base}/api/job-applications"
+
+        return f"{base.rstrip('/')}/{application_id}/ai-screening-result"
 
     CORS_ORIGINS: List[Union[str, AnyHttpUrl]] = [
         "http://localhost:3000",
@@ -25,6 +51,17 @@ class Settings(BaseSettings):
         elif isinstance(v, (list, str)):
             return v
         raise ValueError(v)
+
+    @property
+    def bullmq_config(self) -> Dict[str, Any]:
+        return {
+            "host": self.BULLMQ_HOST,
+            "port": self.BULLMQ_PORT,
+        }
+
+    @property
+    def BULLMQ_CONFIG(self) -> Dict[str, Any]:
+        return self.bullmq_config
 
     model_config = SettingsConfigDict(
         env_file=".env",

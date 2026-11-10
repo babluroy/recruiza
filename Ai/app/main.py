@@ -14,8 +14,21 @@ from app.core.config import settings
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     # Startup actions (e.g. database connection, load ML models)
     print(f"Starting {settings.PROJECT_NAME} in {settings.ENVIRONMENT} mode...")
+    workers = []
+    if getattr(settings, "BULLMQ_WORKER_ENABLED", True):
+        from app.graphs.screening.nodes import create_screening_worker
+
+        raw_q = getattr(settings, "BULLMQ_APPLICATIONS_QUEUE", "screening-processing")
+        queue_names = [q.strip() for q in raw_q.split(",") if q.strip()]
+        for q in queue_names:
+            worker = create_screening_worker(queue_name=q)
+            workers.append(worker)
+            print(f"BullMQ Screening Worker started on queue '{worker.name}'")
     yield
     # Shutdown actions
+    for worker in workers:
+        print(f"Closing BullMQ Screening Worker on queue '{worker.name}'...")
+        await worker.close()
     print(f"Shutting down {settings.PROJECT_NAME}...")
 
 

@@ -26,5 +26,6 @@ export const config = {
     url: process.env.SUPABASE_URL || '',
     serviceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY || '',
   },
+  internalApiKey: process.env.INTERNAL_API_KEY || '',
 };
 

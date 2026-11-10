@@ -12,6 +12,7 @@ import {
   getJobApplicationById as getJobApplicationByIdService,
   updateJobApplication as updateJobApplicationService,
   deleteJobApplication as deleteJobApplicationService,
+  saveAiScreeningResult as saveAiScreeningResultService,
   getApplicationInterviewRounds as getApplicationInterviewRoundsService,
   getApplicationInterviewRoundById as getApplicationInterviewRoundByIdService,
   createApplicationInterviewRound as createApplicationInterviewRoundService,
@@ -65,6 +66,15 @@ const updateJobApplicationStatusSchema = z.object({
   status: applicationStatusSchema,
   rejectedAtRound: z.coerce.number().int().positive().optional().nullable(),
   currentRoundNumber: z.coerce.number().int().positive().optional(),
+});
+
+const aiScreeningResultSchema = z.object({
+  applicationId: z.coerce.number().int().positive().optional(),
+  aiMatchScore: z.coerce.number().int().min(0).max(100),
+  status: applicationStatusSchema,
+  matchedSkills: z.array(z.string()).optional().default([]),
+  missingSkills: z.array(z.string()).optional().default([]),
+  aiScreeningSummary: z.string().trim().min(1, 'aiScreeningSummary is required'),
 });
 
 const createInterviewRoundSchema = z.object({
@@ -132,7 +142,8 @@ export const createJobApplication = async (req: Request, res: Response) => {
 
     const application = await createJobApplicationService(parseResult.data);
     const job = await screeningQueue.add("process-screening", {
-      application
+      application,
+      jobPost: application.jobPost,
     });
 
     return sendSuccess(res, 201, 'Job application submitted successfully', application);
@@ -241,6 +252,34 @@ export const updateJobApplicationStatus = async (req: Request, res: Response) =>
     return sendSuccess(res, 200, 'Job application status updated successfully', updated);
   } catch (error: any) {
     return sendError(res, 500, error.message || 'Failed to update status', error);
+  }
+};
+
+export const saveAiScreeningResult = async (req: Request, res: Response) => {
+  try {
+    const rawAppId = req.params.id || req.body.applicationId;
+    const applicationId = parseInt(rawAppId as string, 10);
+
+    if (isNaN(applicationId)) {
+      return sendError(res, 400, 'A valid applicationId must be provided in the URL or body');
+    }
+
+    const parseResult = aiScreeningResultSchema.safeParse(req.body);
+    if (!parseResult.success) {
+      return sendError(res, 400, 'Validation Error', parseResult.error.flatten());
+    }
+
+    const result = await saveAiScreeningResultService({
+      applicationId,
+      ...parseResult.data,
+    });
+
+    return sendSuccess(res, 200, 'AI screening result processed successfully', result);
+  } catch (error: any) {
+    if (error.message?.includes('not exist')) {
+      return sendError(res, 404, error.message);
+    }
+    return sendError(res, 500, error.message || 'Failed to process AI screening result', error);
   }
 };
 

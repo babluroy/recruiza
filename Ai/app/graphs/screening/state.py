@@ -1,9 +1,10 @@
 from __future__ import annotations
-from typing import TypedDict, Literal
+from typing import Any, Literal, TypedDict
 
 
 # recruiter job post state
 class RecruiterState(TypedDict, total=False):
+    jobPostId: Any
     jobTitle: str
     jobDescription: str
     jobDes: str
@@ -13,6 +14,7 @@ class RecruiterState(TypedDict, total=False):
     salaryRange: str
     location: str
 
+
 # job requirements - extracted from job description
 class JobRequirements(TypedDict):
     skills: list[str]
@@ -21,14 +23,24 @@ class JobRequirements(TypedDict):
     salaryRange: str
     location: str
 
+
 # candidate info
 class CandidateState(TypedDict, total=False):
+    id: Any
+    name: str
+    email: str
+    phone: str
     resumeUrl: str
     resumeText: str
     skills: list[str]
     experienceYears: float
     noticePeriod: str
     expectedSalary: str
+    currentSalary: str
+    currentCity: str
+    portfolioUrl: str
+    linkedinUrl: str
+
 
 # candidate evaluation
 class CandidateEvaluation(TypedDict):
@@ -37,6 +49,7 @@ class CandidateEvaluation(TypedDict):
     aiMatchScore: float
     matchedSkills: list[str]
     missingSkills: list[str]
+
 
 class ScreeningOverallState(TypedDict, total=False):
     # Inputs to the graph

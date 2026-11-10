@@ -59,6 +59,20 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 python -m app.main
 ```
 
+### 3. Run the BullMQ Screening Worker
+
+To consume applications from the BullMQ queue and execute the LangGraph screening nodes:
+
+```bash
+# Run the dedicated worker process
+python -m app.worker
+
+# Or run the screening module directly
+python -m app.graphs.screening.nodes
+```
+
+*Note: You can also set `BULLMQ_WORKER_ENABLED=True` in `.env` to run the worker embedded inside the FastAPI lifespan.*
+
 The service will be available at:
 - **Base URL:** [http://localhost:8000](http://localhost:8000)
 - **Interactive Swagger UI:** [http://localhost:8000/docs](http://localhost:8000/docs)
@@ -90,4 +104,9 @@ Configure your settings in `.env`:
 | `HOST` | `0.0.0.0` | Server bind host |
 | `PORT` | `8000` | Server bind port |
 | `CORS_ORIGINS` | `["http://localhost:3000", ...]` | Allowed CORS origins (JSON array or comma-separated) |
+| `BULLMQ_HOST` | `localhost` | Redis / BullMQ host |
+| `BULLMQ_PORT` | `6379` | Redis / BullMQ port |
+| `BULLMQ_APPLICATIONS_QUEUE` | `applications` | Queue name for candidate applications |
+| `BULLMQ_CONCURRENCY` | `5` | Maximum concurrent jobs handled by the worker |
+| `BULLMQ_WORKER_ENABLED` | `False` | Whether to automatically start BullMQ worker in FastAPI lifespan |
 
