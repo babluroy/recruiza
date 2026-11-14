@@ -32,8 +32,24 @@ if not logger.handlers:
 llm = ChatOpenAI(
     model_name="gpt-4.1-mini",
     temperature=0.2,
-    api_key=os.getenv("OPENAI_API_KEY"),
+    api_key=os.getenv("OPENAI_API_KEY") or "mock-key-for-local",
 )
+
+
+def is_local_env() -> bool:
+    """
+    Check if the service is running in a local/development environment or if
+    static screening responses are explicitly enabled to bypass OpenAI API calls.
+    """
+    if getattr(settings, "USE_STATIC_SCREENING", None) is not None:
+        return bool(settings.USE_STATIC_SCREENING)
+
+    static_env_var = os.getenv("USE_STATIC_SCREENING")
+    if static_env_var is not None:
+        return static_env_var.strip().lower() in ("true", "1", "yes")
+
+    env = (getattr(settings, "ENVIRONMENT", "") or os.getenv("ENVIRONMENT", "")).strip().lower()
+    return env in ("development", "local", "dev")
 
 
 def parse_experience_years(val: Any) -> float:
@@ -81,6 +97,25 @@ def extractRequirements(state: ScreeningOverallState):
             f"Target Role Title: {job_title}\n"
             f"Please identify the core technical competencies and experience expected for a standard {job_title}."
         )
+
+    if is_local_env():
+        logger.info("Local environment detected: returning static job requirements without calling OpenAI API.")
+        raw_skills = recruiter.get("skills") or "Python, System Design, Communication"
+        if isinstance(raw_skills, str):
+            skills = [s.strip() for s in raw_skills.split(",") if s.strip()]
+        elif isinstance(raw_skills, list):
+            skills = [str(s) for s in raw_skills]
+        else:
+            skills = ["General Requirements"]
+
+        static_reqs: JobRequirements = {
+            "skills": skills,
+            "minExperienceYears": float(recruiter.get("minExperienceYears", 0.0) or 0.0),
+            "noticePeriod": str(recruiter.get("noticePeriod") or "30 days"),
+            "salaryRange": str(recruiter.get("salaryRange") or "Competitive"),
+            "location": str(recruiter.get("location") or "Remote"),
+        }
+        return {"jobRequirements": static_reqs}
 
     prompt = f"""
         You are an expert technical recruiter. Extract structured job requirements from the job description or role context below.
@@ -138,6 +173,30 @@ def evaluateCandidate(state: ScreeningOverallState):
         cand_exp = candidate.get("experience_years", "")
 
     cand_location = candidate.get("currentCity") or recruiter.get("location", "")
+
+    if is_local_env():
+        logger.info("Local environment detected: returning static candidate pass evaluation without calling OpenAI API.")
+        cand_name = candidate.get("name") or "Candidate"
+        job_title = recruiter.get("jobTitle") or "the specified role"
+
+        if isinstance(req_skills, list) and req_skills:
+            matched_skills = [str(s) for s in req_skills]
+        elif isinstance(cand_skills, list) and cand_skills:
+            matched_skills = [str(s) for s in cand_skills]
+        else:
+            matched_skills = ["Core Technical Skills", "Problem Solving", "Communication"]
+
+        static_eval: CandidateEvaluation = {
+            "status": "ai_accepted",
+            "aiMatchScore": 9.0,
+            "matchedSkills": matched_skills,
+            "missingSkills": [],
+            "aiScreeningSummary": (
+                f"{cand_name} demonstrates strong relevant experience and aligns well with the requirements for {job_title}. "
+                "All core technical skills and qualifications are verified (static pass for local development)."
+            ),
+        }
+        return {"candidateEvaluation": static_eval}
 
     prompt = f"""
         You are a senior technical recruiter performing an objective AI screening of a candidate.

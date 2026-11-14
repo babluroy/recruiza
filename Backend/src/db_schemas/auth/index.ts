@@ -2,6 +2,7 @@ import {
     pgTable,
     serial,
     varchar,
+    text,
     timestamp,
     boolean,
 } from "drizzle-orm/pg-core";
@@ -36,6 +37,18 @@ export const users = pgTable("users", {
     emailVerified: boolean("email_verified")
         .default(false)
         .notNull(),
+
+    googleAccessToken: text("google_access_token"),
+
+    googleRefreshToken: text("google_refresh_token"),
+
+    googleTokenExpiresAt: timestamp("google_token_expires_at"),
+
+    outlookAccessToken: text("outlook_access_token"),
+
+    outlookRefreshToken: text("outlook_refresh_token"),
+
+    outlookTokenExpiresAt: timestamp("outlook_token_expires_at"),
 
     createdAt: timestamp("created_at")
         .defaultNow()

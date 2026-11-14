@@ -145,6 +145,36 @@ All API routes are prefixed with `/api`.
 | `GET` | `/api/health` | Service health status | None |
 | `GET` | `/` | Root API welcome message | None |
 
+---
+
+## 📅 Google & Outlook Calendar Integration
+
+Automated and on-demand calendar scheduling for interviewers and candidates.
+
+### 1. Calendar OAuth & Connection Endpoints
+| Method | Endpoint | Description | Headers / Query |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/calendar/connect/google` | Get Google OAuth consent URL with Google Calendar scopes | `Authorization: Bearer <jwt_token>` |
+| `GET` | `/api/calendar/connect/outlook` | Get Outlook OAuth consent URL with Microsoft Graph Calendar scopes | `Authorization: Bearer <jwt_token>` |
+| `GET` | `/api/calendar/callback/google` | OAuth callback to connect Google Calendar to user / interviewer | Query: `?code=...&state=...` |
+| `GET` | `/api/calendar/callback/outlook` | OAuth callback to connect Outlook Calendar to user / interviewer | Query: `?code=...&state=...` |
+| `GET` | `/api/calendar/status` | Check Google & Outlook calendar connection status | `Authorization: Bearer <jwt_token>` |
+
+### 2. Interview Calendar Sync & Export Endpoints
+| Method | Endpoint | Description | Headers / Query |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/api/calendar/sync/:interviewId` | Sync interview event to Google Calendar (Meet) and Outlook (Teams) | `Authorization: Bearer <jwt_token>` |
+| `POST` | `/api/interviews/:interviewId/sync-calendar` | Direct shortcut to sync calendar for an interview | `Authorization: Bearer <jwt_token>` |
+| `GET` | `/api/calendar/links/:interviewId` | Get 1-click Google, Outlook Live, and Office 365 add links | `Authorization: Bearer <jwt_token>` |
+| `GET` | `/api/interviews/:interviewId/calendar-links` | Direct shortcut to get 1-click calendar add links | `Authorization: Bearer <jwt_token>` |
+| `GET` | `/api/calendar/export/:interviewId.ics` | Download standard RFC 5545 iCalendar (`.ics`) invite | None (Public / Downloadable) |
+| `DELETE` | `/api/calendar/events/:interviewId` | Cancel & delete calendar events from Google and Outlook | `Authorization: Bearer <jwt_token>` |
+
+### 3. How Calendar Scheduling Works
+1. **Automated on Screening Acceptance:** When AI screening accepts a candidate, the system automatically schedules the interview, generates calendar events (with Google Meet or Microsoft Teams link), and emails both the interviewer and candidate with standard `.ics` invites + 1-click calendar buttons.
+2. **On-Demand & Reschedule:** Recruiter or interviewer can call `POST /api/calendar/sync/:interviewId` or update interview rounds, which automatically updates the events in Google Calendar and Outlook Calendar.
+3. **Universal Compatibility:** Even if OAuth is not connected, the email confirmation includes an interactive RFC 5545 iCalendar MIME part and 1-click Google & Outlook web URLs so events are automatically recognized and added to their calendars.
+
 ### BULL BOARD 
 http://localhost:5001/admin/queues/queue/screening-processing/1
 ---

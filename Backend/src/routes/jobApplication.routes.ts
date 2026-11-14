@@ -4,9 +4,11 @@ import {
   uploadResumeOnly,
   saveAiScreeningResult,
   getAllJobApplications,
+  getPendingDecisionApplications,
   getJobApplicationById,
   updateJobApplication,
   updateJobApplicationStatus,
+  finalizeCandidateDecision,
   deleteJobApplication,
   getApplicationInterviewRounds,
   createApplicationInterviewRound,
@@ -36,6 +38,9 @@ router.post('/upload-resume', uploadResume.single('resume'), uploadResumeOnly);
 // Get all job applications with filtering and pagination
 router.get('/', authenticateToken, getAllJobApplications);
 
+// Get applications where all interview rounds passed and final decision is pending
+router.get('/pending-decision', authenticateToken, getPendingDecisionApplications);
+
 // Get a specific job application by ID
 router.get('/:id', authenticateToken, getJobApplicationById);
 
@@ -45,6 +50,9 @@ router.patch('/:id', authenticateToken, updateJobApplication);
 
 // Update job application status / workflow stage
 router.patch('/:id/status', authenticateToken, updateJobApplicationStatus);
+
+// Finalize candidate selection / rejection after all interview rounds complete
+router.post('/:id/decision', authenticateToken, finalizeCandidateDecision);
 
 // Delete a job application
 router.delete('/:id', authenticateToken, deleteJobApplication);

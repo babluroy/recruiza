@@ -25,6 +25,9 @@ class Settings(BaseSettings):
     BACKEND_API_BASE_URL: Optional[str] = None
     INTERNAL_API_KEY: Optional[str] = None
 
+    # Static/mock AI screening configuration (avoids calling OpenAI API in local environment)
+    USE_STATIC_SCREENING: Optional[bool] = None
+
     def get_screening_callback_url(self, application_id: Any) -> str:
         """Constructs the target callback URL for saving AI screening results."""
         if self.BACKEND_API_BASE_URL:

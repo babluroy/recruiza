@@ -32,62 +32,123 @@ const employmentTypeSchema = z.preprocess(
   z.enum(EMPLOYMENT_TYPES)
 );
 
-const roundInterviewerSchema = z.object({
-  interviewerEmail: z.string().email('Valid interviewer email is required'),
-});
+const roundInterviewerSchema = z.preprocess(
+  (val: any) => {
+    if (typeof val === 'number') return { interviewerId: val };
+    if (typeof val === 'string') {
+      if (val.includes('@')) return { interviewerEmail: val.trim() };
+      const num = parseInt(val, 10);
+      if (!isNaN(num)) return { interviewerId: num };
+    }
+    if (val && typeof val === 'object') {
+      const id = val.interviewerId ?? val.id;
+      const email = val.interviewerEmail ?? val.email;
+      return {
+        ...(id !== undefined ? { interviewerId: Number(id) } : {}),
+        ...(email !== undefined ? { interviewerEmail: String(email).trim() } : {}),
+      };
+    }
+    return val;
+  },
+  z
+    .object({
+      interviewerId: z.coerce.number().int().positive().optional(),
+      interviewerEmail: z.string().email().optional(),
+    })
+    .refine((data) => data.interviewerId !== undefined || data.interviewerEmail !== undefined, {
+      message: 'Each round interviewer must specify either interviewerId or interviewerEmail',
+    })
+);
 
-const interviewRoundSchema = z.object({
-  roundNumber: z.coerce.number().int().positive('roundNumber must be a positive number'),
-  name: z.string().min(1, 'Round name is required'),
-  title: z.string().optional(),
-  type: z
-    .enum(['ai_interview', 'technical', 'coding_challenge', 'behavioral', 'managerial', 'hr', 'other'])
-    .default('technical')
-    .optional(),
-  description: z.string().optional().nullable(),
-  durationMinutes: z.coerce.number().int().positive().default(45).optional(),
-  interviewers: z.array(roundInterviewerSchema).optional().default([]),
-});
+const interviewRoundSchema = z.preprocess(
+  (val: any) => {
+    if (!val || typeof val !== 'object') return val;
+    const roundInterviewers = Array.isArray(val.interviewers) ? [...val.interviewers] : [];
+    if (Array.isArray(val.interviewerIds)) {
+      for (const id of val.interviewerIds) {
+        roundInterviewers.push({ interviewerId: id });
+      }
+    }
+    return { ...val, interviewers: roundInterviewers };
+  },
+  z.object({
+    roundNumber: z.coerce.number().int().positive('roundNumber must be a positive number'),
+    name: z.string().min(1, 'Round name is required'),
+    title: z.string().optional(),
+    type: z
+      .enum(['ai_interview', 'technical', 'coding_challenge', 'behavioral', 'managerial', 'hr', 'other'])
+      .default('technical')
+      .optional(),
+    description: z.string().optional().nullable(),
+    durationMinutes: z.coerce.number().int().positive().default(45).optional(),
+    interviewers: z.array(roundInterviewerSchema).optional().default([]),
+  })
+);
+
+const normalizeInterviewerIds = (body: any) => {
+  if (!body || typeof body !== 'object') return body;
+  if (body.interviewerIds !== undefined) return body;
+  if (Array.isArray(body.interviewers)) {
+    const extracted = body.interviewers.map((item: any) => {
+      if (typeof item === 'number' || typeof item === 'string') return item;
+      if (item && typeof item === 'object') return item.interviewerId ?? item.id;
+      return item;
+    });
+    return { ...body, interviewerIds: extracted };
+  }
+  return body;
+};
+
+const interviewerIdsSchema = z
+  .array(z.coerce.number().int().positive('Each interviewerId must be a positive integer'));
 
 // Zod schemas (userId & orgId strictly removed from body validation to prevent tampering)
-const createJobPostSchema = z.object({
-  orgId: z.number(),
-  title: z.string().min(1, 'Title is required'),
-  description: z.string().min(1, 'Description is required'),
-  skills: z.string().optional().nullable(),
-  minExperienceYears: z.coerce.number().int().min(0).optional().default(0),
-  noticePeriod: z.string().optional().nullable(),
-  salary: z.string().optional().nullable(),
-  salaryRange: z.string().optional().nullable(),
-  location: z.string().optional().nullable(),
-  employmentType: employmentTypeSchema.optional().default('Full Time'),
-  status: z.enum(['draft', 'published', 'closed']).optional().default('draft'),
-  interviewRounds: z.coerce.number().int().min(1).optional(),
-  hideSalary: z.boolean().optional().default(false),
-  applicationDeadline: z.coerce.date().optional().nullable(),
-  publishedAt: z.coerce.date().optional().nullable(),
-  closedAt: z.coerce.date().optional().nullable(),
-  rounds: z.array(interviewRoundSchema).optional(),
-});
+const createJobPostSchema = z.preprocess(
+  normalizeInterviewerIds,
+  z.object({
+    orgId: z.coerce.number().int().positive('orgId is required'),
+    title: z.string().min(1, 'Title is required'),
+    description: z.string().min(1, 'Description is required'),
+    skills: z.string().optional().nullable(),
+    minExperienceYears: z.coerce.number().int().min(0).optional().default(0),
+    noticePeriod: z.string().optional().nullable(),
+    salary: z.string().optional().nullable(),
+    salaryRange: z.string().optional().nullable(),
+    location: z.string().optional().nullable(),
+    employmentType: employmentTypeSchema.optional().default('Full Time'),
+    status: z.enum(['draft', 'published', 'closed']).optional().default('draft'),
+    interviewRounds: z.coerce.number().int().min(1).optional(),
+    hideSalary: z.boolean().optional().default(false),
+    applicationDeadline: z.coerce.date().optional().nullable(),
+    publishedAt: z.coerce.date().optional().nullable(),
+    closedAt: z.coerce.date().optional().nullable(),
+    rounds: z.array(interviewRoundSchema).optional(),
+    interviewerIds: interviewerIdsSchema.optional(),
+  })
+);
 
-const updateJobPostSchema = z.object({
-  title: z.string().min(1).optional(),
-  description: z.string().min(1).optional(),
-  skills: z.string().optional().nullable(),
-  minExperienceYears: z.coerce.number().int().min(0).optional().nullable(),
-  noticePeriod: z.string().optional().nullable(),
-  salary: z.string().optional().nullable(),
-  salaryRange: z.string().optional().nullable(),
-  location: z.string().optional().nullable(),
-  employmentType: employmentTypeSchema.optional(),
-  status: z.enum(['draft', 'published', 'closed']).optional(),
-  interviewRounds: z.coerce.number().int().min(1).optional(),
-  hideSalary: z.boolean().optional(),
-  applicationDeadline: z.coerce.date().optional().nullable(),
-  publishedAt: z.coerce.date().optional().nullable(),
-  closedAt: z.coerce.date().optional().nullable(),
-  rounds: z.array(interviewRoundSchema).optional(),
-});
+const updateJobPostSchema = z.preprocess(
+  normalizeInterviewerIds,
+  z.object({
+    title: z.string().min(1).optional(),
+    description: z.string().min(1).optional(),
+    skills: z.string().optional().nullable(),
+    minExperienceYears: z.coerce.number().int().min(0).optional().nullable(),
+    noticePeriod: z.string().optional().nullable(),
+    salary: z.string().optional().nullable(),
+    salaryRange: z.string().optional().nullable(),
+    location: z.string().optional().nullable(),
+    employmentType: employmentTypeSchema.optional(),
+    status: z.enum(['draft', 'published', 'closed']).optional(),
+    interviewRounds: z.coerce.number().int().min(1).optional(),
+    hideSalary: z.boolean().optional(),
+    applicationDeadline: z.coerce.date().optional().nullable(),
+    publishedAt: z.coerce.date().optional().nullable(),
+    closedAt: z.coerce.date().optional().nullable(),
+    rounds: z.array(interviewRoundSchema).optional(),
+    interviewerIds: interviewerIdsSchema.optional(),
+  })
+);
 
 export const createJobPost = async (req: Request, res: Response) => {
   try {
@@ -111,6 +172,12 @@ export const createJobPost = async (req: Request, res: Response) => {
 
     return sendSuccess(res, 201, 'Job post created successfully', jobPost);
   } catch (error: any) {
+    if (
+      error.message?.includes('interviewer') ||
+      error.message?.includes('Interviewer')
+    ) {
+      return sendError(res, 400, error.message);
+    }
     return sendError(res, 500, error.message || 'Failed to create job post', error);
   }
 };
@@ -187,6 +254,12 @@ export const updateJobPost = async (req: Request, res: Response) => {
     const updatedJobPost = await updateJobPostService(id, parseResult.data);
     return sendSuccess(res, 200, 'Job post updated successfully', updatedJobPost);
   } catch (error: any) {
+    if (
+      error.message?.includes('interviewer') ||
+      error.message?.includes('Interviewer')
+    ) {
+      return sendError(res, 400, error.message);
+    }
     return sendError(res, 500, error.message || 'Failed to update job post', error);
   }
 };

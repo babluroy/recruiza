@@ -5,8 +5,11 @@ import {
     varchar,
     timestamp,
     integer,
+    jsonb,
+    uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { jobPosts, jobInterviewRounds } from "../job-posts";
+import { interviewers } from "../interviewers";
 
 export const jobApplications = pgTable("job_applications", {
     id: serial("id").primaryKey(),
@@ -40,7 +43,7 @@ export const jobApplications = pgTable("job_applications", {
 
     status: varchar("status", {
         length: 50,
-        enum: ["applied", "screening", "in_review", "interviewing", "offered", "hired", "rejected", "ai_rejected", "ai_in_progress", "manual_review_needed", "ai_accepted"],
+        enum: ["applied", "screening", "in_review", "interviewing", "offered", "hired", "rejected", "ai_rejected", "ai_in_progress", "manual_review_needed", "ai_accepted", "accepted"],
     })
         .default("applied")
         .notNull(),
@@ -53,6 +56,14 @@ export const jobApplications = pgTable("job_applications", {
 
     aiScreeningSummary: text("ai_screening_summary"),
 
+    preferredSlots: jsonb("preferred_slots").$type<string[]>(),
+
+    finalDecisionNotes: text("final_decision_notes"),
+
+    decidedBy: varchar("decided_by", { length: 255 }),
+
+    decidedAt: timestamp("decided_at"),
+
     createdAt: timestamp("created_at")
         .defaultNow()
         .notNull(),
@@ -60,7 +71,9 @@ export const jobApplications = pgTable("job_applications", {
     updatedAt: timestamp("updated_at")
         .defaultNow()
         .notNull(),
-});
+}, (table) => [
+    uniqueIndex("job_applications_job_post_email_unique_idx").on(table.jobPostId, table.email),
+]);
 
 export const applicationInterviewRounds = pgTable("application_interview_rounds", {
     id: serial("id").primaryKey(),
@@ -80,6 +93,11 @@ export const applicationInterviewRounds = pgTable("application_interview_rounds"
         }),
 
     roundNumber: integer("round_number").notNull(),
+
+    interviewerId: integer("interviewer_id").references(() => interviewers.id, {
+        onDelete: "set null",
+        onUpdate: "no action",
+    }),
 
     status: varchar("status", {
         length: 50,
@@ -101,6 +119,12 @@ export const applicationInterviewRounds = pgTable("application_interview_rounds"
     }),
 
     scheduledAt: timestamp("scheduled_at"),
+
+    meetingLink: text("meeting_link"),
+
+    googleEventId: varchar("google_event_id", { length: 255 }),
+
+    outlookEventId: varchar("outlook_event_id", { length: 255 }),
 
     completedAt: timestamp("completed_at"),
 

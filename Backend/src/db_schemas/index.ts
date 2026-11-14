@@ -7,6 +7,8 @@ import * as jobApplicationsSchema from "./job-applications";
 import * as orgsSchema from "./orgs";
 import * as orgMembersSchema from "./org-members";
 import * as profileSchema from "./profile";
+import * as interviewersSchema from "./interviewers";
+import * as interviewsSchema from "./interviews";
 
 const pool = new Pool({
     connectionString: process.env.DATABASE_URL,
@@ -20,13 +22,17 @@ export const db = drizzle({
         ...orgMembersSchema,
         ...profileSchema,
         ...jobPostsSchema,
+        ...interviewersSchema,
         ...jobApplicationsSchema,
+        ...interviewsSchema,
     },
 });
 
 export * from "./auth";
 export * from "./job-posts";
+export * from "./interviewers";
 export * from "./job-applications";
+export * from "./interviews";
 export * from "./orgs";
 export * from "./org-members";
 export * from "./profile";

@@ -5,10 +5,15 @@ import { config } from '../config/env';
 
 export const errorHandler = (
   err: any,
-  _req: Request,
+  req: Request,
   res: Response,
   _next: NextFunction
 ): void => {
+  // Gracefully handle client connection aborts/cancellations
+  if (err.message === 'Request aborted' || req.destroyed || res.headersSent) {
+    return;
+  }
+
   console.error('[Error Middleware]:', err);
 
   // Handle multer file upload errors

@@ -11,39 +11,65 @@ export interface OAuthUserProfile {
   avatarUrl?: string;
   emailVerified: boolean;
   provider: 'google' | 'outlook';
+  accessToken?: string;
+  refreshToken?: string;
+  expiresIn?: number;
 }
 
 // ==========================================
 // GOOGLE OAUTH SERVICE
 // ==========================================
 
-export const getGoogleAuthUrl = (): string => {
+export const GOOGLE_AUTH_SCOPES = [
+  'openid',
+  'email',
+  'profile',
+].join(' ');
+
+export const getGoogleAuthUrl = (state?: string, redirectUri?: string): string => {
   const params = new URLSearchParams({
     client_id: config.google.clientId,
-    redirect_uri: config.google.redirectUri,
+    redirect_uri: redirectUri || config.google.redirectUri,
     response_type: 'code',
-    scope: 'openid email profile',
+    scope: GOOGLE_AUTH_SCOPES,
     access_type: 'offline',
     prompt: 'consent',
   });
+  if (state) {
+    params.append('state', state);
+  }
   return `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
 };
 
-export const getGoogleUserFromCode = async (code: string): Promise<OAuthUserProfile> => {
-  // 1. Exchange code for access token & id_token
+export const exchangeGoogleCode = async (
+  code: string,
+  redirectUri?: string
+): Promise<{ accessToken: string; refreshToken?: string; expiresIn: number }> => {
   const tokenResponse = await axios.post('https://oauth2.googleapis.com/token', {
     code,
     client_id: config.google.clientId,
     client_secret: config.google.clientSecret,
-    redirect_uri: config.google.redirectUri,
+    redirect_uri: redirectUri || config.google.redirectUri,
     grant_type: 'authorization_code',
   });
 
-  const { access_token } = tokenResponse.data;
+  return {
+    accessToken: tokenResponse.data.access_token,
+    refreshToken: tokenResponse.data.refresh_token,
+    expiresIn: tokenResponse.data.expires_in || 3600,
+  };
+};
+
+export const getGoogleUserFromCode = async (
+  code: string,
+  redirectUri?: string
+): Promise<OAuthUserProfile> => {
+  // 1. Exchange code for access token & refresh token
+  const tokenData = await exchangeGoogleCode(code, redirectUri);
 
   // 2. Fetch user profile from Google UserInfo endpoint
   const userResponse = await axios.get('https://www.googleapis.com/oauth2/v2/userinfo', {
-    headers: { Authorization: `Bearer ${access_token}` },
+    headers: { Authorization: `Bearer ${tokenData.accessToken}` },
   });
 
   const userData = userResponse.data;
@@ -55,6 +81,9 @@ export const getGoogleUserFromCode = async (code: string): Promise<OAuthUserProf
     avatarUrl: userData.picture,
     emailVerified: userData.verified_email ?? true,
     provider: 'google',
+    accessToken: tokenData.accessToken,
+    refreshToken: tokenData.refreshToken,
+    expiresIn: tokenData.expiresIn,
   };
 };
 
@@ -92,36 +121,61 @@ export const verifyGoogleTokenOrUser = async (idTokenOrAccessToken: string): Pro
 // OUTLOOK / MICROSOFT OAUTH SERVICE
 // ==========================================
 
-export const getOutlookAuthUrl = (): string => {
+export const OUTLOOK_AUTH_SCOPES = [
+  'openid',
+  'profile',
+  'email',
+  'offline_access',
+  'User.Read',
+].join(' ');
+
+export const getOutlookAuthUrl = (state?: string, redirectUri?: string): string => {
   const params = new URLSearchParams({
     client_id: config.outlook.clientId,
     response_type: 'code',
-    redirect_uri: config.outlook.redirectUri,
+    redirect_uri: redirectUri || config.outlook.redirectUri,
     response_mode: 'query',
-    scope: 'openid profile email User.Read',
+    scope: OUTLOOK_AUTH_SCOPES,
   });
+  if (state) {
+    params.append('state', state);
+  }
   return `https://login.microsoftonline.com/${config.outlook.tenantId}/oauth2/v2.0/authorize?${params.toString()}`;
 };
 
-export const getOutlookUserFromCode = async (code: string): Promise<OAuthUserProfile> => {
+export const exchangeOutlookCode = async (
+  code: string,
+  redirectUri?: string
+): Promise<{ accessToken: string; refreshToken?: string; expiresIn: number }> => {
   const tokenUrl = `https://login.microsoftonline.com/${config.outlook.tenantId}/oauth2/v2.0/token`;
 
   const params = new URLSearchParams();
   params.append('client_id', config.outlook.clientId);
   params.append('client_secret', config.outlook.clientSecret);
   params.append('code', code);
-  params.append('redirect_uri', config.outlook.redirectUri);
+  params.append('redirect_uri', redirectUri || config.outlook.redirectUri);
   params.append('grant_type', 'authorization_code');
 
   const tokenResponse = await axios.post(tokenUrl, params.toString(), {
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
   });
 
-  const { access_token } = tokenResponse.data;
+  return {
+    accessToken: tokenResponse.data.access_token,
+    refreshToken: tokenResponse.data.refresh_token,
+    expiresIn: tokenResponse.data.expires_in || 3600,
+  };
+};
+
+export const getOutlookUserFromCode = async (
+  code: string,
+  redirectUri?: string
+): Promise<OAuthUserProfile> => {
+  const tokenData = await exchangeOutlookCode(code, redirectUri);
 
   // Fetch Microsoft Graph Profile
   const profileResponse = await axios.get('https://graph.microsoft.com/v1.0/me', {
-    headers: { Authorization: `Bearer ${access_token}` },
+    headers: { Authorization: `Bearer ${tokenData.accessToken}` },
   });
 
   const profile = profileResponse.data;
@@ -133,6 +187,9 @@ export const getOutlookUserFromCode = async (code: string): Promise<OAuthUserPro
     name: profile.displayName || email.split('@')[0],
     emailVerified: true,
     provider: 'outlook',
+    accessToken: tokenData.accessToken,
+    refreshToken: tokenData.refreshToken,
+    expiresIn: tokenData.expiresIn,
   };
 };
 

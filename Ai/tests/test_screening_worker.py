@@ -3,6 +3,9 @@ import pytest
 
 from app.graphs.screening.nodes import (
     create_screening_worker,
+    evaluateCandidate,
+    extractRequirements,
+    is_local_env,
     normalize_application_data,
     process_resume,
 )
@@ -429,3 +432,73 @@ def test_get_screening_callback_url_env_variations():
 
     s_trailing = Settings(BACKEND_BASE_URL="https://api.mycompany.com/")
     assert s_trailing.get_screening_callback_url("abc") == "https://api.mycompany.com/api/job-applications/abc/ai-screening-result"
+
+
+def test_is_local_env_detection():
+    with patch.dict("os.environ", {"USE_STATIC_SCREENING": "true"}):
+        assert is_local_env() is True
+
+    with patch.dict("os.environ", {"USE_STATIC_SCREENING": "false", "ENVIRONMENT": "production"}):
+        with patch("app.graphs.screening.nodes.settings.USE_STATIC_SCREENING", None):
+            with patch("app.graphs.screening.nodes.settings.ENVIRONMENT", "production"):
+                assert is_local_env() is False
+
+    with patch.dict("os.environ", {"USE_STATIC_SCREENING": "false", "ENVIRONMENT": "development"}):
+        with patch("app.graphs.screening.nodes.settings.USE_STATIC_SCREENING", None):
+            with patch("app.graphs.screening.nodes.settings.ENVIRONMENT", "development"):
+                assert is_local_env() is True
+
+
+def test_evaluate_candidate_local_static_pass():
+    state = {
+        "recruiter": {
+            "jobTitle": "Senior AI Engineer",
+            "skills": "Python, LLMs, FastAPI",
+        },
+        "candidate": {
+            "name": "Alex Developer",
+            "skills": ["Python", "LangChain"],
+            "experienceYears": 5.0,
+            "resumeText": "Experienced AI engineer building LLM applications.",
+        },
+        "jobRequirements": {
+            "skills": ["Python", "LLMs", "FastAPI"],
+            "minExperienceYears": 3.0,
+            "noticePeriod": "30 days",
+            "salaryRange": "$120k",
+            "location": "Remote",
+        },
+    }
+
+    with patch("app.graphs.screening.nodes.is_local_env", return_value=True):
+        result = evaluateCandidate(state)
+
+    eval_data = result["candidateEvaluation"]
+    assert eval_data["status"] == "ai_accepted"
+    assert eval_data["aiMatchScore"] >= 7.5
+    assert len(eval_data["missingSkills"]) == 0
+    assert "Alex Developer" in eval_data["aiScreeningSummary"]
+    assert "Senior AI Engineer" in eval_data["aiScreeningSummary"]
+
+
+def test_extract_requirements_local_static():
+    state = {
+        "recruiter": {
+            "jobTitle": "Backend Lead",
+            "skills": "Go, Docker, Kubernetes",
+            "minExperienceYears": 4.0,
+            "noticePeriod": "Immediate",
+            "salaryRange": "$130k-$160k",
+            "location": "New York, NY",
+        },
+        "candidate": {},
+    }
+
+    with patch("app.graphs.screening.nodes.is_local_env", return_value=True):
+        result = extractRequirements(state)
+
+    reqs = result["jobRequirements"]
+    assert reqs["skills"] == ["Go", "Docker", "Kubernetes"]
+    assert reqs["minExperienceYears"] == 4.0
+    assert reqs["noticePeriod"] == "Immediate"
+    assert reqs["location"] == "New York, NY"

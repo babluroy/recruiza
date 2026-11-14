@@ -65,6 +65,36 @@
       "key": "roundId",
       "value": "1",
       "type": "string"
+    },
+    {
+      "key": "interviewerId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "interviewId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "internalApiKey",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "slot1",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "slot2",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "slot3",
+      "value": "",
+      "type": "string"
     }
   ],
   "item": [
@@ -1278,7 +1308,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"orgId\": 1,\n  \"title\": \"Senior Full Stack AI Engineer\",\n  \"description\": \"Lead design and deployment of LLM agent workflows, vector search pipelines, and responsive React applications.\",\n  \"skills\": \"TypeScript, Node.js, Express, PostgreSQL, Drizzle ORM, OpenAI, Python\",\n  \"noticePeriod\": \"Immediate / 30 Days\",\n  \"salaryRange\": \"$140,000 - $185,000\",\n  \"location\": \"San Francisco, CA / Remote\",\n  \"employmentType\": \"full-time\",\n  \"status\": \"published\",\n  \"applicationDeadline\": \"2026-12-31T23:59:59.000Z\",\n  \"rounds\": [\n    {\n      \"roundNumber\": 1,\n      \"name\": \"Initial Screening\",\n      \"title\": \"screening\",\n      \"durationMinutes\": 30\n    },\n    {\n      \"roundNumber\": 2,\n      \"name\": \"Technical Assessment\",\n      \"title\": \"technical\",\n      \"durationMinutes\": 60\n    },\n    {\n      \"roundNumber\": 3,\n      \"name\": \"System Design & Behavioral\",\n      \"title\": \"behavioral\",\n      \"durationMinutes\": 45\n    }\n  ]\n}"
+              "raw": "{\n  \"orgId\": {{orgId}},\n  \"title\": \"Senior Full Stack AI Engineer\",\n  \"description\": \"Lead design and deployment of LLM agent workflows, vector search pipelines, and responsive React applications.\",\n  \"skills\": \"TypeScript, Node.js, Express, PostgreSQL, Drizzle ORM, OpenAI, Python\",\n  \"minExperienceYears\": 5,\n  \"noticePeriod\": \"Immediate / 30 Days\",\n  \"salaryRange\": \"$140,000 - $185,000\",\n  \"location\": \"San Francisco, CA / Remote\",\n  \"employmentType\": \"full-time\",\n  \"status\": \"published\",\n  \"applicationDeadline\": \"2026-12-31T23:59:59.000Z\",\n  \"rounds\": [\n    {\n      \"roundNumber\": 1,\n      \"name\": \"Initial Screening\",\n      \"title\": \"screening\",\n      \"type\": \"ai_interview\",\n      \"description\": \"Automated initial qualification and resume screening by AI\",\n      \"durationMinutes\": 30,\n      \"interviewers\": []\n    },\n    {\n      \"roundNumber\": 2,\n      \"name\": \"Technical Assessment\",\n      \"title\": \"technical\",\n      \"type\": \"technical\",\n      \"description\": \"Coding challenge, architecture, and live technical deep dive\",\n      \"durationMinutes\": 60,\n      \"interviewers\": [\n        {\n          \"interviewerEmail\": \"champbablu25@gmail.com\"\n        }\n      ]\n    },\n    {\n      \"roundNumber\": 3,\n      \"name\": \"System Design & Behavioral\",\n      \"title\": \"behavioral\",\n      \"type\": \"managerial\",\n      \"description\": \"System design, leadership, and cross-functional collaboration\",\n      \"durationMinutes\": 45,\n      \"interviewers\": [\n        {\n          \"interviewerEmail\": \"champbablu25@gmail.com\"\n        }\n      ]\n    }\n  ]\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/job-posts",
@@ -1482,8 +1512,75 @@
       "name": "07. Job Applications",
       "item": [
         {
+          "name": "Upload Resume Only (Standalone)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Resume uploaded successfully (200)\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    var res = pm.response.json();",
+                  "    pm.expect(res.success).to.be.true;",
+                  "    if (res.data && res.data.resumeUrl) {",
+                  "        pm.collectionVariables.set(\"resumeUrl\", res.data.resumeUrl);",
+                  "        pm.environment.set(\"resumeUrl\", res.data.resumeUrl);",
+                  "        console.log(\"Saved resumeUrl:\", res.data.resumeUrl);",
+                  "    }",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "resume",
+                  "type": "file",
+                  "src": [],
+                  "description": "Upload a PDF, DOC, or DOCX file (max 10MB)"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/job-applications/upload-resume",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "job-applications",
+                "upload-resume"
+              ]
+            },
+            "description": "Uploads a resume file (PDF, DOC, DOCX up to 10MB) to Supabase Storage and returns the public { resumeUrl }."
+          }
+        },
+        {
           "name": "Submit Job Application",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const now = new Date();",
+                  "const makeSlot = (daysAhead, utcHour) => {",
+                  "    const d = new Date(now.getTime() + daysAhead * 24 * 60 * 60 * 1000);",
+                  "    d.setUTCHours(utcHour, 0, 0, 0);",
+                  "    return d.toISOString();",
+                  "};",
+                  "pm.collectionVariables.set(\"slot1\", makeSlot(1, 10));",
+                  "pm.collectionVariables.set(\"slot2\", makeSlot(2, 14));",
+                  "pm.collectionVariables.set(\"slot3\", makeSlot(3, 16));"
+                ],
+                "type": "text/javascript"
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -1518,7 +1615,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"jobPostId\": {{jobPostId}},\n  \"name\": \"Jane Doe\",\n  \"email\": \"jane.doe@example.com\",\n  \"phone\": \"+1-555-0199\",\n  \"resumeUrl\": \"https://storage.googleapis.com/resumes/jane_doe_cv.pdf\",\n  \"currentCity\": \"San Francisco, CA\",\n  \"currentSalary\": \"$150,000\",\n  \"expectedSalary\": \"$180,000\",\n  \"experienceYears\": \"6 years\",\n  \"portfolioUrl\": \"https://janedoe.dev\",\n  \"linkedinUrl\": \"https://linkedin.com/in/janedoe\",\n  \"status\": \"applied\",\n  \"aiMatchScore\": 92,\n  \"aiScreeningSummary\": \"Strong match for TypeScript, Node.js, and LLM orchestration requirements.\"\n}"
+              "raw": "{\n  \"jobPostId\": {{jobPostId}},\n  \"name\": \"Jane Doe\",\n  \"email\": \"jane.doe@example.com\",\n  \"phone\": \"+1-555-0199\",\n  \"resumeUrl\": \"https://storage.googleapis.com/resumes/jane_doe_cv.pdf\",\n  \"currentCity\": \"San Francisco, CA\",\n  \"currentSalary\": \"$150,000\",\n  \"expectedSalary\": \"$180,000\",\n  \"experienceYears\": \"6 years\",\n  \"portfolioUrl\": \"https://janedoe.dev\",\n  \"linkedinUrl\": \"https://linkedin.com/in/janedoe\",\n  \"preferredSlots\": [\n    \"{{slot1}}\",\n    \"{{slot2}}\",\n    \"{{slot3}}\"\n  ]\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/job-applications",
@@ -1530,7 +1627,99 @@
                 "job-applications"
               ]
             },
-            "description": "Submits a new job application for a job post. Automatically initializes configured interview rounds in application_interview_rounds."
+            "description": "Submits a new job application for a job post with 3 preferred interview slots within the next 5 days. Automatically initializes configured interview rounds in application_interview_rounds."
+          }
+        },
+        {
+          "name": "Save AI Screening Result (Accepted -> Auto Schedule)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"AI screening result saved (200)\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    var res = pm.response.json();",
+                  "    pm.expect(res.success).to.be.true;",
+                  "    if (res.data && res.data.scheduledInterview && res.data.scheduledInterview.id) {",
+                  "        pm.collectionVariables.set(\"interviewId\", res.data.scheduledInterview.id);",
+                  "        pm.environment.set(\"interviewId\", res.data.scheduledInterview.id);",
+                  "        console.log(\"Saved interviewId:\", res.data.scheduledInterview.id);",
+                  "    }",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-internal-api-key",
+                "value": "{{internalApiKey}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"aiMatchScore\": 91,\n  \"status\": \"ai_accepted\",\n  \"matchedSkills\": [\"TypeScript\", \"Node.js\", \"PostgreSQL\"],\n  \"missingSkills\": [],\n  \"aiScreeningSummary\": \"Strong backend and AI agent architecture experience.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/job-applications/{{applicationId}}/ai-screening-result",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "job-applications",
+                "{{applicationId}}",
+                "ai-screening-result"
+              ]
+            },
+            "description": "Saves AI screening result. When status is 'ai_accepted' or 'accepted', automatically schedules the first-round interview on the closest mutually available slot with an eligible job interviewer and sends confirmation emails."
+          }
+        },
+        {
+          "name": "Save AI Screening Result (Rejected -> No Schedule)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-internal-api-key",
+                "value": "{{internalApiKey}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"aiMatchScore\": 35,\n  \"status\": \"ai_rejected\",\n  \"matchedSkills\": [],\n  \"missingSkills\": [\"TypeScript\", \"PostgreSQL\"],\n  \"aiScreeningSummary\": \"Missing required backend stack experience.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/job-applications/{{applicationId}}/ai-screening-result",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "job-applications",
+                "{{applicationId}}",
+                "ai-screening-result"
+              ]
+            },
+            "description": "Saves a rejected AI screening result; interview scheduling is skipped."
           }
         },
         {
@@ -1572,10 +1761,57 @@
                   "key": "limit",
                   "value": "10",
                   "description": "Items per page (defaults to 10, max 100)"
+                },
+                {
+                  "key": "pendingFinalDecision",
+                  "value": "true",
+                  "disabled": true,
+                  "description": "Filter candidates who passed all interview rounds and are awaiting final decision"
                 }
               ]
             },
             "description": "Fetches a paginated list of job applications with optional filters."
+          }
+        },
+        {
+          "name": "Get Pending Final Decision Applications",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/job-applications/pending-decision?page=1&limit=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "job-applications",
+                "pending-decision"
+              ],
+              "query": [
+                {
+                  "key": "jobPostId",
+                  "value": "{{jobPostId}}",
+                  "disabled": true,
+                  "description": "Filter by job post ID"
+                },
+                {
+                  "key": "search",
+                  "value": "Jane",
+                  "disabled": true,
+                  "description": "Search in candidate name or email"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "Retrieves candidates who have completed and passed all interview rounds and are awaiting a final selection/rejection decision."
           }
         },
         {
@@ -1652,6 +1888,35 @@
               ]
             },
             "description": "Updates application status lifecycle (e.g. screening, interviewing, offered, hired, rejected)."
+          }
+        },
+        {
+          "name": "Finalize Candidate Decision (Select / Reject)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": \"selected\",\n  \"notes\": \"Unanimous pass across all rounds; extending offer.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/job-applications/{{applicationId}}/decision",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "job-applications",
+                "{{applicationId}}",
+                "decision"
+              ]
+            },
+            "description": "Finalizes candidate selection ('selected', 'offered', 'hired') or 'rejected' after all interview rounds are completed. Validates org admin/owner permission, checks round completion, updates application status, and emails the candidate."
           }
         },
         {
@@ -1910,6 +2175,494 @@
               ]
             },
             "description": "Deletes the interview round record by round ID."
+          }
+        }
+      ]
+    },
+    {
+      "name": "09. Interviewers",
+      "item": [
+        {
+          "name": "Create Interviewer",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const now = new Date();",
+                  "const d1Start = new Date(now.getTime() + 1 * 24 * 60 * 60 * 1000);",
+                  "d1Start.setUTCHours(9, 0, 0, 0);",
+                  "const d1End = new Date(d1Start.getTime() + 8 * 60 * 60 * 1000);",
+                  "const d2Start = new Date(now.getTime() + 2 * 24 * 60 * 60 * 1000);",
+                  "d2Start.setUTCHours(9, 0, 0, 0);",
+                  "const d2End = new Date(d2Start.getTime() + 8 * 60 * 60 * 1000);",
+                  "pm.variables.set(\"availStart1\", d1Start.toISOString());",
+                  "pm.variables.set(\"availEnd1\", d1End.toISOString());",
+                  "pm.variables.set(\"availStart2\", d2Start.toISOString());",
+                  "pm.variables.set(\"availEnd2\", d2End.toISOString());"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Interviewer created (201)\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "    var res = pm.response.json();",
+                  "    pm.expect(res.success).to.be.true;",
+                  "    if (res.data && res.data.id) {",
+                  "        pm.collectionVariables.set(\"interviewerId\", res.data.id);",
+                  "        pm.environment.set(\"interviewerId\", res.data.id);",
+                  "        console.log(\"Saved interviewerId:\", res.data.id);",
+                  "    }",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orgId\": {{orgId}},\n  \"name\": \"Alice Smith\",\n  \"email\": \"alice.interviewer@company.com\",\n  \"roles\": [\"Senior Full Stack AI Engineer\", \"Backend Engineer\"],\n  \"availability\": [\n    {\n      \"startTime\": \"{{availStart1}}\",\n      \"endTime\": \"{{availEnd1}}\"\n    },\n    {\n      \"startTime\": \"{{availStart2}}\",\n      \"endTime\": \"{{availEnd2}}\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/interviewers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "interviewers"
+              ]
+            },
+            "description": "Registers a new interviewer with name, email, qualified roles, and optional availability windows."
+          }
+        },
+        {
+          "name": "Get All Interviewers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/interviewers?page=1&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "interviewers"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "orgId",
+                  "value": "{{orgId}}",
+                  "disabled": true
+                },
+                {
+                  "key": "role",
+                  "value": "Backend",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "Alice",
+                  "disabled": true
+                },
+                {
+                  "key": "isActive",
+                  "value": "true",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Lists registered interviewers with optional filtering by orgId, role, search, and isActive."
+          }
+        },
+        {
+          "name": "Get Interviewer By ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/interviewers/{{interviewerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "interviewers",
+                "{{interviewerId}}"
+              ]
+            },
+            "description": "Retrieves a specific interviewer and their scheduled interviews."
+          }
+        },
+        {
+          "name": "Update Interviewer (PATCH)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Alice Smith (Staff)\",\n  \"roles\": [\"Senior Full Stack AI Engineer\", \"Backend Engineer\", \"Tech Lead\"],\n  \"isActive\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/interviewers/{{interviewerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "interviewers",
+                "{{interviewerId}}"
+              ]
+            },
+            "description": "Updates an interviewer's profile, qualified roles, availability, or active status."
+          }
+        },
+        {
+          "name": "Update Interviewer Availability",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"availability\": [\n    {\n      \"dayOfWeek\": \"monday\",\n      \"startTime\": \"09:00\",\n      \"endTime\": \"18:00\"\n    },\n    {\n      \"dayOfWeek\": \"tuesday\",\n      \"startTime\": \"09:00\",\n      \"endTime\": \"18:00\"\n    },\n    {\n      \"dayOfWeek\": \"wednesday\",\n      \"startTime\": \"09:00\",\n      \"endTime\": \"18:00\"\n    },\n    {\n      \"dayOfWeek\": \"thursday\",\n      \"startTime\": \"09:00\",\n      \"endTime\": \"18:00\"\n    },\n    {\n      \"dayOfWeek\": \"friday\",\n      \"startTime\": \"09:00\",\n      \"endTime\": \"18:00\"\n    },\n    {\n      \"dayOfWeek\": \"saturday\",\n      \"startTime\": \"09:00\",\n      \"endTime\": \"18:00\"\n    },\n    {\n      \"dayOfWeek\": \"sunday\",\n      \"startTime\": \"09:00\",\n      \"endTime\": \"18:00\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/interviewers/{{interviewerId}}/availability",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "interviewers",
+                "{{interviewerId}}",
+                "availability"
+              ]
+            },
+            "description": "Updates availability windows for a specific interviewer (supports ISO ranges, date+time, recurring dayOfWeek, single slot, or null)."
+          }
+        },
+        {
+          "name": "Delete Interviewer",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/interviewers/{{interviewerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "interviewers",
+                "{{interviewerId}}"
+              ]
+            },
+            "description": "Deletes an interviewer by ID."
+          }
+        }
+      ]
+    },
+    {
+      "name": "10. Interviews",
+      "item": [
+        {
+          "name": "Get All Scheduled Interviews",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/interviews?page=1&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "interviews"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "jobPostId",
+                  "value": "{{jobPostId}}",
+                  "disabled": true
+                },
+                {
+                  "key": "applicationId",
+                  "value": "{{applicationId}}",
+                  "disabled": true
+                },
+                {
+                  "key": "interviewerId",
+                  "value": "{{interviewerId}}",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "scheduled",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Lists scheduled interviews with optional filtering by jobPostId, applicationId, interviewerId, and status."
+          }
+        },
+        {
+          "name": "Get Interview By ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/interviews/{{interviewId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "interviews",
+                "{{interviewId}}"
+              ]
+            },
+            "description": "Retrieves full details of a scheduled interview including candidate, interviewer, and notification flags."
+          }
+        },
+        {
+          "name": "Submit Interview Feedback",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"result\": \"passed\",\n  \"score\": \"Excellent\",\n  \"feedback\": \"Strong problem solving, clean TypeScript architecture, and clear communication.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/interviews/{{interviewId}}/feedback",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "interviews",
+                "{{interviewId}}",
+                "feedback"
+              ],
+              "query": [
+                {
+                  "key": "token",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Optional signed feedback token from interviewer email (if not using Bearer authToken)"
+                }
+              ]
+            },
+            "description": "Submits interviewer feedback for a scheduled interview. Accepts either Bearer JWT (for the assigned interviewer or org admin) or the signed feedback token from the interviewer notification email. Updates the interview to completed, syncs the application interview round, and advances/rejects the application."
+          }
+        },
+        {
+          "name": "Sync Interview Calendar (Shortcut)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/interviews/{{interviewId}}/sync-calendar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "interviews",
+                "{{interviewId}}",
+                "sync-calendar"
+              ]
+            },
+            "description": "Shortcut endpoint to synchronize the scheduled interview to Google Calendar (with Google Meet) and Outlook Calendar (with Teams)."
+          }
+        },
+        {
+          "name": "Get 1-Click Calendar Links (Shortcut)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/interviews/{{interviewId}}/calendar-links",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "interviews",
+                "{{interviewId}}",
+                "calendar-links"
+              ]
+            },
+            "description": "Shortcut endpoint to retrieve 1-click web links for Google Calendar, Outlook Live, and Office 365, plus meeting link."
+          }
+        },
+        {
+          "name": "Download iCalendar (.ics) File (Shortcut)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/interviews/{{interviewId}}/export.ics",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "interviews",
+                "{{interviewId}}",
+                "export.ics"
+              ]
+            },
+            "description": "Shortcut endpoint to download standard RFC 5545 iCalendar (.ics) file."
+          }
+        },
+        {
+          "name": "Cancel Interview Calendar Event (Shortcut)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/interviews/{{interviewId}}/calendar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "interviews",
+                "{{interviewId}}",
+                "calendar"
+              ]
+            },
+            "description": "Shortcut endpoint to cancel and delete calendar events across Google and Outlook."
+          }
+        }
+      ]
+    },
+    {
+      "name": "11. Interview Calendar & Invites",
+      "item": [
+        {
+          "name": "Sync Interview Calendar Event",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/calendar/sync/{{interviewId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "calendar",
+                "sync",
+                "{{interviewId}}"
+              ]
+            },
+            "description": "Refreshes and synchronizes the scheduled interview meeting link and generates iCalendar (.ics) event data."
+          }
+        },
+        {
+          "name": "Get 1-Click Calendar Add Links",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/calendar/links/{{interviewId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "calendar",
+                "links",
+                "{{interviewId}}"
+              ]
+            },
+            "description": "Retrieves 1-click web links to add the scheduled interview directly to Google Calendar, Outlook Live, and Office 365, plus the video meeting link and .ics export URL."
+          }
+        },
+        {
+          "name": "Download iCalendar (.ics) File",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/calendar/export/{{interviewId}}.ics",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "calendar",
+                "export",
+                "{{interviewId}}.ics"
+              ]
+            },
+            "description": "Downloads the RFC 5545 standard iCalendar (.ics) invite containing event details, attendees, alarm reminder, and video meeting link."
+          }
+        },
+        {
+          "name": "Cancel Interview Calendar Event",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/calendar/events/{{interviewId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "calendar",
+                "events",
+                "{{interviewId}}"
+              ]
+            },
+            "description": "Cancels the calendar event for the specified interview."
           }
         }
       ]

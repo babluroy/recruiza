@@ -7,6 +7,9 @@ import profileRoutes from './profile.routes';
 import jobPostRoutes from './jobPost.routes';
 import jobApplicationRoutes from './jobApplication.routes';
 import applicationInterviewRoundRoutes from './applicationInterviewRound.routes';
+import interviewerRoutes from './interviewer.routes';
+import interviewRoutes from './interview.routes';
+import calendarRoutes from './calendar.routes';
 
 const router = Router();
 
@@ -18,5 +21,8 @@ router.use('/profiles', profileRoutes);
 router.use('/job-posts', jobPostRoutes);
 router.use('/job-applications', jobApplicationRoutes);
 router.use('/application-interview-rounds', applicationInterviewRoundRoutes);
+router.use('/interviewers', interviewerRoutes);
+router.use('/interviews', interviewRoutes);
+router.use('/calendar', calendarRoutes);
 
 export default router;

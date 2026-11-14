@@ -1,6 +1,6 @@
 import bcrypt from 'bcryptjs';
 import { eq } from 'drizzle-orm';
-import { db, users, orgs, orgMembers } from '../db_schemas';
+import { db, users, orgs, orgMembers, interviewers } from '../db_schemas';
 import { AuthUser, AuthTokenPayload } from '../types';
 import { generateToken } from '../utils/jwt';
 import { OAuthUserProfile } from './oauth.service';
@@ -131,10 +131,13 @@ export const upsertOAuthUser = async (profile: OAuthUserProfile): Promise<AuthRe
   const existingUser = await findUserByEmail(normalizedEmail);
 
   let user: typeof users.$inferSelect;
+  const tokenExpiresAt = profile.expiresIn
+    ? new Date(Date.now() + profile.expiresIn * 1000)
+    : new Date(Date.now() + 3600 * 1000);
 
   if (existingUser) {
-    // Update existing user with OAuth info if needed
-    const updateData: Partial<typeof users.$inferSelect> = {
+    // Update existing user with OAuth info and tokens
+    const updateData: Partial<typeof users.$inferInsert> = {
       emailVerified: true,
       updatedAt: new Date(),
     };
@@ -143,10 +146,16 @@ export const upsertOAuthUser = async (profile: OAuthUserProfile): Promise<AuthRe
       updateData.avatarUrl = profile.avatarUrl;
     }
 
-    if (profile.provider === 'google' && !existingUser.googleId) {
-      updateData.googleId = profile.id;
-    } else if (profile.provider === 'outlook' && !existingUser.outlookId) {
-      updateData.outlookId = profile.id;
+    if (profile.provider === 'google') {
+      if (!existingUser.googleId) updateData.googleId = profile.id;
+      if (profile.accessToken) updateData.googleAccessToken = profile.accessToken;
+      if (profile.refreshToken) updateData.googleRefreshToken = profile.refreshToken;
+      if (profile.accessToken) updateData.googleTokenExpiresAt = tokenExpiresAt;
+    } else if (profile.provider === 'outlook') {
+      if (!existingUser.outlookId) updateData.outlookId = profile.id;
+      if (profile.accessToken) updateData.outlookAccessToken = profile.accessToken;
+      if (profile.refreshToken) updateData.outlookRefreshToken = profile.refreshToken;
+      if (profile.accessToken) updateData.outlookTokenExpiresAt = tokenExpiresAt;
     }
 
     const [updated] = await db
@@ -158,19 +167,36 @@ export const upsertOAuthUser = async (profile: OAuthUserProfile): Promise<AuthRe
     user = updated;
   } else {
     // Insert new OAuth user
-    const [newUser] = await db
-      .insert(users)
-      .values({
-        email: normalizedEmail,
-        avatarUrl: profile.avatarUrl || null,
-        authProvider: profile.provider,
-        googleId: profile.provider === 'google' ? profile.id : null,
-        outlookId: profile.provider === 'outlook' ? profile.id : null,
-        emailVerified: true,
-      })
-      .returning();
+    const insertData: typeof users.$inferInsert = {
+      email: normalizedEmail,
+      avatarUrl: profile.avatarUrl || null,
+      authProvider: profile.provider,
+      googleId: profile.provider === 'google' ? profile.id : null,
+      outlookId: profile.provider === 'outlook' ? profile.id : null,
+      emailVerified: true,
+      googleAccessToken: profile.provider === 'google' ? profile.accessToken || null : null,
+      googleRefreshToken: profile.provider === 'google' ? profile.refreshToken || null : null,
+      googleTokenExpiresAt: profile.provider === 'google' && profile.accessToken ? tokenExpiresAt : null,
+      outlookAccessToken: profile.provider === 'outlook' ? profile.accessToken || null : null,
+      outlookRefreshToken: profile.provider === 'outlook' ? profile.refreshToken || null : null,
+      outlookTokenExpiresAt: profile.provider === 'outlook' && profile.accessToken ? tokenExpiresAt : null,
+    };
 
+    const [newUser] = await db.insert(users).values(insertData).returning();
     user = newUser;
+  }
+
+  // Link user account to interviewer profile if exists
+  try {
+    await db
+      .update(interviewers)
+      .set({
+        userId: user.id,
+        updatedAt: new Date(),
+      })
+      .where(eq(interviewers.email, normalizedEmail));
+  } catch (_err) {
+    // Non-blocking
   }
 
   const token = await createTokenForUser(user);

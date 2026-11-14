@@ -18,6 +18,7 @@ import {
   createApplicationInterviewRound as createApplicationInterviewRoundService,
   updateApplicationInterviewRound as updateApplicationInterviewRoundService,
   deleteApplicationInterviewRound as deleteApplicationInterviewRoundService,
+  finalizeCandidateDecision as finalizeCandidateDecisionService,
 } from '../../services/jobApplication.service';
 import { screeningQueue } from "../../queues/screening"
 // ----------------------------------------------------
@@ -29,38 +30,141 @@ const roundStatusSchema = z.enum(ROUND_STATUSES);
 const roundResultSchema = z.enum(ROUND_RESULTS);
 const roundScoreSchema = z.enum(ROUND_SCORES);
 
-// Zod schemas (status, round progress, and AI evaluations are strictly excluded from creation to prevent tampering)
-const createJobApplicationSchema = z.object({
-  jobPostId: z.coerce.number().int().positive('jobPostId must be a positive integer'),
-  name: z.string().trim().min(1, 'Candidate name is required'),
-  email: z.string().trim().email('Valid email address is required'),
-  phone: z.string().trim().optional().nullable(),
-  resumeUrl: z.string().trim().min(1, 'Resume is required'),
-  currentCity: z.string().trim().optional().nullable(),
-  currentSalary: z.string().trim().optional().nullable(),
-  expectedSalary: z.string().trim().optional().nullable(),
-  experienceYears: z.string().trim().optional().nullable(),
-  portfolioUrl: z.string().trim().optional().nullable(),
-  linkedinUrl: z.string().trim().optional().nullable(),
-});
+const normalizePreferredSlotItem = (item: unknown): unknown => {
+  if (item instanceof Date) return item.toISOString();
+  if (typeof item === 'string') return item.trim();
+  if (item && typeof item === 'object') {
+    const obj = item as Record<string, any>;
+    const direct = obj.startTime ?? obj.dateTime ?? obj.datetime ?? obj.slot;
+    if (typeof direct === 'string') return direct.trim();
+    if (typeof obj.date === 'string' && typeof (obj.time ?? obj.startTime) === 'string') {
+      const timeStr = String(obj.time ?? obj.startTime).trim();
+      const normalizedTime = /^\d{1,2}:\d{2}$/.test(timeStr) ? `${timeStr}:00` : timeStr;
+      return `${obj.date.trim()}T${normalizedTime}Z`;
+    }
+  }
+  return item;
+};
 
-const updateJobApplicationSchema = z.object({
-  name: z.string().trim().min(1).optional(),
-  email: z.string().trim().email().optional(),
-  phone: z.string().trim().optional().nullable(),
-  resumeUrl: z.string().trim().min(1).optional(),
-  currentCity: z.string().trim().optional().nullable(),
-  currentSalary: z.string().trim().optional().nullable(),
-  expectedSalary: z.string().trim().optional().nullable(),
-  experienceYears: z.string().trim().optional().nullable(),
-  portfolioUrl: z.string().trim().optional().nullable(),
-  linkedinUrl: z.string().trim().optional().nullable(),
-  status: applicationStatusSchema.optional(),
-  currentRoundNumber: z.coerce.number().int().positive().optional(),
-  rejectedAtRound: z.coerce.number().int().positive().optional().nullable(),
-  aiMatchScore: z.coerce.number().int().min(0).max(100).optional().nullable(),
-  aiScreeningSummary: z.string().optional().nullable(),
-});
+const parsePreferredSlotsInput = (raw: unknown): unknown => {
+  let value = raw;
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (trimmed.startsWith('[')) {
+      try {
+        value = JSON.parse(trimmed);
+      } catch {
+        return raw;
+      }
+    }
+  }
+  if (!Array.isArray(value)) return value;
+  return value.map(normalizePreferredSlotItem);
+};
+
+const preferredSlotsSchema = z.preprocess(
+  parsePreferredSlotsInput,
+  z
+    .array(
+      z
+        .string()
+        .refine((val) => !isNaN(new Date(val).getTime()), {
+          message: 'Each preferred slot must be a valid date and time',
+        })
+        .transform((val) => new Date(val).toISOString())
+    )
+    .length(3, 'Exactly 3 preferred interview date and time slots are required')
+    .superRefine((slots, ctx) => {
+      const now = new Date();
+      const maxDate = new Date(now);
+      maxDate.setDate(maxDate.getDate() + 5);
+      maxDate.setHours(23, 59, 59, 999);
+
+      const seen = new Set<number>();
+
+      slots.forEach((slotIso, index) => {
+        const slotDate = new Date(slotIso);
+        const ts = slotDate.getTime();
+
+        if (seen.has(ts)) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: [index],
+            message: 'Preferred interview slots must be distinct',
+          });
+        }
+        seen.add(ts);
+
+        if (ts < now.getTime()) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: [index],
+            message: 'Preferred interview slots cannot be in the past',
+          });
+        } else if (ts > maxDate.getTime()) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: [index],
+            message: 'Preferred interview slots must fall within the next 5 days starting from today',
+          });
+        }
+      });
+    })
+);
+
+// Zod schemas (status, round progress, and AI evaluations are strictly excluded from creation to prevent tampering)
+const createJobApplicationSchema = z.preprocess(
+  (body: any) => {
+    if (!body || typeof body !== 'object') return body;
+    return {
+      ...body,
+      preferredSlots: body.preferredSlots ?? body.preferredInterviewSlots,
+    };
+  },
+  z.object({
+    jobPostId: z.coerce.number().int().positive('jobPostId must be a positive integer'),
+    name: z.string().trim().min(1, 'Candidate name is required'),
+    email: z.string().trim().toLowerCase().email('Valid email address is required'),
+    phone: z.string().trim().optional().nullable(),
+    resumeUrl: z.string().trim().min(1, 'Resume is required'),
+    currentCity: z.string().trim().optional().nullable(),
+    currentSalary: z.string().trim().optional().nullable(),
+    expectedSalary: z.string().trim().optional().nullable(),
+    experienceYears: z.string().trim().optional().nullable(),
+    portfolioUrl: z.string().trim().optional().nullable(),
+    linkedinUrl: z.string().trim().optional().nullable(),
+    preferredSlots: preferredSlotsSchema,
+  })
+);
+
+const updateJobApplicationSchema = z.preprocess(
+  (body: any) => {
+    if (!body || typeof body !== 'object') return body;
+    const copy = { ...body };
+    if (copy.preferredSlots === undefined && copy.preferredInterviewSlots !== undefined) {
+      copy.preferredSlots = copy.preferredInterviewSlots;
+    }
+    return copy;
+  },
+  z.object({
+    name: z.string().trim().min(1).optional(),
+    email: z.string().trim().toLowerCase().email().optional(),
+    phone: z.string().trim().optional().nullable(),
+    resumeUrl: z.string().trim().min(1).optional(),
+    currentCity: z.string().trim().optional().nullable(),
+    currentSalary: z.string().trim().optional().nullable(),
+    expectedSalary: z.string().trim().optional().nullable(),
+    experienceYears: z.string().trim().optional().nullable(),
+    portfolioUrl: z.string().trim().optional().nullable(),
+    linkedinUrl: z.string().trim().optional().nullable(),
+    preferredSlots: preferredSlotsSchema.optional(),
+    status: applicationStatusSchema.optional(),
+    currentRoundNumber: z.coerce.number().int().positive().optional(),
+    rejectedAtRound: z.coerce.number().int().positive().optional().nullable(),
+    aiMatchScore: z.coerce.number().int().min(0).max(100).optional().nullable(),
+    aiScreeningSummary: z.string().optional().nullable(),
+  })
+);
 
 const updateJobApplicationStatusSchema = z.object({
   status: applicationStatusSchema,
@@ -81,6 +185,7 @@ const createInterviewRoundSchema = z.object({
   roundId: z.coerce.number().int().positive().optional(),
   roundNumber: z.coerce.number().int().positive().optional().default(1),
   name: z.string().trim().optional(),
+  interviewerId: z.coerce.number().int().positive().optional().nullable(),
   status: roundStatusSchema.optional().default('pending'),
   result: roundResultSchema.optional().default('pending'),
   score: roundScoreSchema.optional().nullable(),
@@ -90,6 +195,7 @@ const createInterviewRoundSchema = z.object({
 });
 
 const updateInterviewRoundSchema = z.object({
+  interviewerId: z.coerce.number().int().positive().optional().nullable(),
   status: roundStatusSchema.optional(),
   result: roundResultSchema.optional(),
   score: roundScoreSchema.optional().nullable(),
@@ -148,6 +254,16 @@ export const createJobApplication = async (req: Request, res: Response) => {
 
     return sendSuccess(res, 201, 'Job application submitted successfully', application);
   } catch (error: any) {
+    if (
+      error.statusCode === 409 ||
+      error.code === 'DUPLICATE_APPLICATION' ||
+      error.message?.includes('already applied')
+    ) {
+      return sendError(res, 409, error.message || 'Candidate has already applied for this job position');
+    }
+    if (error.message?.includes('does not exist')) {
+      return sendError(res, 404, error.message);
+    }
     return sendError(res, 500, error.message || 'Failed to submit job application', error);
   }
 };
@@ -171,6 +287,15 @@ export const getAllJobApplications = async (req: Request, res: Response) => {
       : undefined;
     const minAiMatchScore = !isNaN(queryMinScore!) ? queryMinScore : undefined;
 
+    const pendingDecisionRaw =
+      req.query.pendingFinalDecision ?? req.query.allRoundsPassed;
+    const pendingFinalDecision =
+      pendingDecisionRaw === 'true'
+        ? true
+        : pendingDecisionRaw === 'false'
+          ? false
+          : undefined;
+
     const page = req.query.page ? parseInt(req.query.page as string, 10) : 1;
     const limit = req.query.limit ? parseInt(req.query.limit as string, 10) : 10;
 
@@ -179,6 +304,7 @@ export const getAllJobApplications = async (req: Request, res: Response) => {
       status,
       search,
       minAiMatchScore,
+      pendingFinalDecision,
       page: !isNaN(page) ? page : 1,
       limit: !isNaN(limit) ? limit : 10,
     });
@@ -186,6 +312,40 @@ export const getAllJobApplications = async (req: Request, res: Response) => {
     return sendSuccess(res, 200, 'Job applications retrieved successfully', result);
   } catch (error: any) {
     return sendError(res, 500, error.message || 'Failed to retrieve job applications', error);
+  }
+};
+
+export const getPendingDecisionApplications = async (req: Request, res: Response) => {
+  try {
+    const queryJobPostId = req.query.jobPostId
+      ? parseInt(req.query.jobPostId as string, 10)
+      : undefined;
+    const jobPostId = !isNaN(queryJobPostId!) ? queryJobPostId : undefined;
+    const search = req.query.search as string | undefined;
+    const page = req.query.page ? parseInt(req.query.page as string, 10) : 1;
+    const limit = req.query.limit ? parseInt(req.query.limit as string, 10) : 10;
+
+    const result = await getAllJobApplicationsService({
+      jobPostId,
+      search,
+      pendingFinalDecision: true,
+      page: !isNaN(page) ? page : 1,
+      limit: !isNaN(limit) ? limit : 10,
+    });
+
+    return sendSuccess(
+      res,
+      200,
+      'Applications with all rounds passed and pending final decision retrieved successfully',
+      result
+    );
+  } catch (error: any) {
+    return sendError(
+      res,
+      500,
+      error.message || 'Failed to retrieve pending decision applications',
+      error
+    );
   }
 };
 
@@ -227,6 +387,13 @@ export const updateJobApplication = async (req: Request, res: Response) => {
     const updated = await updateJobApplicationService(id, parseResult.data);
     return sendSuccess(res, 200, 'Job application updated successfully', updated);
   } catch (error: any) {
+    if (
+      error.statusCode === 409 ||
+      error.code === 'DUPLICATE_APPLICATION' ||
+      error.message?.includes('already exists')
+    ) {
+      return sendError(res, 409, error.message || 'Another application with this email already exists');
+    }
     return sendError(res, 500, error.message || 'Failed to update job application', error);
   }
 };
@@ -252,6 +419,52 @@ export const updateJobApplicationStatus = async (req: Request, res: Response) =>
     return sendSuccess(res, 200, 'Job application status updated successfully', updated);
   } catch (error: any) {
     return sendError(res, 500, error.message || 'Failed to update status', error);
+  }
+};
+
+const finalizeDecisionSchema = z.object({
+  decision: z.enum(['selected', 'offered', 'hired', 'rejected']),
+  notes: z.string().trim().optional().nullable(),
+});
+
+export const finalizeCandidateDecision = async (req: Request, res: Response) => {
+  try {
+    const id = parseInt(req.params.id as string, 10);
+    if (isNaN(id)) {
+      return sendError(res, 400, 'Invalid job application ID');
+    }
+
+    const userId = req.user?.userId;
+    const email = req.user?.email;
+    if (!userId || !email) {
+      return sendError(res, 401, 'Unauthorized');
+    }
+
+    const parseResult = finalizeDecisionSchema.safeParse(req.body);
+    if (!parseResult.success) {
+      return sendError(res, 400, 'Validation Error', parseResult.error.flatten());
+    }
+
+    const result = await finalizeCandidateDecisionService({
+      applicationId: id,
+      decision: parseResult.data.decision,
+      notes: parseResult.data.notes ?? null,
+      decidedByUserId: userId,
+      decidedByEmail: email,
+    });
+
+    return sendSuccess(res, 200, 'Candidate decision finalized successfully', result);
+  } catch (error: any) {
+    if (error.message?.includes('not exist')) {
+      return sendError(res, 404, error.message);
+    }
+    if (error.message?.includes('Forbidden')) {
+      return sendError(res, 403, error.message);
+    }
+    if (error.message?.includes('Cannot ')) {
+      return sendError(res, 400, error.message);
+    }
+    return sendError(res, 500, error.message || 'Failed to finalize candidate decision', error);
   }
 };
 

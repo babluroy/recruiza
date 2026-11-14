@@ -27,5 +27,14 @@ export const config = {
     serviceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY || '',
   },
   internalApiKey: process.env.INTERNAL_API_KEY || '',
+  smtp: {
+    host: (process.env.SMTP_HOST || '').trim(),
+    port: parseInt(process.env.SMTP_PORT || '587', 10),
+    secure: process.env.SMTP_SECURE === 'true',
+    user: (process.env.SMTP_USER || '').trim(),
+    pass: (process.env.SMTP_PASS || '').trim(),
+    from: process.env.SMTP_FROM || process.env.SMTP_USER || 'no-reply@ai-hr-recruiter.local',
+  },
+  resendApiKey: process.env.RESEND_API_KEY || '',
 };
 
