@@ -7,6 +7,7 @@ import {
   getUserOrgs as getUserOrgsService,
   updateOrgMemberRole as updateOrgMemberRoleService,
   removeOrgMember as removeOrgMemberService,
+  getOrgMember,
   isOrgAdmin,
 } from '../../services/orgMember.service';
 
@@ -33,6 +34,16 @@ export const getOrgMembers = async (req: Request, res: Response) => {
     const orgId = parseInt(req.params.orgId as string, 10);
     if (isNaN(orgId)) {
       return sendError(res, 400, 'Invalid organization ID');
+    }
+
+    const requestingUserId = req.user?.userId;
+    if (!requestingUserId) {
+      return sendError(res, 401, 'Unauthorized');
+    }
+
+    const membership = await getOrgMember(requestingUserId, orgId);
+    if (!membership) {
+      return sendError(res, 403, 'Forbidden: You do not belong to this organization');
     }
 
     const members = await getOrgMembersService(orgId);

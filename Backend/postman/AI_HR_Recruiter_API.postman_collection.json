@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "ai-hr-recruiter-api-collection",
     "name": "AI HR Recruiter Agent API",
-    "description": "Comprehensive Postman collection for AI HR Recruiter Agent API with automated environment variable persistence, OAuth flows, Organization Management, Profiles, and Job Posts.",
+    "description": "Comprehensive Postman collection for AI HR Recruiter Agent API with multi-tenant SaaS isolation, automated environment variable persistence, OAuth flows, Organization Management, Profiles, Job Posts, Resume Screening, Interview Scheduling, and Tenant Security Verifications.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -93,6 +93,16 @@
     },
     {
       "key": "slot3",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "foreignOrgId",
+      "value": "999999",
+      "type": "string"
+    },
+    {
+      "key": "feedbackToken",
       "value": "",
       "type": "string"
     }
@@ -340,7 +350,12 @@
                       "        pm.collectionVariables.set(\"userId\", res.data.user.id);",
                       "        pm.environment.set(\"userId\", res.data.user.id);",
                       "    }",
-                      "});"
+                      "});",
+                      "    if (res.data && res.data.org && res.data.org.id) {",
+                      "        pm.collectionVariables.set(\"orgId\", res.data.org.id);",
+                      "        pm.environment.set(\"orgId\", res.data.org.id);",
+                      "        console.log(\"Saved orgId from login:\", res.data.org.id);",
+                      "    }"
                     ],
                     "type": "text/javascript"
                   }
@@ -973,7 +988,13 @@
                   "    pm.response.to.have.status(200);",
                   "    var res = pm.response.json();",
                   "    pm.expect(res.success).to.be.true;",
-                  "});"
+                  "});",
+                  "    var res = pm.response.json();",
+                  "    if (res.data && Array.isArray(res.data) && res.data.length > 0 && res.data[0].id) {",
+                  "        pm.collectionVariables.set(\"orgId\", res.data[0].id);",
+                  "        pm.environment.set(\"orgId\", res.data[0].id);",
+                  "        console.log(\"Saved default orgId:\", res.data[0].id);",
+                  "    }"
                 ],
                 "type": "text/javascript"
               }
@@ -1304,6 +1325,12 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "X-Org-Id",
+                "value": "{{orgId}}",
+                "description": "Active tenant organization context (validated against org membership in DB)",
+                "type": "text"
               }
             ],
             "body": {
@@ -1347,7 +1374,14 @@
           "name": "Get All Job Posts (Filtered & Paginated)",
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "X-Org-Id",
+                "value": "{{orgId}}",
+                "description": "Active tenant organization context (validated against org membership in DB)",
+                "type": "text"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/job-posts?page=1&limit=10&status=published&search=Engineer",
               "host": [
@@ -1416,7 +1450,14 @@
           "name": "Get Job Post By ID",
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "X-Org-Id",
+                "value": "{{orgId}}",
+                "description": "Active tenant organization context (validated against org membership in DB)",
+                "type": "text"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/job-posts/{{jobPostId}}",
               "host": [
@@ -1439,6 +1480,12 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "X-Org-Id",
+                "value": "{{orgId}}",
+                "description": "Active tenant organization context (validated against org membership in DB)",
+                "type": "text"
               }
             ],
             "body": {
@@ -1467,6 +1514,12 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "X-Org-Id",
+                "value": "{{orgId}}",
+                "description": "Active tenant organization context (validated against org membership in DB)",
+                "type": "text"
               }
             ],
             "body": {
@@ -1491,7 +1544,14 @@
           "name": "Delete Job Post",
           "request": {
             "method": "DELETE",
-            "header": [],
+            "header": [
+              {
+                "key": "X-Org-Id",
+                "value": "{{orgId}}",
+                "description": "Active tenant organization context (validated against org membership in DB)",
+                "type": "text"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/job-posts/{{jobPostId}}",
               "host": [
@@ -1726,7 +1786,14 @@
           "name": "Get All Job Applications (Filtered & Paginated)",
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "X-Org-Id",
+                "value": "{{orgId}}",
+                "description": "Active tenant organization context (validated against org membership in DB)",
+                "type": "text"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/job-applications?jobPostId={{jobPostId}}&status=applied&search=Jane&page=1&limit=10",
               "host": [
@@ -1777,7 +1844,14 @@
           "name": "Get Pending Final Decision Applications",
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "X-Org-Id",
+                "value": "{{orgId}}",
+                "description": "Active tenant organization context (validated against org membership in DB)",
+                "type": "text"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/job-applications/pending-decision?page=1&limit=10",
               "host": [
@@ -1818,7 +1892,14 @@
           "name": "Get Job Application By ID",
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "X-Org-Id",
+                "value": "{{orgId}}",
+                "description": "Active tenant organization context (validated against org membership in DB)",
+                "type": "text"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/job-applications/{{applicationId}}",
               "host": [
@@ -1841,6 +1922,12 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "X-Org-Id",
+                "value": "{{orgId}}",
+                "description": "Active tenant organization context (validated against org membership in DB)",
+                "type": "text"
               }
             ],
             "body": {
@@ -1869,6 +1956,12 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "X-Org-Id",
+                "value": "{{orgId}}",
+                "description": "Active tenant organization context (validated against org membership in DB)",
+                "type": "text"
               }
             ],
             "body": {
@@ -1898,6 +1991,12 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "X-Org-Id",
+                "value": "{{orgId}}",
+                "description": "Active tenant organization context (validated against org membership in DB)",
+                "type": "text"
               }
             ],
             "body": {
@@ -1943,7 +2042,14 @@
           ],
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "X-Org-Id",
+                "value": "{{orgId}}",
+                "description": "Active tenant organization context (validated against org membership in DB)",
+                "type": "text"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/job-applications/{{applicationId}}/rounds",
               "host": [
@@ -1987,6 +2093,12 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "X-Org-Id",
+                "value": "{{orgId}}",
+                "description": "Active tenant organization context (validated against org membership in DB)",
+                "type": "text"
               }
             ],
             "body": {
@@ -2016,6 +2128,12 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "X-Org-Id",
+                "value": "{{orgId}}",
+                "description": "Active tenant organization context (validated against org membership in DB)",
+                "type": "text"
               }
             ],
             "body": {
@@ -2042,7 +2160,14 @@
           "name": "Delete Application Interview Round",
           "request": {
             "method": "DELETE",
-            "header": [],
+            "header": [
+              {
+                "key": "X-Org-Id",
+                "value": "{{orgId}}",
+                "description": "Active tenant organization context (validated against org membership in DB)",
+                "type": "text"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/job-applications/{{applicationId}}/rounds/{{roundId}}",
               "host": [
@@ -2063,7 +2188,14 @@
           "name": "Delete Job Application",
           "request": {
             "method": "DELETE",
-            "header": [],
+            "header": [
+              {
+                "key": "X-Org-Id",
+                "value": "{{orgId}}",
+                "description": "Active tenant organization context (validated against org membership in DB)",
+                "type": "text"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/job-applications/{{applicationId}}",
               "host": [
@@ -2087,7 +2219,14 @@
           "name": "Get Interview Round By ID",
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "X-Org-Id",
+                "value": "{{orgId}}",
+                "description": "Active tenant organization context (validated against org membership in DB)",
+                "type": "text"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/application-interview-rounds/{{roundId}}",
               "host": [
@@ -2110,6 +2249,12 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "X-Org-Id",
+                "value": "{{orgId}}",
+                "description": "Active tenant organization context (validated against org membership in DB)",
+                "type": "text"
               }
             ],
             "body": {
@@ -2138,6 +2283,12 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "X-Org-Id",
+                "value": "{{orgId}}",
+                "description": "Active tenant organization context (validated against org membership in DB)",
+                "type": "text"
               }
             ],
             "body": {
@@ -2162,7 +2313,14 @@
           "name": "Delete Interview Round",
           "request": {
             "method": "DELETE",
-            "header": [],
+            "header": [
+              {
+                "key": "X-Org-Id",
+                "value": "{{orgId}}",
+                "description": "Active tenant organization context (validated against org membership in DB)",
+                "type": "text"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/application-interview-rounds/{{roundId}}",
               "host": [
@@ -2229,6 +2387,12 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "X-Org-Id",
+                "value": "{{orgId}}",
+                "description": "Active tenant organization context (validated against org membership in DB)",
+                "type": "text"
               }
             ],
             "body": {
@@ -2252,7 +2416,14 @@
           "name": "Get All Interviewers",
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "X-Org-Id",
+                "value": "{{orgId}}",
+                "description": "Active tenant organization context (validated against org membership in DB)",
+                "type": "text"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/interviewers?page=1&limit=20",
               "host": [
@@ -2300,7 +2471,14 @@
           "name": "Get Interviewer By ID",
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "X-Org-Id",
+                "value": "{{orgId}}",
+                "description": "Active tenant organization context (validated against org membership in DB)",
+                "type": "text"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/interviewers/{{interviewerId}}",
               "host": [
@@ -2323,6 +2501,12 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "X-Org-Id",
+                "value": "{{orgId}}",
+                "description": "Active tenant organization context (validated against org membership in DB)",
+                "type": "text"
               }
             ],
             "body": {
@@ -2351,6 +2535,12 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "X-Org-Id",
+                "value": "{{orgId}}",
+                "description": "Active tenant organization context (validated against org membership in DB)",
+                "type": "text"
               }
             ],
             "body": {
@@ -2376,7 +2566,14 @@
           "name": "Delete Interviewer",
           "request": {
             "method": "DELETE",
-            "header": [],
+            "header": [
+              {
+                "key": "X-Org-Id",
+                "value": "{{orgId}}",
+                "description": "Active tenant organization context (validated against org membership in DB)",
+                "type": "text"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/interviewers/{{interviewerId}}",
               "host": [
@@ -2400,7 +2597,14 @@
           "name": "Get All Scheduled Interviews",
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "X-Org-Id",
+                "value": "{{orgId}}",
+                "description": "Active tenant organization context (validated against org membership in DB)",
+                "type": "text"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/interviews?page=1&limit=20",
               "host": [
@@ -2448,7 +2652,14 @@
           "name": "Get Interview By ID",
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "X-Org-Id",
+                "value": "{{orgId}}",
+                "description": "Active tenant organization context (validated against org membership in DB)",
+                "type": "text"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/interviews/{{interviewId}}",
               "host": [
@@ -2461,7 +2672,27 @@
               ]
             },
             "description": "Retrieves full details of a scheduled interview including candidate, interviewer, and notification flags."
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Interview retrieved (200)\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    var res = pm.response.json();",
+                  "    pm.expect(res.success).to.be.true;",
+                  "    if (res.data && res.data.feedbackToken) {",
+                  "        pm.collectionVariables.set(\"feedbackToken\", res.data.feedbackToken);",
+                  "        pm.environment.set(\"feedbackToken\", res.data.feedbackToken);",
+                  "        console.log(\"Saved feedbackToken:\", res.data.feedbackToken);",
+                  "    }",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
         },
         {
           "name": "Submit Interview Feedback",
@@ -2471,6 +2702,12 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "X-Org-Id",
+                "value": "{{orgId}}",
+                "description": "Active tenant organization context (validated against org membership in DB)",
+                "type": "text"
               }
             ],
             "body": {
@@ -2491,7 +2728,7 @@
               "query": [
                 {
                   "key": "token",
-                  "value": "",
+                  "value": "{{feedbackToken}}",
                   "disabled": true,
                   "description": "Optional signed feedback token from interviewer email (if not using Bearer authToken)"
                 }
@@ -2504,7 +2741,14 @@
           "name": "Sync Interview Calendar (Shortcut)",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "X-Org-Id",
+                "value": "{{orgId}}",
+                "description": "Active tenant organization context (validated against org membership in DB)",
+                "type": "text"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/interviews/{{interviewId}}/sync-calendar",
               "host": [
@@ -2524,7 +2768,14 @@
           "name": "Get 1-Click Calendar Links (Shortcut)",
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "X-Org-Id",
+                "value": "{{orgId}}",
+                "description": "Active tenant organization context (validated against org membership in DB)",
+                "type": "text"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/interviews/{{interviewId}}/calendar-links",
               "host": [
@@ -2564,7 +2815,14 @@
           "name": "Cancel Interview Calendar Event (Shortcut)",
           "request": {
             "method": "DELETE",
-            "header": [],
+            "header": [
+              {
+                "key": "X-Org-Id",
+                "value": "{{orgId}}",
+                "description": "Active tenant organization context (validated against org membership in DB)",
+                "type": "text"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/interviews/{{interviewId}}/calendar",
               "host": [
@@ -2589,7 +2847,14 @@
           "name": "Sync Interview Calendar Event",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "X-Org-Id",
+                "value": "{{orgId}}",
+                "description": "Active tenant organization context (validated against org membership in DB)",
+                "type": "text"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/calendar/sync/{{interviewId}}",
               "host": [
@@ -2609,7 +2874,14 @@
           "name": "Get 1-Click Calendar Add Links",
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "X-Org-Id",
+                "value": "{{orgId}}",
+                "description": "Active tenant organization context (validated against org membership in DB)",
+                "type": "text"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/calendar/links/{{interviewId}}",
               "host": [
@@ -2649,7 +2921,14 @@
           "name": "Cancel Interview Calendar Event",
           "request": {
             "method": "DELETE",
-            "header": [],
+            "header": [
+              {
+                "key": "X-Org-Id",
+                "value": "{{orgId}}",
+                "description": "Active tenant organization context (validated against org membership in DB)",
+                "type": "text"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/api/calendar/events/{{interviewId}}",
               "host": [
@@ -2663,6 +2942,204 @@
               ]
             },
             "description": "Cancels the calendar event for the specified interview."
+          }
+        }
+      ]
+    },
+    {
+      "name": "12. Multi-Tenant Security & Isolation Tests",
+      "description": "Automated test suite verifying that cross-tenant data access, mutation, or spoofing via X-Org-Id or URL tampering is strictly rejected with 403 Forbidden.",
+      "item": [
+        {
+          "name": "Test 1: Cross-Tenant Job Posts Blocked (X-Org-Id: {{foreignOrgId}})",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 403 Forbidden (cross-tenant access blocked)\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "    var res = pm.response.json();",
+                  "    pm.expect(res.success).to.be.false;",
+                  "    pm.expect(res.message).to.include(\"Forbidden\");",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Org-Id",
+                "value": "{{foreignOrgId}}",
+                "type": "text",
+                "description": "Spoofed foreign organization ID"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/job-posts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "job-posts"
+              ]
+            },
+            "description": "Verifies that attempting to query another organization's job posts using an injected X-Org-Id header is strictly blocked with 403 Forbidden."
+          }
+        },
+        {
+          "name": "Test 2: Cross-Tenant Org Members Query Blocked",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 403 Forbidden (cannot view foreign org members)\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "    var res = pm.response.json();",
+                  "    pm.expect(res.success).to.be.false;",
+                  "    pm.expect(res.message).to.include(\"Forbidden\");",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/org-members/{{foreignOrgId}}/members",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "org-members",
+                "{{foreignOrgId}}",
+                "members"
+              ]
+            },
+            "description": "Verifies that listing members of an organization the user does not belong to is rejected with 403 Forbidden."
+          }
+        },
+        {
+          "name": "Test 3: Cross-Tenant Org Inspection Blocked",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 403 Forbidden (cannot inspect foreign org)\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "    var res = pm.response.json();",
+                  "    pm.expect(res.success).to.be.false;",
+                  "    pm.expect(res.message).to.include(\"Forbidden\");",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/orgs/{{foreignOrgId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "orgs",
+                "{{foreignOrgId}}"
+              ]
+            },
+            "description": "Verifies that viewing an organization by ID without membership returns 403 Forbidden."
+          }
+        },
+        {
+          "name": "Test 4: Cross-Tenant Interviewers Query Blocked (X-Org-Id: {{foreignOrgId}})",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 403 Forbidden (cannot list foreign interviewers)\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "    var res = pm.response.json();",
+                  "    pm.expect(res.success).to.be.false;",
+                  "    pm.expect(res.message).to.include(\"Forbidden\");",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Org-Id",
+                "value": "{{foreignOrgId}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/interviewers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "interviewers"
+              ]
+            },
+            "description": "Verifies that listing interviewers under another organization is rejected with 403 Forbidden."
+          }
+        },
+        {
+          "name": "Test 5: Cross-Tenant Scheduled Interviews Query Blocked (X-Org-Id: {{foreignOrgId}})",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 403 Forbidden (cannot list foreign interviews)\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "    var res = pm.response.json();",
+                  "    pm.expect(res.success).to.be.false;",
+                  "    pm.expect(res.message).to.include(\"Forbidden\");",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Org-Id",
+                "value": "{{foreignOrgId}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/interviews",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "interviews"
+              ]
+            },
+            "description": "Verifies that listing scheduled interviews under another organization is rejected with 403 Forbidden."
           }
         }
       ]

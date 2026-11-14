@@ -21,6 +21,16 @@ export const syncInterviewCalendar = async (req: Request, res: Response) => {
       return sendError(res, 400, 'Invalid interview ID');
     }
 
+    const details = await getInterviewFullDetails(interviewId);
+    if (!details) {
+      return sendError(res, 404, 'Interview not found');
+    }
+
+    const orgId = req.orgId || req.user?.orgId;
+    if (orgId && details.jobPost.orgId !== orgId) {
+      return sendError(res, 403, 'Forbidden: You do not have access to this interview');
+    }
+
     const summary = await syncInterviewCalendarEvents(interviewId);
     return sendSuccess(res, 200, 'Interview calendar event synchronized successfully', summary);
   } catch (error: any) {
@@ -38,6 +48,11 @@ export const getInterviewCalendarLinks = async (req: Request, res: Response) => 
     const details = await getInterviewFullDetails(interviewId);
     if (!details) {
       return sendError(res, 404, 'Interview not found');
+    }
+
+    const orgId = req.orgId || req.user?.orgId;
+    if (orgId && details.jobPost.orgId !== orgId) {
+      return sendError(res, 403, 'Forbidden: You do not have access to this interview');
     }
 
     const { interview, candidate, interviewer, jobPost, roundName } = details;
@@ -154,6 +169,16 @@ export const cancelInterviewCalendar = async (req: Request, res: Response) => {
     const interviewId = parseInt(req.params.interviewId as string, 10);
     if (isNaN(interviewId)) {
       return sendError(res, 400, 'Invalid interview ID');
+    }
+
+    const details = await getInterviewFullDetails(interviewId);
+    if (!details) {
+      return sendError(res, 404, 'Interview not found');
+    }
+
+    const orgId = req.orgId || req.user?.orgId;
+    if (orgId && details.jobPost.orgId !== orgId) {
+      return sendError(res, 403, 'Forbidden: You do not have access to this interview');
     }
 
     const result = await cancelInterviewCalendarEvents(interviewId);

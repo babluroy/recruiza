@@ -4,7 +4,7 @@ import {
   updateApplicationInterviewRound,
   deleteApplicationInterviewRound,
 } from '../controllers/jobApplications';
-import { authenticateToken } from '../middlewares/auth.middleware';
+import { authenticateToken, requireOrgContext } from '../middlewares/auth.middleware';
 
 const router = Router();
 
@@ -12,14 +12,16 @@ const router = Router();
 // APPLICATION INTERVIEW ROUNDS DIRECT ROUTES
 // ==========================================
 
+router.use(authenticateToken, requireOrgContext);
+
 // Get interview round details by round ID
-router.get('/:id', authenticateToken, getApplicationInterviewRoundById);
+router.get('/:id', getApplicationInterviewRoundById);
 
 // Update interview round status, result, score, scheduled date, or feedback
-router.put('/:id', authenticateToken, updateApplicationInterviewRound);
-router.patch('/:id', authenticateToken, updateApplicationInterviewRound);
+router.put('/:id', updateApplicationInterviewRound);
+router.patch('/:id', updateApplicationInterviewRound);
 
 // Delete an interview round
-router.delete('/:id', authenticateToken, deleteApplicationInterviewRound);
+router.delete('/:id', deleteApplicationInterviewRound);
 
 export default router;

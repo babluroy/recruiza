@@ -11,6 +11,7 @@ import {
 } from '../../services/org.service';
 import { generateToken } from '../../utils/jwt';
 import { findUserById } from '../../services/auth.service';
+import { getOrgMember, isOrgAdmin } from '../../services/orgMember.service';
 
 const MAX_ORGS_PER_ACCOUNT = 10;
 
@@ -95,9 +96,13 @@ export const getOrgById = async (req: Request, res: Response) => {
     if (isNaN(id)) {
       return sendError(res, 400, 'Invalid organization ID');
     }
-    const orgId = req.user?.orgId;
+    const userId = req.user?.userId;
+    if (!userId) {
+      return sendError(res, 401, 'Unauthorized');
+    }
 
-    if (orgId !== id) {
+    const membership = await getOrgMember(userId, id);
+    if (!membership) {
       return sendError(res, 403, 'Forbidden: You are not authorized to view this organization');
     }
 
@@ -119,7 +124,13 @@ export const updateOrg = async (req: Request, res: Response) => {
       return sendError(res, 400, 'Invalid organization ID');
     }
 
-    if (id != req.user?.orgId) {
+    const userId = req.user?.userId;
+    if (!userId) {
+      return sendError(res, 401, 'Unauthorized');
+    }
+
+    const canManage = await isOrgAdmin(userId, id);
+    if (!canManage) {
       return sendError(res, 403, 'Forbidden: You are not authorized to update this organization');
     }
 
@@ -146,7 +157,13 @@ export const deleteOrg = async (req: Request, res: Response) => {
       return sendError(res, 400, 'Invalid organization ID');
     }
 
-    if (id != req.user?.orgId) {
+    const userId = req.user?.userId;
+    if (!userId) {
+      return sendError(res, 401, 'Unauthorized');
+    }
+
+    const canManage = await isOrgAdmin(userId, id);
+    if (!canManage) {
       return sendError(res, 403, 'Forbidden: You are not authorized to delete this organization');
     }
 

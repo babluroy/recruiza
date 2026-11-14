@@ -103,6 +103,7 @@ export interface SaveAiScreeningResultInput {
 }
 
 export interface GetJobApplicationsFilter {
+  orgId?: number;
   jobPostId?: number;
   status?: ApplicationStatus;
   search?: string;
@@ -298,6 +299,9 @@ export const getAllJobApplications = async (
 
   const conditions = [];
 
+  if (filters.orgId !== undefined) {
+    conditions.push(eq(jobPosts.orgId, filters.orgId));
+  }
   if (filters.jobPostId !== undefined) {
     conditions.push(eq(jobApplications.jobPostId, filters.jobPostId));
   }
@@ -335,8 +339,11 @@ export const getAllJobApplications = async (
 
   const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
-  // Total count
-  const countQuery = db.select({ total: count() }).from(jobApplications);
+  // Total count (joined with jobPosts for strict tenant isolation)
+  const countQuery = db
+    .select({ total: count() })
+    .from(jobApplications)
+    .innerJoin(jobPosts, eq(jobApplications.jobPostId, jobPosts.id));
   const [{ total }] = whereClause
     ? await countQuery.where(whereClause)
     : await countQuery;
@@ -404,6 +411,7 @@ export const getJobApplicationById = async (id: number) => {
       id: jobApplications.id,
       jobPostId: jobApplications.jobPostId,
       jobPostTitle: jobPosts.title,
+      orgId: jobPosts.orgId,
       name: jobApplications.name,
       email: jobApplications.email,
       phone: jobApplications.phone,
@@ -886,6 +894,7 @@ export const getApplicationInterviewRoundById = async (roundId: number) => {
         name: jobApplications.name,
         email: jobApplications.email,
         jobPostId: jobApplications.jobPostId,
+        orgId: jobPosts.orgId,
         status: jobApplications.status,
       },
     })
@@ -897,6 +906,10 @@ export const getApplicationInterviewRoundById = async (roundId: number) => {
     .leftJoin(
       jobApplications,
       eq(applicationInterviewRounds.applicationId, jobApplications.id)
+    )
+    .leftJoin(
+      jobPosts,
+      eq(jobApplications.jobPostId, jobPosts.id)
     )
     .where(eq(applicationInterviewRounds.id, roundId))
     .limit(1);

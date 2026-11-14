@@ -10,18 +10,18 @@ import {
   exportInterviewIcs,
   cancelInterviewCalendar,
 } from '../controllers/calendar';
-import { authenticateToken } from '../middlewares/auth.middleware';
+import { authenticateToken, requireOrgContext } from '../middlewares/auth.middleware';
 
 const router = Router();
 
-router.get('/', authenticateToken, getAllInterviews);
-router.get('/:id', authenticateToken, getInterviewById);
+router.get('/', authenticateToken, requireOrgContext, getAllInterviews);
+router.get('/:id', authenticateToken, requireOrgContext, getInterviewById);
 
 // Calendar integrations
-router.post('/:interviewId/sync-calendar', authenticateToken, syncInterviewCalendar);
-router.get('/:interviewId/calendar-links', authenticateToken, getInterviewCalendarLinks);
+router.post('/:interviewId/sync-calendar', authenticateToken, requireOrgContext, syncInterviewCalendar);
+router.get('/:interviewId/calendar-links', authenticateToken, requireOrgContext, getInterviewCalendarLinks);
 router.get('/:interviewId/export.ics', exportInterviewIcs);
-router.delete('/:interviewId/calendar', authenticateToken, cancelInterviewCalendar);
+router.delete('/:interviewId/calendar', authenticateToken, requireOrgContext, cancelInterviewCalendar);
 
 // Submit interviewer feedback (supports JWT Bearer for assigned interviewer / org admin OR signed feedback token)
 router.post('/:id/feedback', submitInterviewFeedback);

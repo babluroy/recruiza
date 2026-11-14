@@ -8,8 +8,13 @@ import {
   submitInterviewFeedback as submitInterviewFeedbackService,
 } from '../../services/interviewScheduling.service';
 import { ROUND_RESULTS, ROUND_SCORES } from '../../services/jobApplication.service';
-import { verifyToken, verifyInterviewFeedbackToken } from '../../utils/jwt';
+import {
+  verifyToken,
+  verifyInterviewFeedbackToken,
+  generateInterviewFeedbackToken,
+} from '../../utils/jwt';
 import { isOrgAdmin } from '../../services/orgMember.service';
+import { config } from '../../config/env';
 
 const submitFeedbackSchema = z.object({
   result: z.enum(ROUND_RESULTS),
@@ -20,6 +25,7 @@ const submitFeedbackSchema = z.object({
 
 export const getAllInterviews = async (req: Request, res: Response) => {
   try {
+    const orgId = req.orgId ?? (req.user?.orgId || undefined);
     const jobPostId = req.query.jobPostId
       ? parseInt(req.query.jobPostId as string, 10)
       : undefined;
@@ -34,6 +40,7 @@ export const getAllInterviews = async (req: Request, res: Response) => {
     const limit = req.query.limit ? parseInt(req.query.limit as string, 10) : 20;
 
     const result = await getAllInterviewsService({
+      orgId,
       jobPostId: jobPostId !== undefined && !isNaN(jobPostId) ? jobPostId : undefined,
       applicationId: applicationId !== undefined && !isNaN(applicationId) ? applicationId : undefined,
       interviewerId: interviewerId !== undefined && !isNaN(interviewerId) ? interviewerId : undefined,
@@ -55,12 +62,38 @@ export const getInterviewById = async (req: Request, res: Response) => {
       return sendError(res, 400, 'Invalid interview ID');
     }
 
+    const context = await getInterviewAuthContext(id);
+    if (!context) {
+      return sendError(res, 404, 'Interview not found');
+    }
+
+    const orgId = req.orgId ?? (req.user?.orgId || undefined);
+    if (orgId && context.orgId !== orgId) {
+      return sendError(res, 403, 'Forbidden: You do not have access to this interview');
+    }
+
     const interview = await getInterviewByIdService(id);
     if (!interview) {
       return sendError(res, 404, 'Interview not found');
     }
 
-    return sendSuccess(res, 200, 'Interview retrieved successfully', interview);
+    let feedbackToken: string | null = null;
+    let feedbackUrl: string | null = null;
+
+    if (interview.interviewerId && interview.interviewer?.email) {
+      feedbackToken = generateInterviewFeedbackToken({
+        interviewId: interview.id,
+        interviewerId: interview.interviewerId,
+        interviewerEmail: interview.interviewer.email,
+      });
+      feedbackUrl = `${config.frontendUrl}/interviews/${interview.id}/feedback?token=${encodeURIComponent(feedbackToken)}`;
+    }
+
+    return sendSuccess(res, 200, 'Interview retrieved successfully', {
+      ...interview,
+      feedbackToken,
+      feedbackUrl,
+    });
   } catch (error: any) {
     return sendError(res, 500, error.message || 'Failed to retrieve interview', error);
   }

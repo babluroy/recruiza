@@ -102,11 +102,11 @@ const normalizeInterviewerIds = (body: any) => {
 const interviewerIdsSchema = z
   .array(z.coerce.number().int().positive('Each interviewerId must be a positive integer'));
 
-// Zod schemas (userId & orgId strictly removed from body validation to prevent tampering)
+// Zod schemas (userId & orgId strictly bound to tenant context to prevent tampering)
 const createJobPostSchema = z.preprocess(
   normalizeInterviewerIds,
   z.object({
-    orgId: z.coerce.number().int().positive('orgId is required'),
+    orgId: z.coerce.number().int().positive().optional(),
     title: z.string().min(1, 'Title is required'),
     description: z.string().min(1, 'Description is required'),
     skills: z.string().optional().nullable(),
@@ -153,9 +153,14 @@ const updateJobPostSchema = z.preprocess(
 export const createJobPost = async (req: Request, res: Response) => {
   try {
     const userId = req.user?.userId;
+    const orgId = req.orgId ?? (req.user?.orgId || undefined);
 
     if (!userId) {
       return sendError(res, 401, 'Unauthorized');
+    }
+
+    if (!orgId) {
+      return sendError(res, 403, 'Forbidden: Organization context is required to create a job post');
     }
 
     const parseResult = createJobPostSchema.safeParse(req.body);
@@ -167,6 +172,7 @@ export const createJobPost = async (req: Request, res: Response) => {
 
     const jobPost = await createJobPostService({
       ...payload,
+      orgId,
       userId,
     });
 
@@ -184,8 +190,8 @@ export const createJobPost = async (req: Request, res: Response) => {
 
 export const getAllJobPosts = async (req: Request, res: Response) => {
   try {
-    const queryOrgId = req.query.orgId ? parseInt(req.query.orgId as string, 10) : undefined;
-    const orgId = !isNaN(queryOrgId!) ? queryOrgId : undefined;
+    // Strictly isolate queries to the authenticated tenant organization
+    const orgId = req.orgId ?? (req.user?.orgId || undefined);
 
     const queryUserId = req.query.userId ? parseInt(req.query.userId as string, 10) : undefined;
     const userId = !isNaN(queryUserId!) ? queryUserId : undefined;
@@ -224,6 +230,12 @@ export const getJobPostById = async (req: Request, res: Response) => {
       return sendError(res, 404, 'Job post not found');
     }
 
+    // Tenant isolation: ensure job post belongs to the caller's organization
+    const orgId = req.orgId ?? (req.user?.orgId || undefined);
+    if (orgId && jobPost.orgId !== orgId) {
+      return sendError(res, 403, 'Forbidden: You do not have access to this job post');
+    }
+
     return sendSuccess(res, 200, 'Job post retrieved successfully', jobPost);
   } catch (error: any) {
     return sendError(res, 500, error.message || 'Failed to retrieve job post', error);
@@ -248,10 +260,17 @@ export const updateJobPost = async (req: Request, res: Response) => {
       return sendError(res, 404, 'Job post not found');
     }
 
-    // Check ownership: ensure user belongs to the same organization
-    // TODO: re-implement via org_members lookup once membership service is ready
+    // Tenant isolation: ensure job post belongs to the caller's organization
+    const orgId = req.orgId ?? (req.user?.orgId || undefined);
+    if (orgId && existingJobPost.orgId !== orgId) {
+      return sendError(res, 403, 'Forbidden: You do not have access to modify this job post');
+    }
 
-    const updatedJobPost = await updateJobPostService(id, parseResult.data);
+    // Prevent changing the tenant orgId on update
+    const updatePayload = { ...parseResult.data };
+    delete (updatePayload as any).orgId;
+
+    const updatedJobPost = await updateJobPostService(id, updatePayload);
     return sendSuccess(res, 200, 'Job post updated successfully', updatedJobPost);
   } catch (error: any) {
     if (
@@ -277,8 +296,11 @@ export const deleteJobPost = async (req: Request, res: Response) => {
       return sendError(res, 404, 'Job post not found');
     }
 
-    // Check ownership: ensure user belongs to the same organization
-    // TODO: re-implement via org_members lookup once membership service is ready
+    // Tenant isolation: ensure job post belongs to the caller's organization
+    const orgId = req.orgId ?? (req.user?.orgId || undefined);
+    if (orgId && existingJobPost.orgId !== orgId) {
+      return sendError(res, 403, 'Forbidden: You do not have access to delete this job post');
+    }
 
     const deletedJobPost = await deleteJobPostService(id);
     return sendSuccess(res, 200, 'Job post deleted successfully', deletedJobPost);

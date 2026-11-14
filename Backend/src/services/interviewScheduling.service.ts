@@ -620,6 +620,7 @@ export const scheduleFirstRoundInterview = async (
 };
 
 export interface GetInterviewsFilter {
+  orgId?: number;
   jobPostId?: number;
   applicationId?: number;
   interviewerId?: number;
@@ -634,6 +635,9 @@ export const getAllInterviews = async (filters: GetInterviewsFilter = {}) => {
   const offset = (page - 1) * limit;
 
   const conditions = [];
+  if (filters.orgId !== undefined) {
+    conditions.push(eq(jobPosts.orgId, filters.orgId));
+  }
   if (filters.jobPostId !== undefined) {
     conditions.push(eq(interviews.jobPostId, filters.jobPostId));
   }
@@ -649,7 +653,10 @@ export const getAllInterviews = async (filters: GetInterviewsFilter = {}) => {
 
   const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
-  const countQuery = db.select({ total: count() }).from(interviews);
+  const countQuery = db
+    .select({ total: count() })
+    .from(interviews)
+    .innerJoin(jobPosts, eq(interviews.jobPostId, jobPosts.id));
   const [{ total }] = whereClause ? await countQuery.where(whereClause) : await countQuery;
 
   const dataQuery = db

@@ -298,8 +298,10 @@ export const getAllJobApplications = async (req: Request, res: Response) => {
 
     const page = req.query.page ? parseInt(req.query.page as string, 10) : 1;
     const limit = req.query.limit ? parseInt(req.query.limit as string, 10) : 10;
+    const orgId = req.orgId ?? (req.user?.orgId || undefined);
 
     const result = await getAllJobApplicationsService({
+      orgId,
       jobPostId,
       status,
       search,
@@ -324,8 +326,10 @@ export const getPendingDecisionApplications = async (req: Request, res: Response
     const search = req.query.search as string | undefined;
     const page = req.query.page ? parseInt(req.query.page as string, 10) : 1;
     const limit = req.query.limit ? parseInt(req.query.limit as string, 10) : 10;
+    const orgId = req.orgId ?? (req.user?.orgId || undefined);
 
     const result = await getAllJobApplicationsService({
+      orgId,
       jobPostId,
       search,
       pendingFinalDecision: true,
@@ -361,6 +365,11 @@ export const getJobApplicationById = async (req: Request, res: Response) => {
       return sendError(res, 404, 'Job application not found');
     }
 
+    const orgId = req.orgId ?? (req.user?.orgId || undefined);
+    if (orgId && application.orgId !== orgId) {
+      return sendError(res, 403, 'Forbidden: You do not have access to this job application');
+    }
+
     return sendSuccess(res, 200, 'Job application retrieved successfully', application);
   } catch (error: any) {
     return sendError(res, 500, error.message || 'Failed to retrieve job application', error);
@@ -382,6 +391,11 @@ export const updateJobApplication = async (req: Request, res: Response) => {
     const existingApplication = await getJobApplicationByIdService(id);
     if (!existingApplication) {
       return sendError(res, 404, 'Job application not found');
+    }
+
+    const orgId = req.orgId ?? (req.user?.orgId || undefined);
+    if (orgId && existingApplication.orgId !== orgId) {
+      return sendError(res, 403, 'Forbidden: You do not have access to this job application');
     }
 
     const updated = await updateJobApplicationService(id, parseResult.data);
@@ -413,6 +427,11 @@ export const updateJobApplicationStatus = async (req: Request, res: Response) =>
     const existingApplication = await getJobApplicationByIdService(id);
     if (!existingApplication) {
       return sendError(res, 404, 'Job application not found');
+    }
+
+    const orgId = req.orgId ?? (req.user?.orgId || undefined);
+    if (orgId && existingApplication.orgId !== orgId) {
+      return sendError(res, 403, 'Forbidden: You do not have access to this job application');
     }
 
     const updated = await updateJobApplicationService(id, parseResult.data);
@@ -508,6 +527,11 @@ export const deleteJobApplication = async (req: Request, res: Response) => {
       return sendError(res, 404, 'Job application not found');
     }
 
+    const orgId = req.orgId ?? (req.user?.orgId || undefined);
+    if (orgId && existingApplication.orgId !== orgId) {
+      return sendError(res, 403, 'Forbidden: You do not have access to this job application');
+    }
+
     // Delete resume from Supabase Storage if it exists
     if (existingApplication.resumeUrl) {
       await deleteResumeFromStorage(existingApplication.resumeUrl);
@@ -536,6 +560,11 @@ export const getApplicationInterviewRounds = async (req: Request, res: Response)
       return sendError(res, 404, 'Job application not found');
     }
 
+    const orgId = req.orgId ?? (req.user?.orgId || undefined);
+    if (orgId && existingApplication.orgId !== orgId) {
+      return sendError(res, 403, 'Forbidden: You do not have access to this job application');
+    }
+
     const rounds = await getApplicationInterviewRoundsService(applicationId);
     return sendSuccess(res, 200, 'Interview rounds retrieved successfully', rounds);
   } catch (error: any) {
@@ -553,6 +582,11 @@ export const getApplicationInterviewRoundById = async (req: Request, res: Respon
     const round = await getApplicationInterviewRoundByIdService(roundId);
     if (!round) {
       return sendError(res, 404, 'Interview round not found');
+    }
+
+    const orgId = req.orgId ?? (req.user?.orgId || undefined);
+    if (orgId && (round as any).application?.orgId && (round as any).application.orgId !== orgId) {
+      return sendError(res, 403, 'Forbidden: You do not have access to this interview round');
     }
 
     return sendSuccess(res, 200, 'Interview round retrieved successfully', round);
@@ -576,6 +610,11 @@ export const createApplicationInterviewRound = async (req: Request, res: Respons
     const existingApplication = await getJobApplicationByIdService(applicationId);
     if (!existingApplication) {
       return sendError(res, 404, 'Job application not found');
+    }
+
+    const orgId = req.orgId ?? (req.user?.orgId || undefined);
+    if (orgId && existingApplication.orgId !== orgId) {
+      return sendError(res, 403, 'Forbidden: You do not have access to this job application');
     }
 
     const round = await createApplicationInterviewRoundService({
@@ -606,6 +645,11 @@ export const updateApplicationInterviewRound = async (req: Request, res: Respons
       return sendError(res, 404, 'Interview round not found');
     }
 
+    const orgId = req.orgId ?? (req.user?.orgId || undefined);
+    if (orgId && (existingRound as any).application?.orgId && (existingRound as any).application.orgId !== orgId) {
+      return sendError(res, 403, 'Forbidden: You do not have access to modify this interview round');
+    }
+
     const updated = await updateApplicationInterviewRoundService(roundId, parseResult.data);
     return sendSuccess(res, 200, 'Interview round updated successfully', updated);
   } catch (error: any) {
@@ -623,6 +667,11 @@ export const deleteApplicationInterviewRound = async (req: Request, res: Respons
     const existingRound = await getApplicationInterviewRoundByIdService(roundId);
     if (!existingRound) {
       return sendError(res, 404, 'Interview round not found');
+    }
+
+    const orgId = req.orgId ?? (req.user?.orgId || undefined);
+    if (orgId && (existingRound as any).application?.orgId && (existingRound as any).application.orgId !== orgId) {
+      return sendError(res, 403, 'Forbidden: You do not have access to delete this interview round');
     }
 
     const deleted = await deleteApplicationInterviewRoundService(roundId);

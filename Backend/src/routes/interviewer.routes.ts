@@ -7,29 +7,32 @@ import {
   updateInterviewerAvailability,
   deleteInterviewer,
 } from '../controllers/interviewers';
-import { authenticateToken } from '../middlewares/auth.middleware';
+import { authenticateToken, requireOrgContext } from '../middlewares/auth.middleware';
 
 const router = Router();
 
+// Enforce authentication & tenant verification on all interviewer endpoints
+router.use(authenticateToken, requireOrgContext);
+
 // Create / register a new interviewer
-router.post('/', authenticateToken, createInterviewer);
+router.post('/', createInterviewer);
 
-// Get all registered interviewers (with optional orgId, role, search, isActive, pagination)
-router.get('/', authenticateToken, getAllInterviewers);
+// Get all registered interviewers for the authenticated organization
+router.get('/', getAllInterviewers);
 
-// Get a specific interviewer by ID (including scheduled interviews)
-router.get('/:id', authenticateToken, getInterviewerById);
+// Get a specific interviewer by ID
+router.get('/:id', getInterviewerById);
 
 // Update interviewer details (name, email, roles, availability, isActive)
-router.put('/:id', authenticateToken, updateInterviewer);
-router.patch('/:id', authenticateToken, updateInterviewer);
+router.put('/:id', updateInterviewer);
+router.patch('/:id', updateInterviewer);
 
 // Update interviewer availability schedule
-router.put('/:id/availability', authenticateToken, updateInterviewerAvailability);
-router.patch('/:id/availability', authenticateToken, updateInterviewerAvailability);
+router.put('/:id/availability', updateInterviewerAvailability);
+router.patch('/:id/availability', updateInterviewerAvailability);
 
 // Delete an interviewer
-router.delete('/:id', authenticateToken, deleteInterviewer);
+router.delete('/:id', deleteInterviewer);
 
 export default router;
 

@@ -102,12 +102,15 @@ const updateAvailabilitySchema = z.object({
 
 export const createInterviewer = async (req: Request, res: Response) => {
   try {
+    const orgId = req.orgId ?? (req.user?.orgId || undefined);
+    if (!orgId) {
+      return sendError(res, 403, 'Forbidden: Organization context is required to register an interviewer');
+    }
+
     const parseResult = createInterviewerSchema.safeParse(req.body);
     if (!parseResult.success) {
       return sendError(res, 400, 'Validation Error', parseResult.error.flatten());
     }
-
-    const orgId = parseResult.data.orgId ?? req.user?.orgId ?? null;
 
     const interviewer = await createInterviewerService({
       ...parseResult.data,
@@ -125,10 +128,8 @@ export const createInterviewer = async (req: Request, res: Response) => {
 
 export const getAllInterviewers = async (req: Request, res: Response) => {
   try {
-    const queryOrgId = req.query.orgId
-      ? parseInt(req.query.orgId as string, 10)
-      : req.user?.orgId ?? undefined;
-    const orgId = queryOrgId !== undefined && !isNaN(queryOrgId) ? queryOrgId : undefined;
+    // Strictly isolate query to caller's verified organization
+    const orgId = req.orgId ?? (req.user?.orgId || undefined);
 
     const role = req.query.role as string | undefined;
     const search = req.query.search as string | undefined;
@@ -167,6 +168,11 @@ export const getInterviewerById = async (req: Request, res: Response) => {
       return sendError(res, 404, 'Interviewer not found');
     }
 
+    const orgId = req.orgId ?? (req.user?.orgId || undefined);
+    if (orgId && interviewer.orgId !== orgId) {
+      return sendError(res, 403, 'Forbidden: You do not have access to this interviewer');
+    }
+
     return sendSuccess(res, 200, 'Interviewer retrieved successfully', interviewer);
   } catch (error: any) {
     return sendError(res, 500, error.message || 'Failed to retrieve interviewer', error);
@@ -185,11 +191,21 @@ export const updateInterviewer = async (req: Request, res: Response) => {
       return sendError(res, 400, 'Validation Error', parseResult.error.flatten());
     }
 
-    const updated = await updateInterviewerService(id, parseResult.data);
-    if (!updated) {
+    const existing = await getInterviewerByIdService(id);
+    if (!existing) {
       return sendError(res, 404, 'Interviewer not found');
     }
 
+    const orgId = req.orgId ?? (req.user?.orgId || undefined);
+    if (orgId && existing.orgId !== orgId) {
+      return sendError(res, 403, 'Forbidden: You do not have access to modify this interviewer');
+    }
+
+    // Prevent changing the interviewer's organization
+    const updatePayload = { ...parseResult.data };
+    delete (updatePayload as any).orgId;
+
+    const updated = await updateInterviewerService(id, updatePayload);
     return sendSuccess(res, 200, 'Interviewer updated successfully', updated);
   } catch (error: any) {
     if (error.message?.includes('already exists')) {
@@ -211,11 +227,17 @@ export const updateInterviewerAvailability = async (req: Request, res: Response)
       return sendError(res, 400, 'Validation Error', parseResult.error.flatten());
     }
 
-    const updated = await updateInterviewerAvailabilityService(id, parseResult.data.availability);
-    if (!updated) {
+    const existing = await getInterviewerByIdService(id);
+    if (!existing) {
       return sendError(res, 404, 'Interviewer not found');
     }
 
+    const orgId = req.orgId ?? (req.user?.orgId || undefined);
+    if (orgId && existing.orgId !== orgId) {
+      return sendError(res, 403, 'Forbidden: You do not have access to modify this interviewer availability');
+    }
+
+    const updated = await updateInterviewerAvailabilityService(id, parseResult.data.availability);
     return sendSuccess(res, 200, 'Interviewer availability updated successfully', updated);
   } catch (error: any) {
     return sendError(res, 500, error.message || 'Failed to update interviewer availability', error);
@@ -229,11 +251,17 @@ export const deleteInterviewer = async (req: Request, res: Response) => {
       return sendError(res, 400, 'Invalid interviewer ID');
     }
 
-    const deleted = await deleteInterviewerService(id);
-    if (!deleted) {
+    const existing = await getInterviewerByIdService(id);
+    if (!existing) {
       return sendError(res, 404, 'Interviewer not found');
     }
 
+    const orgId = req.orgId ?? (req.user?.orgId || undefined);
+    if (orgId && existing.orgId !== orgId) {
+      return sendError(res, 403, 'Forbidden: You do not have access to delete this interviewer');
+    }
+
+    const deleted = await deleteInterviewerService(id);
     return sendSuccess(res, 200, 'Interviewer deleted successfully', deleted);
   } catch (error: any) {
     return sendError(res, 500, error.message || 'Failed to delete interviewer', error);

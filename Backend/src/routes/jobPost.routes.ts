@@ -6,21 +6,24 @@ import {
   updateJobPost,
   deleteJobPost,
 } from '../controllers/jobPosts';
-import { authenticateToken } from '../middlewares/auth.middleware';
+import { authenticateToken, requireOrgContext } from '../middlewares/auth.middleware';
 
 const router = Router();
 
+// Enforce authentication & tenant verification on all job post management endpoints
+router.use(authenticateToken, requireOrgContext);
+
 // Create job post
-router.post('/', authenticateToken, createJobPost);
+router.post('/', createJobPost);
 // Get all job posts with filters
-router.get('/', authenticateToken, getAllJobPosts);
+router.get('/', getAllJobPosts);
 // Get job post by id
-router.get('/:id', authenticateToken, getJobPostById);
+router.get('/:id', getJobPostById);
 // update job post
-router.put('/:id', authenticateToken, updateJobPost);
+router.put('/:id', updateJobPost);
 // update job post status
-router.patch('/:id', authenticateToken, updateJobPost);
+router.patch('/:id', updateJobPost);
 // delete job post
-router.delete('/:id', authenticateToken, deleteJobPost);
+router.delete('/:id', deleteJobPost);
 
 export default router;
