@@ -21,43 +21,27 @@ import { generateInterviewFeedbackToken } from '../utils/jwt';
 import { config } from '../config/env';
 import { isOrgAdmin } from './orgMember.service';
 
-export const APPLICATION_STATUSES = [
-  'applied',
-  'screening',
-  'in_review',
-  'interviewing',
-  'offered',
-  'hired',
-  'rejected',
-  'ai_rejected',
-  'ai_in_progress',
-  'manual_review_needed',
-  'ai_accepted',
-  'accepted',
-] as const;
+import {
+  APPLICATION_STATUSES,
+  ROUND_STATUSES,
+  ROUND_RESULTS,
+  ROUND_SCORES,
+  ApplicationStatus,
+  RoundStatus,
+  RoundResult,
+  RoundScore,
+} from '../constants';
 
-export const ROUND_STATUSES = [
-  'pending',
-  'scheduled',
-  'in_progress',
-  'completed',
-  'cancelled',
-] as const;
-
-export const ROUND_RESULTS = [
-  'pending',
-  'passed',
-  'failed',
-  'rejected',
-  'skipped',
-] as const;
-
-export const ROUND_SCORES = ['Poor', 'Average', 'Good', 'Excellent'] as const;
-
-export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
-export type RoundStatus = (typeof ROUND_STATUSES)[number];
-export type RoundResult = (typeof ROUND_RESULTS)[number];
-export type RoundScore = (typeof ROUND_SCORES)[number];
+export {
+  APPLICATION_STATUSES,
+  ROUND_STATUSES,
+  ROUND_RESULTS,
+  ROUND_SCORES,
+  ApplicationStatus,
+  RoundStatus,
+  RoundResult,
+  RoundScore,
+};
 
 export interface CreateJobApplicationInput {
   jobPostId: number;
@@ -148,10 +132,6 @@ export interface UpdateApplicationInterviewRoundInput {
   completedAt?: Date | null;
   feedback?: string | null;
 }
-
-// ----------------------------------------------------
-// JOB APPLICATION SERVICES
-// ----------------------------------------------------
 
 export const createJobApplication = async (input: CreateJobApplicationInput) => {
   return await db.transaction(async (tx) => {
@@ -816,10 +796,6 @@ export const saveAiScreeningResult = async (input: SaveAiScreeningResultInput) =
     notifications,
   };
 };
-
-// ----------------------------------------------------
-// APPLICATION INTERVIEW ROUNDS SERVICES
-// ----------------------------------------------------
 
 export const getApplicationInterviewRounds = async (applicationId: number) => {
   const rows = await db

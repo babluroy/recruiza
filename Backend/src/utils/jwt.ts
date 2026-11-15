@@ -1,6 +1,8 @@
 import jwt, { SignOptions } from 'jsonwebtoken';
 import { config } from '../config/env';
-import { AuthTokenPayload } from '../types';
+import { AuthTokenPayload, InterviewFeedbackTokenPayload } from '../types';
+
+export type { InterviewFeedbackTokenPayload };
 
 export const generateToken = (payload: AuthTokenPayload): string => {
   const options: SignOptions = {
@@ -12,13 +14,6 @@ export const generateToken = (payload: AuthTokenPayload): string => {
 export const verifyToken = (token: string): AuthTokenPayload => {
   return jwt.verify(token, config.jwtSecret) as AuthTokenPayload;
 };
-
-export interface InterviewFeedbackTokenPayload {
-  purpose: 'interview_feedback';
-  interviewId: number;
-  interviewerId: number;
-  interviewerEmail: string;
-}
 
 export const generateInterviewFeedbackToken = (params: {
   interviewId: number;

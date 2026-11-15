@@ -62,10 +62,6 @@ const createTokenForUser = async (user: typeof users.$inferSelect): Promise<stri
   return generateToken(payload);
 };
 
-// ==========================================
-// EMAIL & PASSWORD SIGNUP & LOGIN
-// ==========================================
-
 export const registerUserWithPassword = async (
   email: string,
   password: string,
@@ -121,10 +117,6 @@ export const loginUserWithPassword = async (
     token,
   };
 };
-
-// ==========================================
-// OAUTH USER UPSERT (GOOGLE / OUTLOOK)
-// ==========================================
 
 export const upsertOAuthUser = async (profile: OAuthUserProfile): Promise<AuthResponseData> => {
   const normalizedEmail = profile.email.toLowerCase();
@@ -207,10 +199,6 @@ export const upsertOAuthUser = async (profile: OAuthUserProfile): Promise<AuthRe
   };
 };
 
-// ==========================================
-// EMAIL ID OAUTH (MAGIC LINK / EMAIL LOGIN)
-// ==========================================
-
 export const loginOrRegisterWithEmailId = async (email: string): Promise<AuthResponseData> => {
   const normalizedEmail = email.toLowerCase();
   const existingUser = await findUserByEmail(normalizedEmail);
@@ -250,10 +238,6 @@ export const loginOrRegisterWithEmailId = async (email: string): Promise<AuthRes
     token,
   };
 };
-
-// ==========================================
-// REGISTER WITH ORG (COMBINED ONBOARDING)
-// ==========================================
 
 export interface RegisterWithOrgInput {
   email: string;

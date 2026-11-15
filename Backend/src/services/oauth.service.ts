@@ -16,10 +16,6 @@ export interface OAuthUserProfile {
   expiresIn?: number;
 }
 
-// ==========================================
-// GOOGLE OAUTH SERVICE
-// ==========================================
-
 export const GOOGLE_AUTH_SCOPES = [
   'openid',
   'email',
@@ -117,10 +113,6 @@ export const verifyGoogleTokenOrUser = async (idTokenOrAccessToken: string): Pro
   }
 };
 
-// ==========================================
-// OUTLOOK / MICROSOFT OAUTH SERVICE
-// ==========================================
-
 export const OUTLOOK_AUTH_SCOPES = [
   'openid',
   'profile',
@@ -209,10 +201,6 @@ export const verifyOutlookAccessToken = async (accessToken: string): Promise<OAu
     provider: 'outlook',
   };
 };
-
-// ==========================================
-// EMAIL ID OAUTH / MAGIC LINK SERVICE
-// ==========================================
 
 export const createMagicToken = async (email: string): Promise<{ token: string; expiresAt: Date }> => {
   const token = crypto.randomBytes(32).toString('hex');

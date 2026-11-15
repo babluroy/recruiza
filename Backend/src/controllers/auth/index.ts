@@ -1,5 +1,4 @@
 import { Request, Response } from 'express';
-import { z } from 'zod';
 import { sendSuccess, sendError } from '../../utils/responseHandler';
 import {
   registerUserWithPassword,
@@ -21,44 +20,15 @@ import {
   verifyMagicToken,
 } from '../../services/oauth.service';
 import { config } from '../../config/env';
-
-// ==========================================
-// ZOD VALIDATION SCHEMAS
-// ==========================================
-
-const registerSchema = z.object({
-  email: z.string().email('Invalid email address'),
-  password: z.string().min(6, 'Password must be at least 6 characters long'),
-});
-
-const loginSchema = z.object({
-  email: z.string().email('Invalid email address'),
-  password: z.string().min(1, 'Password is required'),
-});
-
-const googleTokenSchema = z.object({
-  idToken: z.string().optional(),
-  accessToken: z.string().optional(),
-}).refine(data => data.idToken || data.accessToken, {
-  message: 'Either idToken or accessToken must be provided',
-});
-
-const outlookTokenSchema = z.object({
-  accessToken: z.string().min(1, 'accessToken is required'),
-});
-
-const magicLinkSendSchema = z.object({
-  email: z.string().email('Invalid email address'),
-});
-
-const magicLinkVerifySchema = z.object({
-  email: z.string().email('Invalid email address'),
-  token: z.string().min(1, 'Token is required'),
-});
-
-// ==========================================
-// EMAIL & PASSWORD CONTROLLERS
-// ==========================================
+import {
+  registerSchema,
+  loginSchema,
+  googleTokenSchema,
+  outlookTokenSchema,
+  magicLinkSendSchema,
+  magicLinkVerifySchema,
+  registerWithOrgSchema,
+} from '../../validations/auth.validations';
 
 export const register = async (req: Request, res: Response) => {
   try {
@@ -76,18 +46,6 @@ export const register = async (req: Request, res: Response) => {
   }
 };
 
-// ==========================================
-// REGISTER WITH ORG (COMBINED ONBOARDING)
-// ==========================================
-
-const registerWithOrgSchema = z.object({
-  email: z.string().email('Invalid email address'),
-  password: z.string().min(6, 'Password must be at least 6 characters long'),
-  companyName: z.string().min(1, 'Company name is required'),
-  phone: z.string().optional(),
-  plan: z.string().optional(),
-});
-
 export const registerWithOrgController = async (req: Request, res: Response) => {
   try {
     const parseResult = registerWithOrgSchema.safeParse(req.body);
@@ -101,8 +59,6 @@ export const registerWithOrgController = async (req: Request, res: Response) => 
     return sendError(res, 400, error.message || 'Failed to register with organization', error);
   }
 };
-
-
 
 export const login = async (req: Request, res: Response) => {
   try {
@@ -119,10 +75,6 @@ export const login = async (req: Request, res: Response) => {
     return sendError(res, 401, error.message || 'Authentication failed', error);
   }
 };
-
-// ==========================================
-// GOOGLE OAUTH CONTROLLERS
-// ==========================================
 
 export const getGoogleUrl = async (_req: Request, res: Response) => {
   try {
@@ -143,7 +95,6 @@ export const googleCallback = async (req: Request, res: Response) => {
     const googleProfile = await getGoogleUserFromCode(code);
     const authData = await upsertOAuthUser(googleProfile);
 
-    // If client requested JSON response or standard OAuth redirect
     if (req.headers.accept?.includes('text/html') || req.query.redirect === 'true') {
       const redirectUrl = `${config.frontendUrl}/oauth/callback?token=${authData.token}&provider=google`;
       return res.redirect(redirectUrl);
@@ -171,10 +122,6 @@ export const googleTokenAuth = async (req: Request, res: Response) => {
     return sendError(res, 400, 'Google token verification failed', error.response?.data || error.message);
   }
 };
-
-// ==========================================
-// OUTLOOK / MICROSOFT OAUTH CONTROLLERS
-// ==========================================
 
 export const getOutlookUrl = async (_req: Request, res: Response) => {
   try {
@@ -221,10 +168,6 @@ export const outlookTokenAuth = async (req: Request, res: Response) => {
     return sendError(res, 400, 'Outlook token verification failed', error.response?.data || error.message);
   }
 };
-
-// ==========================================
-// EMAIL ID OAUTH (MAGIC LINK / PASSWORDLESS)
-// ==========================================
 
 export const sendMagicLink = async (req: Request, res: Response) => {
   try {
@@ -275,10 +218,6 @@ export const verifyMagicLinkController = async (req: Request, res: Response) => 
     return sendError(res, 500, 'Magic link verification failed', error.message);
   }
 };
-
-// ==========================================
-// USER PROFILE / ME
-// ==========================================
 
 export const getMe = async (req: Request, res: Response) => {
   try {

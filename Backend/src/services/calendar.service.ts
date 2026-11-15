@@ -10,10 +10,6 @@ import {
   applicationInterviewRounds,
 } from '../db_schemas';
 
-// ==========================================
-// TYPES & INTERFACES
-// ==========================================
-
 export interface CalendarAttendee {
   name: string;
   email: string;
@@ -93,10 +89,6 @@ export const sanitizeMeetingLink = (
   }
 };
 
-// ==========================================
-// ONE-CLICK WEB ADD LINKS GENERATORS
-// ==========================================
-
 const formatCalendarDate = (date: Date): string =>
   date
     .toISOString()
@@ -168,10 +160,6 @@ export const generateOutlookAddUrl = (params: {
   return url.toString();
 };
 
-// ==========================================
-// RFC 5545 iCALENDAR (.ics) ENGINE
-// ==========================================
-
 const escapeIcsText = (str: string): string =>
   str
     .replace(/\\/g, '\\\\')
@@ -233,10 +221,6 @@ export const generateIcsCalendar = (params: {
 
   return lines.join('\r\n');
 };
-
-// ==========================================
-// UNIFIED CALENDAR SYNC ORCHESTRATOR
-// ==========================================
 
 export interface InterviewFullDetails {
   interview: typeof interviews.$inferSelect;

@@ -1,5 +1,4 @@
 import { Request, Response } from 'express';
-import { z } from 'zod';
 import { sendSuccess, sendError } from '../../utils/responseHandler';
 import {
   createInterviewer as createInterviewerService,
@@ -9,96 +8,11 @@ import {
   updateInterviewerAvailability as updateInterviewerAvailabilityService,
   deleteInterviewer as deleteInterviewerService,
 } from '../../services/interviewer.service';
-
-const availabilitySlotSchema = z.union([
-  z.object({
-    startTime: z.string().refine((v) => !isNaN(new Date(v).getTime()), 'Invalid startTime'),
-    endTime: z.string().refine((v) => !isNaN(new Date(v).getTime()), 'Invalid endTime'),
-  }).refine((val) => new Date(val.endTime) > new Date(val.startTime), {
-    message: 'endTime must be after startTime',
-  }),
-  z.object({
-    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'date must be YYYY-MM-DD'),
-    startTime: z.string().regex(/^\d{1,2}:\d{2}(:\d{2})?$/, 'startTime must be HH:mm'),
-    endTime: z.string().regex(/^\d{1,2}:\d{2}(:\d{2})?$/, 'endTime must be HH:mm'),
-  }),
-  z.object({
-    dayOfWeek: z.union([z.number().int().min(0).max(6), z.string().min(3)]),
-    startTime: z.string().regex(/^\d{1,2}:\d{2}(:\d{2})?$/, 'startTime must be HH:mm'),
-    endTime: z.string().regex(/^\d{1,2}:\d{2}(:\d{2})?$/, 'endTime must be HH:mm'),
-  }),
-  z.object({
-    slot: z.string().refine((v) => !isNaN(new Date(v).getTime()), 'Invalid slot datetime'),
-    durationMinutes: z.coerce.number().int().positive().optional(),
-  }),
-]);
-
-const normalizeRoles = (raw: unknown): unknown => {
-  if (typeof raw === 'string') {
-    const trimmed = raw.trim();
-    if (trimmed.startsWith('[')) {
-      try {
-        return JSON.parse(trimmed);
-      } catch {
-        return raw;
-      }
-    }
-    return trimmed
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean);
-  }
-  return raw;
-};
-
-const rolesArraySchema = z.preprocess(
-  normalizeRoles,
-  z
-    .array(z.string().trim().min(1, 'Role name cannot be empty'))
-    .min(1, 'At least one qualified role/position is required')
-);
-
-const createInterviewerBodyPreprocess = (body: any) => {
-  if (!body || typeof body !== 'object') return body;
-  const roles = body.roles ?? body.qualifiedRoles ?? body.positions;
-  return {
-    ...body,
-    roles,
-  };
-};
-
-const createInterviewerSchema = z.preprocess(
-  createInterviewerBodyPreprocess,
-  z.object({
-    orgId: z.coerce.number().int().positive().optional().nullable(),
-    name: z.string().trim().min(1, 'Interviewer name is required'),
-    email: z.string().trim().email('Valid email address is required'),
-    roles: rolesArraySchema,
-    availability: z.array(availabilitySlotSchema).nullable().optional(),
-    isActive: z.boolean().optional().default(true),
-  })
-);
-
-const updateInterviewerSchema = z.preprocess(
-  (body: any) => {
-    if (!body || typeof body !== 'object') return body;
-    const roles = body.roles ?? body.qualifiedRoles ?? body.positions;
-    const copy = { ...body };
-    if (roles !== undefined) copy.roles = roles;
-    return copy;
-  },
-  z.object({
-    name: z.string().trim().min(1).optional(),
-    email: z.string().trim().email().optional(),
-    roles: rolesArraySchema.optional(),
-    availability: z.array(availabilitySlotSchema).nullable().optional(),
-    isActive: z.boolean().optional(),
-  })
-);
-
-const updateAvailabilitySchema = z.object({
-  availability: z.array(availabilitySlotSchema).nullable(),
-});
+import {
+  createInterviewerSchema,
+  updateInterviewerSchema,
+  updateAvailabilitySchema,
+} from '../../validations/interviewer.validations';
 
 export const createInterviewer = async (req: Request, res: Response) => {
   try {
@@ -128,7 +42,6 @@ export const createInterviewer = async (req: Request, res: Response) => {
 
 export const getAllInterviewers = async (req: Request, res: Response) => {
   try {
-    // Strictly isolate query to caller's verified organization
     const orgId = req.orgId ?? (req.user?.orgId || undefined);
 
     const role = req.query.role as string | undefined;
@@ -201,7 +114,6 @@ export const updateInterviewer = async (req: Request, res: Response) => {
       return sendError(res, 403, 'Forbidden: You do not have access to modify this interviewer');
     }
 
-    // Prevent changing the interviewer's organization
     const updatePayload = { ...parseResult.data };
     delete (updatePayload as any).orgId;
 
@@ -267,4 +179,3 @@ export const deleteInterviewer = async (req: Request, res: Response) => {
     return sendError(res, 500, error.message || 'Failed to delete interviewer', error);
   }
 };
-

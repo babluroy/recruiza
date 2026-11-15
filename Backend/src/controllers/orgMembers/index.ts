@@ -1,5 +1,4 @@
 import { Request, Response } from 'express';
-import { z } from 'zod';
 import { sendSuccess, sendError } from '../../utils/responseHandler';
 import {
   addOrgMember as addOrgMemberService,
@@ -10,24 +9,7 @@ import {
   getOrgMember,
   isOrgAdmin,
 } from '../../services/orgMember.service';
-
-// ==========================================
-// ZOD SCHEMAS
-// ==========================================
-
-const addMemberSchema = z.object({
-  userId: z.number(),
-  role: z.enum(['owner', 'admin', 'member']).optional().default('member'),
-});
-
-const updateRoleSchema = z.object({
-  role: z.enum(['owner', 'admin', 'member']),
-});
-
-// ==========================================
-// GET /org-members/:orgId/members
-// List all members of an org
-// ==========================================
+import { addMemberSchema, updateRoleSchema } from '../../validations/orgMember.validations';
 
 export const getOrgMembers = async (req: Request, res: Response) => {
   try {
@@ -53,11 +35,6 @@ export const getOrgMembers = async (req: Request, res: Response) => {
   }
 };
 
-// ==========================================
-// GET /org-members/my-orgs
-// Get all orgs the authenticated user belongs to
-// ==========================================
-
 export const getMyOrgs = async (req: Request, res: Response) => {
   try {
     const userId = req.user?.userId;
@@ -72,11 +49,6 @@ export const getMyOrgs = async (req: Request, res: Response) => {
   }
 };
 
-// ==========================================
-// POST /org-members/:orgId/members
-// Add a member to an org (admin/owner only)
-// ==========================================
-
 export const addOrgMember = async (req: Request, res: Response) => {
   try {
     const orgId = parseInt(req.params.orgId as string, 10);
@@ -89,7 +61,6 @@ export const addOrgMember = async (req: Request, res: Response) => {
       return sendError(res, 401, 'Unauthorized');
     }
 
-    // Only admins/owners can add members
     const canManage = await isOrgAdmin(requestingUserId, orgId);
     if (!canManage) {
       return sendError(res, 403, 'Forbidden: Only org admins or owners can add members');
@@ -111,11 +82,6 @@ export const addOrgMember = async (req: Request, res: Response) => {
     return sendError(res, 500, error.message || 'Failed to add org member', error);
   }
 };
-
-// ==========================================
-// PATCH /org-members/:orgId/members/:userId
-// Update a member's role (admin/owner only)
-// ==========================================
 
 export const updateOrgMemberRole = async (req: Request, res: Response) => {
   try {
@@ -151,11 +117,6 @@ export const updateOrgMemberRole = async (req: Request, res: Response) => {
     return sendError(res, 500, error.message || 'Failed to update member role', error);
   }
 };
-
-// ==========================================
-// DELETE /org-members/:orgId/members/:userId
-// Remove a member from an org (admin/owner only, or self-leave)
-// ==========================================
 
 export const removeOrgMember = async (req: Request, res: Response) => {
   try {

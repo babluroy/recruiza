@@ -1,5 +1,4 @@
 import { Request, Response } from 'express';
-import { z } from 'zod';
 import { sendSuccess, sendError } from '../../utils/responseHandler';
 import {
   createOrg as createOrgService,
@@ -12,21 +11,9 @@ import {
 import { generateToken } from '../../utils/jwt';
 import { findUserById } from '../../services/auth.service';
 import { getOrgMember, isOrgAdmin } from '../../services/orgMember.service';
+import { createOrgSchema, updateOrgSchema } from '../../validations/org.validations';
 
 const MAX_ORGS_PER_ACCOUNT = 10;
-
-// Zod schemas
-const createOrgSchema = z.object({
-  companyName: z.string().min(1, 'Company name is required'),
-  phone: z.string().optional(),
-  plan: z.string().optional().default('free'),
-});
-
-const updateOrgSchema = z.object({
-  companyName: z.string().min(1).optional(),
-  phone: z.string().optional(),
-  plan: z.string().optional(),
-});
 
 export const createOrg = async (req: Request, res: Response) => {
   try {
@@ -41,7 +28,6 @@ export const createOrg = async (req: Request, res: Response) => {
       return sendError(res, 400, 'Validation Error', parseResult.error.flatten());
     }
 
-    // Restrict to maximum 10 organizations per account
     const currentOrgCount = await getOrgCountService(userId);
     if (currentOrgCount >= MAX_ORGS_PER_ACCOUNT) {
       return sendError(
@@ -53,7 +39,7 @@ export const createOrg = async (req: Request, res: Response) => {
 
     const org = await createOrgService(parseResult.data, userId);
 
-    // Generate updated bearer token containing the new orgId and owner role
+    // Re-issue token with orgId and owner role
     const user = await findUserById(userId);
     const token = generateToken({
       userId,

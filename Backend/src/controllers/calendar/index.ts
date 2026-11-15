@@ -10,10 +10,6 @@ import {
   sanitizeMeetingLink,
 } from '../../services/calendar.service';
 
-// ==========================================
-// INTERVIEW CALENDAR SYNC & EVENT CONTROLLERS
-// ==========================================
-
 export const syncInterviewCalendar = async (req: Request, res: Response) => {
   try {
     const interviewId = parseInt(req.params.interviewId as string, 10);
