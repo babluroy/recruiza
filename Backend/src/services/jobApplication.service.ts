@@ -353,6 +353,19 @@ export const getAllJobApplications = async (
       finalDecisionNotes: jobApplications.finalDecisionNotes,
       decidedBy: jobApplications.decidedBy,
       decidedAt: jobApplications.decidedAt,
+      allRoundsPassed: sql<boolean>`(
+        EXISTS (
+          SELECT 1 FROM application_interview_rounds r
+          WHERE r.application_id = ${jobApplications.id}
+        )
+        AND NOT EXISTS (
+          SELECT 1 FROM application_interview_rounds r
+          WHERE r.application_id = ${jobApplications.id}
+            AND (r.status <> 'completed' OR r.result <> 'passed')
+        )
+        AND ${jobApplications.decidedAt} IS NULL
+        AND ${jobApplications.status} NOT IN ('offered', 'hired', 'rejected', 'ai_rejected')
+      )`.as('all_rounds_passed'),
       createdAt: jobApplications.createdAt,
       updatedAt: jobApplications.updatedAt,
     })
@@ -411,6 +424,19 @@ export const getJobApplicationById = async (id: number) => {
       finalDecisionNotes: jobApplications.finalDecisionNotes,
       decidedBy: jobApplications.decidedBy,
       decidedAt: jobApplications.decidedAt,
+      allRoundsPassed: sql<boolean>`(
+        EXISTS (
+          SELECT 1 FROM application_interview_rounds r
+          WHERE r.application_id = ${jobApplications.id}
+        )
+        AND NOT EXISTS (
+          SELECT 1 FROM application_interview_rounds r
+          WHERE r.application_id = ${jobApplications.id}
+            AND (r.status <> 'completed' OR r.result <> 'passed')
+        )
+        AND ${jobApplications.decidedAt} IS NULL
+        AND ${jobApplications.status} NOT IN ('offered', 'hired', 'rejected', 'ai_rejected')
+      )`.as('all_rounds_passed'),
       createdAt: jobApplications.createdAt,
       updatedAt: jobApplications.updatedAt,
     })

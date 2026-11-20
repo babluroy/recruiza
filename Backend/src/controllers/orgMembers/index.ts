@@ -9,6 +9,7 @@ import {
   getOrgMember,
   isOrgAdmin,
 } from '../../services/orgMember.service';
+import { findUserByEmail } from '../../services/auth.service';
 import { addMemberSchema, updateRoleSchema } from '../../validations/orgMember.validations';
 
 export const getOrgMembers = async (req: Request, res: Response) => {
@@ -71,8 +72,26 @@ export const addOrgMember = async (req: Request, res: Response) => {
       return sendError(res, 400, 'Validation Error', parseResult.error.flatten());
     }
 
+    let targetUserId = parseResult.data.userId;
+    if (!targetUserId && parseResult.data.email) {
+      const normalizedEmail = parseResult.data.email.toLowerCase().trim();
+      const existingUser = await findUserByEmail(normalizedEmail);
+      if (!existingUser) {
+        return sendError(
+          res,
+          404,
+          `User with email "${parseResult.data.email}" not found. The user must register first before being added to the organization.`
+        );
+      }
+      targetUserId = existingUser.id;
+    }
+
+    if (!targetUserId) {
+      return sendError(res, 400, 'Either userId or a registered user email is required');
+    }
+
     const member = await addOrgMemberService({
-      userId: parseResult.data.userId,
+      userId: targetUserId,
       orgId,
       role: parseResult.data.role,
     });

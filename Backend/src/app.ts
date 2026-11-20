@@ -12,11 +12,29 @@ const app: Application = express();
 
 // Security and utility middlewares
 app.use(helmet());
+
+const allowedOrigins = [
+  'http://localhost:3000',
+  'http://localhost:5173',
+  config.frontendUrl,
+  config.corsOrigin !== '*' ? config.corsOrigin : undefined,
+].filter(Boolean) as string[];
+
 app.use(
   cors({
-    origin: config.corsOrigin,
+    origin: (origin, callback) => {
+      // Allow requests with no origin (e.g. mobile apps, curl, server-to-server)
+      if (!origin) return callback(null, true);
+      // In development or if wildcard, allow any requesting origin dynamically to support credentials
+      if (!config.isProduction || config.corsOrigin === '*' || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(new Error(`CORS blocked for origin: ${origin}`));
+    },
     credentials: true,
-    exposedHeaders: ['Authorization'],
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Org-Id', 'X-Internal-Api-Key'],
+    exposedHeaders: ['Authorization', 'X-Org-Id'],
   })
 );
 app.use(morgan(config.isProduction ? 'combined' : 'dev'));
