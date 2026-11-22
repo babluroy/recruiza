@@ -1,11 +1,25 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Outlet, Navigate } from 'react-router-dom';
 import { Navbar } from '../shared/Navbar';
 import { Sidebar } from '../shared/Sidebar';
 import { useAuthStore } from '../../store/authStore';
+import { useSidebarStore } from '../../store/sidebarStore';
 
 export const AppLayout: React.FC = () => {
   const { isAuthenticated } = useAuthStore();
+  const { toggleSidebar } = useSidebarStore();
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Toggle sidebar on Cmd+B (mac) or Ctrl+B (windows/linux)
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'b') {
+        e.preventDefault();
+        toggleSidebar();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [toggleSidebar]);
 
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;

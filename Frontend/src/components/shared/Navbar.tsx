@@ -2,18 +2,19 @@ import React, { useState } from 'react';
 import { useLocation, Link } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
 import { useThemeStore } from '../../store/themeStore';
+import { useSidebarStore } from '../../store/sidebarStore';
 import {
   LogOut,
   Moon,
   Sun,
   Menu,
   X,
-  Search,
   Bell,
   Sparkles,
   User,
   ChevronDown,
   Building2,
+  PanelLeftOpen,
 } from 'lucide-react';
 import { Button } from '../ui/button';
 import { Sidebar } from './Sidebar';
@@ -33,6 +34,7 @@ export const Navbar: React.FC = () => {
   const location = useLocation();
   const { user, logout } = useAuthStore();
   const { theme, toggleTheme } = useThemeStore();
+  const { isCollapsed, toggleSidebar } = useSidebarStore();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
 
@@ -52,8 +54,8 @@ export const Navbar: React.FC = () => {
   return (
     <>
       <header className="h-12 border-b border-border bg-card/80 backdrop-blur px-4 sm:px-6 flex items-center justify-between sticky top-0 z-30 select-none">
-        {/* Left: Mobile Toggle + Breadcrumb */}
-        <div className="flex items-center gap-3">
+        {/* Left: Mobile Toggle + (Desktop Open Button when collapsed) + Breadcrumb */}
+        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => setMobileOpen(true)}
@@ -63,26 +65,22 @@ export const Navbar: React.FC = () => {
             <Menu className="w-4 h-4" />
           </button>
 
+          {isCollapsed && (
+            <button
+              type="button"
+              onClick={toggleSidebar}
+              className="hidden md:flex p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors mr-0.5"
+              title="Open sidebar (⌘B)"
+              aria-label="Open sidebar"
+            >
+              <PanelLeftOpen className="w-4 h-4" />
+            </button>
+          )}
+
           <div className="flex items-center gap-2 text-[13px]">
             <span className="text-muted-foreground/80 hidden sm:inline">Workspace</span>
             <span className="text-muted-foreground/40 hidden sm:inline">/</span>
             <span className="font-medium text-foreground">{currentTitle}</span>
-          </div>
-        </div>
-
-        {/* Center: Search input */}
-        <div className="hidden lg:flex items-center flex-1 max-w-sm mx-6">
-          <div className="relative w-full">
-            <Search className="w-3.5 h-3.5 text-muted-foreground/60 absolute left-2.5 top-2.5 pointer-events-none" />
-            <input
-              id="global-search-input"
-              type="text"
-              placeholder="Search jobs, candidates, interviews..."
-              className="w-full h-8 pl-8 pr-12 rounded-md bg-secondary/60 hover:bg-secondary focus:bg-card border border-border/60 focus:border-ring text-xs text-foreground placeholder:text-muted-foreground/60 transition-colors focus:outline-none"
-            />
-            <kbd className="absolute right-2 top-2 text-[10px] text-muted-foreground font-mono bg-background border border-border px-1 rounded pointer-events-none">
-              ⌘K
-            </kbd>
           </div>
         </div>
 
@@ -212,7 +210,7 @@ export const Navbar: React.FC = () => {
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <Sidebar onMobileClose={() => setMobileOpen(false)} />
+            <Sidebar onMobileClose={() => setMobileOpen(false)} isMobile={true} />
           </div>
         </div>
       )}

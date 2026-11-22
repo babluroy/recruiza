@@ -1,9 +1,25 @@
 import { api } from '../lib/axios';
-import { ApiResponse, Interviewer, InterviewerAvailabilitySlot } from '../types';
+import {
+  ApiResponse,
+  Interviewer,
+  InterviewerAvailabilitySlot,
+  PaginationInfo,
+} from '../types';
+
+export interface GetInterviewersParams {
+  search?: string;
+  role?: string;
+  isActive?: boolean;
+  page?: number;
+  limit?: number;
+}
 
 export const interviewerApi = {
-  getAll: async () => {
-    return api.get<any, ApiResponse<Interviewer[]>>('/interviewers');
+  getAll: async (params?: GetInterviewersParams) => {
+    return api.get<
+      any,
+      ApiResponse<{ interviewers: Interviewer[]; pagination?: PaginationInfo } | Interviewer[]>
+    >('/interviewers', { params });
   },
 
   getById: async (id: number) => {
@@ -14,7 +30,8 @@ export const interviewerApi = {
     name: string;
     email: string;
     roles: string[];
-    preferredCalendar?: string;
+    isActive?: boolean;
+    availability?: InterviewerAvailabilitySlot[] | null;
   }) => {
     return api.post<any, ApiResponse<Interviewer>>('/interviewers', data);
   },
@@ -23,8 +40,14 @@ export const interviewerApi = {
     return api.put<any, ApiResponse<Interviewer>>(`/interviewers/${id}`, data);
   },
 
+  patch: async (id: number, data: Partial<Interviewer>) => {
+    return api.patch<any, ApiResponse<Interviewer>>(`/interviewers/${id}`, data);
+  },
+
   updateAvailability: async (id: number, availability: InterviewerAvailabilitySlot[]) => {
-    return api.put<any, ApiResponse<Interviewer>>(`/interviewers/${id}/availability`, { availability });
+    return api.put<any, ApiResponse<Interviewer>>(`/interviewers/${id}/availability`, {
+      availability,
+    });
   },
 
   delete: async (id: number) => {

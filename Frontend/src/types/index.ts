@@ -154,8 +154,6 @@ export interface ApplicationInterviewRound {
   score?: 'Poor' | 'Average' | 'Good' | 'Excellent' | null;
   scheduledAt?: string | null;
   meetingLink?: string | null;
-  googleEventId?: string | null;
-  outlookEventId?: string | null;
   completedAt?: string | null;
   feedback?: string | null;
   createdAt: string;
@@ -216,9 +214,6 @@ export interface Interviewer {
   email: string;
   roles: string[];
   availability: InterviewerAvailabilitySlot[] | null;
-  googleAccessToken?: string | null;
-  outlookAccessToken?: string | null;
-  preferredCalendar: 'google' | 'outlook' | 'both' | 'ics' | 'none';
   isActive: boolean;
   createdAt: string;
 }
@@ -233,17 +228,26 @@ export interface Interview {
   applicationId: number;
   candidateName?: string;
   candidateEmail?: string;
+  candidate?: {
+    id: number;
+    name: string;
+    email: string;
+  };
   jobPostId: number;
   jobTitle?: string;
   interviewerId: number;
   interviewerName?: string;
+  interviewer?: {
+    id: number;
+    name: string;
+    email: string;
+    roles?: string[];
+  };
   roundNumber: number;
   scheduledAt: string;
   durationMinutes: number;
   meetingLink?: string;
-  calendarProvider: 'google' | 'outlook' | 'both' | 'ics' | 'none';
-  googleCalendarLink?: string;
-  outlookCalendarLink?: string;
+  calendarIcsUid?: string;
   calendarSyncStatus: 'synced' | 'failed' | 'pending' | 'none';
   status: InterviewStatus;
   result: InterviewResult;

@@ -10,6 +10,12 @@ import { StatusBadge } from '../../components/shared/StatusBadge';
 import { extractArray } from '../../lib/utils';
 import { CandidateDetailDialog } from '../../components/applications/CandidateDetailDialog';
 import {
+  StatsCardsSkeleton,
+  CandidateListSkeleton,
+  UpcomingInterviewsSkeleton,
+} from '../../components/shared/SkeletonLoaders';
+import { Skeleton } from '../../components/ui/skeleton';
+import {
   Briefcase,
   Users,
   CalendarCheck,
@@ -118,87 +124,91 @@ export const DashboardPage: React.FC = () => {
       </div>
 
       {/* Linear Compact Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        {/* Metric 1 */}
-        <div className="p-3.5 rounded-lg border border-border bg-card">
-          <div className="flex items-center justify-between text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
-            <span>Total Jobs</span>
-            <Briefcase className="w-3.5 h-3.5 text-muted-foreground" />
+      {loading ? (
+        <StatsCardsSkeleton count={4} />
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          {/* Metric 1 */}
+          <div className="p-3.5 rounded-lg border border-border bg-card">
+            <div className="flex items-center justify-between text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
+              <span>Total Jobs</span>
+              <Briefcase className="w-3.5 h-3.5 text-muted-foreground" />
+            </div>
+            <div className="mt-2 flex items-baseline gap-2">
+              <span className="text-2xl font-semibold text-foreground tracking-tight">
+                {safeJobs.length}
+              </span>
+              <span className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">
+                {publishedJobs.length} published
+              </span>
+            </div>
+            <p className="text-[11px] text-muted-foreground mt-1">
+              {safeJobs.length - publishedJobs.length} drafts / closed
+            </p>
           </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-semibold text-foreground tracking-tight">
-              {safeJobs.length}
-            </span>
-            <span className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">
-              {publishedJobs.length} published
-            </span>
-          </div>
-          <p className="text-[11px] text-muted-foreground mt-1">
-            {safeJobs.length - publishedJobs.length} drafts / closed
-          </p>
-        </div>
 
-        {/* Metric 2 */}
-        <div className="p-3.5 rounded-lg border border-border bg-card">
-          <div className="flex items-center justify-between text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
-            <span>Total Candidates</span>
-            <Users className="w-3.5 h-3.5 text-muted-foreground" />
+          {/* Metric 2 */}
+          <div className="p-3.5 rounded-lg border border-border bg-card">
+            <div className="flex items-center justify-between text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
+              <span>Total Candidates</span>
+              <Users className="w-3.5 h-3.5 text-muted-foreground" />
+            </div>
+            <div className="mt-2 flex items-baseline gap-2">
+              <span className="text-2xl font-semibold text-foreground tracking-tight">
+                {safeApplications.length}
+              </span>
+              <span className="text-xs text-muted-foreground font-medium">
+                across roles
+              </span>
+            </div>
+            <p className="text-[11px] text-muted-foreground mt-1">
+              Processed through screening pipeline
+            </p>
           </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-semibold text-foreground tracking-tight">
-              {safeApplications.length}
-            </span>
-            <span className="text-xs text-muted-foreground font-medium">
-              across roles
-            </span>
-          </div>
-          <p className="text-[11px] text-muted-foreground mt-1">
-            Processed through screening pipeline
-          </p>
-        </div>
 
-        {/* Metric 3 */}
-        <div className="p-3.5 rounded-lg border border-border bg-card">
-          <div className="flex items-center justify-between text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
-            <span>Shortlisted</span>
-            <Sparkles className="w-3.5 h-3.5 text-[#5E6AD2]" />
+          {/* Metric 3 */}
+          <div className="p-3.5 rounded-lg border border-border bg-card">
+            <div className="flex items-center justify-between text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
+              <span>Shortlisted</span>
+              <Sparkles className="w-3.5 h-3.5 text-[#5E6AD2]" />
+            </div>
+            <div className="mt-2 flex items-baseline gap-2">
+              <span className="text-2xl font-semibold text-foreground tracking-tight">
+                {shortlistedCandidates.length}
+              </span>
+              <span className="text-xs text-[#5E6AD2] font-medium">
+                {safeApplications.length > 0
+                  ? `${Math.round(
+                      (shortlistedCandidates.length / safeApplications.length) * 100
+                    )}% rate`
+                  : '0% rate'}
+              </span>
+            </div>
+            <p className="text-[11px] text-muted-foreground mt-1">
+              Passed AI screening criteria
+            </p>
           </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-semibold text-foreground tracking-tight">
-              {shortlistedCandidates.length}
-            </span>
-            <span className="text-xs text-[#5E6AD2] font-medium">
-              {safeApplications.length > 0
-                ? `${Math.round(
-                    (shortlistedCandidates.length / safeApplications.length) * 100
-                  )}% rate`
-                : '0% rate'}
-            </span>
-          </div>
-          <p className="text-[11px] text-muted-foreground mt-1">
-            Passed AI screening criteria
-          </p>
-        </div>
 
-        {/* Metric 4 */}
-        <div className="p-3.5 rounded-lg border border-border bg-card">
-          <div className="flex items-center justify-between text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
-            <span>Interviews Scheduled</span>
-            <CalendarCheck className="w-3.5 h-3.5 text-muted-foreground" />
+          {/* Metric 4 */}
+          <div className="p-3.5 rounded-lg border border-border bg-card">
+            <div className="flex items-center justify-between text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
+              <span>Interviews Scheduled</span>
+              <CalendarCheck className="w-3.5 h-3.5 text-muted-foreground" />
+            </div>
+            <div className="mt-2 flex items-baseline gap-2">
+              <span className="text-2xl font-semibold text-foreground tracking-tight">
+                {safeInterviews.length}
+              </span>
+              <span className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">
+                Synced
+              </span>
+            </div>
+            <p className="text-[11px] text-muted-foreground mt-1">
+              Across active interview pipelines
+            </p>
           </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-semibold text-foreground tracking-tight">
-              {safeInterviews.length}
-            </span>
-            <span className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">
-              Synced
-            </span>
-          </div>
-          <p className="text-[11px] text-muted-foreground mt-1">
-            Google Meet & Outlook calendars
-          </p>
         </div>
-      </div>
+      )}
 
       {/* Main Grid: Recent Applications & AI Recruiter Insights */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
@@ -225,9 +235,7 @@ export const DashboardPage: React.FC = () => {
             </div>
 
             {loading ? (
-              <div className="py-12 text-center text-xs text-muted-foreground">
-                Loading candidates...
-              </div>
+              <CandidateListSkeleton count={5} />
             ) : safeApplications.length === 0 ? (
               <div className="py-10 text-center text-xs text-muted-foreground">
                 No candidates yet. Create and publish a job to begin intake.
@@ -299,9 +307,7 @@ export const DashboardPage: React.FC = () => {
             </div>
 
             {loading ? (
-              <div className="py-8 text-center text-xs text-muted-foreground">
-                Loading schedules...
-              </div>
+              <UpcomingInterviewsSkeleton count={4} />
             ) : safeInterviews.length === 0 ? (
               <div className="py-8 text-center text-xs text-muted-foreground">
                 No interviews scheduled yet.
@@ -376,12 +382,18 @@ export const DashboardPage: React.FC = () => {
                 Average Match Quality
               </div>
               <div className="flex items-baseline gap-2 mt-1">
-                <span className="text-2xl font-bold tracking-tight text-foreground">
-                  {avgMatchScore}%
-                </span>
-                <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-0.5">
-                  <TrendingUp className="w-3 h-3" /> High relevance
-                </span>
+                {loading ? (
+                  <Skeleton className="h-7 w-20" />
+                ) : (
+                  <>
+                    <span className="text-2xl font-bold tracking-tight text-foreground">
+                      {avgMatchScore}%
+                    </span>
+                    <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-0.5">
+                      <TrendingUp className="w-3 h-3" /> High relevance
+                    </span>
+                  </>
+                )}
               </div>
               <p className="text-[11px] text-muted-foreground mt-1 leading-relaxed">
                 Evaluated against role skills, requirements, and custom technical round parameters.
@@ -391,20 +403,28 @@ export const DashboardPage: React.FC = () => {
             <div className="space-y-2 text-xs pt-1">
               <div className="flex items-center justify-between py-1.5 border-b border-border/60">
                 <span className="text-muted-foreground">Total Screenings</span>
-                <span className="font-medium text-foreground">
-                  {safeApplications.length}
-                </span>
+                {loading ? (
+                  <Skeleton className="h-4 w-8" />
+                ) : (
+                  <span className="font-medium text-foreground">
+                    {safeApplications.length}
+                  </span>
+                )}
               </div>
               <div className="flex items-center justify-between py-1.5 border-b border-border/60">
                 <span className="text-muted-foreground">Pending Decisions</span>
-                <span className="font-medium text-[#5E6AD2]">
-                  {safePending.length} awaiting review
-                </span>
+                {loading ? (
+                  <Skeleton className="h-4 w-24" />
+                ) : (
+                  <span className="font-medium text-[#5E6AD2]">
+                    {safePending.length} awaiting review
+                  </span>
+                )}
               </div>
               <div className="flex items-center justify-between py-1.5">
-                <span className="text-muted-foreground">Calendar Providers</span>
+                <span className="text-muted-foreground">Calendar Invites</span>
                 <span className="font-medium text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
-                  <CheckCircle2 className="w-3 h-3" /> Google & Outlook
+                  <CheckCircle2 className="w-3 h-3" /> iCalendar (.ics)
                 </span>
               </div>
             </div>
@@ -415,14 +435,19 @@ export const DashboardPage: React.FC = () => {
             <div className="flex items-center justify-between">
               <span className="text-[13px] font-medium text-foreground flex items-center gap-1.5">
                 <Clock className="w-3.5 h-3.5 text-amber-500" />
-                Action Items ({safePending.length})
+                Action Items ({loading ? '...' : safePending.length})
               </span>
               <Link to="/applications" className="text-[11px] text-primary hover:underline">
                 Open ATS
               </Link>
             </div>
 
-            {safePending.length === 0 ? (
+            {loading ? (
+              <div className="space-y-2">
+                <Skeleton className="h-10 w-full rounded-md" />
+                <Skeleton className="h-10 w-full rounded-md" />
+              </div>
+            ) : safePending.length === 0 ? (
               <p className="text-xs text-muted-foreground py-2">
                 All AI screenings reviewed. No pending approvals in queue.
               </p>

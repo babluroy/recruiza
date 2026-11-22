@@ -21,7 +21,9 @@ import {
   DialogTitle,
   DialogFooter,
 } from '../ui/dialog';
+import { ConfirmDialog } from '../ui/confirm-dialog';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '../ui/tabs';
+import { CandidateDetailSkeleton } from '../shared/SkeletonLoaders';
 import {
   Sparkles,
   FileText,
@@ -107,6 +109,8 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
   // Delete State
   const [isDeleting, setIsDeleting] = useState(false);
   const [deletingRoundId, setDeletingRoundId] = useState<number | null>(null);
+  const [roundToDeleteId, setRoundToDeleteId] = useState<number | null>(null);
+  const [isDeleteAppConfirmOpen, setIsDeleteAppConfirmOpen] = useState(false);
 
   const fetchApplicationDetails = async (id: number) => {
     try {
@@ -299,12 +303,12 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
   };
 
   // Handle Delete Round
-  const handleDeleteRound = async (roundId: number) => {
-    if (!candidate) return;
-    if (!confirm('Are you sure you want to remove this interview round?')) return;
+  const handleConfirmDeleteRound = async () => {
+    if (!candidate || !roundToDeleteId) return;
     try {
-      setDeletingRoundId(roundId);
-      await applicationApi.deleteRound(candidate.id, roundId);
+      setDeletingRoundId(roundToDeleteId);
+      await applicationApi.deleteRound(candidate.id, roundToDeleteId);
+      setRoundToDeleteId(null);
       await fetchApplicationDetails(candidate.id);
       onUpdated?.();
     } catch (err: any) {
@@ -339,18 +343,12 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
   };
 
   // Handle Delete Candidate Application
-  const handleDeleteApplication = async () => {
+  const handleConfirmDeleteApplication = async () => {
     if (!candidate) return;
-    if (
-      !confirm(
-        `Are you sure you want to permanently delete application for ${candidate.name}? This will remove all associated interview rounds and resume documents.`
-      )
-    ) {
-      return;
-    }
     try {
       setIsDeleting(true);
       await applicationApi.delete(candidate.id);
+      setIsDeleteAppConfirmOpen(false);
       onOpenChange(false);
       onUpdated?.();
     } catch (err: any) {
@@ -365,10 +363,7 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
         {loading && !candidate ? (
-          <div className="py-20 text-center text-xs text-muted-foreground flex flex-col items-center justify-center gap-2">
-            <Loader2 className="w-5 h-5 animate-spin text-primary" />
-            Loading application details...
-          </div>
+          <CandidateDetailSkeleton />
         ) : candidate ? (
           <>
             <DialogHeader>
@@ -446,7 +441,7 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
                 {/* Profile Information View or Edit Form */}
                 <div className="rounded-lg border border-border bg-card p-4 space-y-4">
                   <div className="flex items-center justify-between border-b border-border/60 pb-2">
-                    <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                    <h3 className="text-xs font-semibold tracking-wider text-muted-foreground flex items-center gap-1.5">
                       <User className="w-3.5 h-3.5 text-primary" />
                       Candidate Details
                     </h3>
@@ -700,13 +695,12 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
                               {round.status}
                             </span>
                             <span
-                              className={`text-[10px] capitalize px-2 py-0.5 rounded border ${
-                                round.result === 'passed'
+                              className={`text-[10px] capitalize px-2 py-0.5 rounded border ${round.result === 'passed'
                                   ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
                                   : round.result === 'failed' || round.result === 'rejected'
-                                  ? 'border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400'
-                                  : 'border-border bg-muted text-muted-foreground'
-                              }`}
+                                    ? 'border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400'
+                                    : 'border-border bg-muted text-muted-foreground'
+                                }`}
                             >
                               Result: {round.result}
                             </span>
@@ -724,7 +718,7 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
                             <Button
                               variant="ghost"
                               size="xs"
-                              onClick={() => handleDeleteRound(round.id)}
+                              onClick={() => setRoundToDeleteId(round.id)}
                               disabled={deletingRoundId === round.id}
                               className="text-xs h-7 text-destructive hover:bg-destructive/10"
                             >
@@ -740,9 +734,9 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
                             <span className="font-medium text-foreground">
                               {round.scheduledAt
                                 ? new Date(round.scheduledAt).toLocaleString([], {
-                                    dateStyle: 'short',
-                                    timeStyle: 'short',
-                                  })
+                                  dateStyle: 'short',
+                                  timeStyle: 'short',
+                                })
                                 : 'Not scheduled'}
                             </span>
                           </div>
@@ -850,33 +844,30 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
                       <button
                         type="button"
                         onClick={() => setDecision('selected')}
-                        className={`p-2 rounded-md border text-xs text-center font-medium transition-all ${
-                          decision === 'selected'
+                        className={`p-2 rounded-md border text-xs text-center font-medium transition-all ${decision === 'selected'
                             ? 'border-primary bg-primary/10 text-primary font-semibold shadow-sm'
                             : 'border-border bg-muted/20 text-muted-foreground hover:text-foreground'
-                        }`}
+                          }`}
                       >
                         Offer / Selected
                       </button>
                       <button
                         type="button"
                         onClick={() => setDecision('hired')}
-                        className={`p-2 rounded-md border text-xs text-center font-medium transition-all ${
-                          decision === 'hired'
+                        className={`p-2 rounded-md border text-xs text-center font-medium transition-all ${decision === 'hired'
                             ? 'border-emerald-600 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-semibold shadow-sm'
                             : 'border-border bg-muted/20 text-muted-foreground hover:text-foreground'
-                        }`}
+                          }`}
                       >
                         Direct Hire
                       </button>
                       <button
                         type="button"
                         onClick={() => setDecision('rejected')}
-                        className={`p-2 rounded-md border text-xs text-center font-medium transition-all ${
-                          decision === 'rejected'
+                        className={`p-2 rounded-md border text-xs text-center font-medium transition-all ${decision === 'rejected'
                             ? 'border-destructive bg-destructive/10 text-destructive font-semibold shadow-sm'
                             : 'border-border bg-muted/20 text-muted-foreground hover:text-foreground'
-                        }`}
+                          }`}
                       >
                         Reject
                       </button>
@@ -921,7 +912,7 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
                     <Button
                       variant="destructive"
                       size="xs"
-                      onClick={handleDeleteApplication}
+                      onClick={() => setIsDeleteAppConfirmOpen(true)}
                       disabled={isDeleting}
                       className="text-xs"
                     >
@@ -1151,6 +1142,36 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
           </form>
         </DialogContent>
       </Dialog>
+
+      {/* Delete Round Confirmation Modal */}
+      <ConfirmDialog
+        open={!!roundToDeleteId}
+        onOpenChange={(open) => !open && setRoundToDeleteId(null)}
+        title="Remove Interview Round"
+        description="Are you sure you want to remove this interview round from this candidate application? Any recorded score or feedback for this round will be deleted."
+        confirmText="Remove Round"
+        variant="danger"
+        loading={deletingRoundId !== null}
+        onConfirm={handleConfirmDeleteRound}
+      />
+
+      {/* Delete Application Confirmation Modal */}
+      <ConfirmDialog
+        open={isDeleteAppConfirmOpen}
+        onOpenChange={setIsDeleteAppConfirmOpen}
+        title="Delete Candidate Application"
+        description={
+          <span>
+            Are you sure you want to permanently delete the application for{' '}
+            <strong className="text-foreground">{candidate?.name}</strong>? This will remove all
+            associated interview rounds and documents permanently.
+          </span>
+        }
+        confirmText="Delete Application"
+        variant="danger"
+        loading={isDeleting}
+        onConfirm={handleConfirmDeleteApplication}
+      />
     </Dialog>
   );
 };

@@ -32,27 +32,12 @@ export interface CalendarSyncSummary {
   scheduledAt: Date;
   durationMinutes: number;
   meetingLink?: string | null;
-  google?: {
-    synced: boolean;
-    eventId?: string;
-    calendarLink?: string;
-    meetLink?: string;
-    error?: string;
-  };
-  outlook?: {
-    synced: boolean;
-    eventId?: string;
-    calendarLink?: string;
-    teamsLink?: string;
-    error?: string;
-  };
   webLinks: {
     googleAddUrl: string;
     outlookAddUrl: string;
     office365AddUrl: string;
   };
   icsData: string;
-  calendarProvider: 'ics' | 'none';
 }
 
 export const sanitizeMeetingLink = (
@@ -386,7 +371,6 @@ export const syncInterviewCalendarEvents = async (
     .set({
       meetingLink: activeMeetingLink,
       calendarIcsUid: uid,
-      calendarProvider: 'ics',
       calendarSyncStatus: 'synced',
       updatedAt: new Date(),
     })
@@ -413,7 +397,6 @@ export const syncInterviewCalendarEvents = async (
       office365AddUrl,
     },
     icsData,
-    calendarProvider: 'ics',
   };
 };
 

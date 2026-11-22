@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { interviewerApi } from '../../api/interviewer.api';
-import { Interviewer, InterviewerAvailabilitySlot } from '../../types';
+import { Interviewer, InterviewerAvailabilitySlot, PaginationInfo } from '../../types';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { extractArray } from '../../lib/utils';
+import { InterviewersGridSkeleton } from '../../components/shared/SkeletonLoaders';
 import {
   Plus,
   UserCheck,
@@ -15,6 +16,10 @@ import {
   Check,
   X,
   Trash2,
+  Edit2,
+  Loader2,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import {
   Dialog,
@@ -23,6 +28,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from '../../components/ui/dialog';
+import { ConfirmDialog } from '../../components/ui/confirm-dialog';
 
 const DAYS_OF_WEEK = [
   'Sunday',
@@ -38,12 +44,31 @@ export const InterviewersPage: React.FC = () => {
   const [interviewers, setInterviewers] = useState<Interviewer[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
+  const [filterActive, setFilterActive] = useState<'all' | 'active' | 'inactive'>('all');
+
+  // Pagination State
+  const [page, setPage] = useState<number>(1);
+  const [limit, setLimit] = useState<number>(9);
+  const [pagination, setPagination] = useState<PaginationInfo | null>(null);
+
+  // Add modal state
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [roles, setRoles] = useState('Frontend, FullStack, System Design');
-  const [preferredCalendar, setPreferredCalendar] = useState('both');
   const [submitting, setSubmitting] = useState(false);
+
+  // Edit modal state
+  const [editingInterviewer, setEditingInterviewer] = useState<Interviewer | null>(null);
+  const [editName, setEditName] = useState('');
+  const [editEmail, setEditEmail] = useState('');
+  const [editRoles, setEditRoles] = useState('');
+  const [editIsActive, setEditIsActive] = useState(true);
+  const [updating, setUpdating] = useState(false);
+
+  // Action states
+  const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [interviewerToDelete, setInterviewerToDelete] = useState<Interviewer | null>(null);
 
   // Availability modal
   const [selectedInterviewer, setSelectedInterviewer] = useState<Interviewer | null>(null);
@@ -51,42 +76,134 @@ export const InterviewersPage: React.FC = () => {
   const [newDay, setNewDay] = useState(1);
   const [newStartTime, setNewStartTime] = useState('09:00');
   const [newEndTime, setNewEndTime] = useState('17:00');
+  const [savingAvailability, setSavingAvailability] = useState(false);
 
   const fetchInterviewers = async () => {
     try {
       setLoading(true);
-      const res = await interviewerApi.getAll();
+      const params: any = {
+        page,
+        limit,
+      };
+      if (searchQuery.trim()) params.search = searchQuery.trim();
+      if (filterActive === 'active') params.isActive = true;
+      if (filterActive === 'inactive') params.isActive = false;
+
+      const res = await interviewerApi.getAll(params);
+      const raw = (res.data as any)?.data || res.data;
       setInterviewers(extractArray<Interviewer>(res.data, 'interviewers'));
+      if (raw?.pagination) {
+        setPagination(raw.pagination);
+      } else {
+        setPagination(null);
+      }
     } catch (err) {
       console.error('Failed to load interviewers', err);
       setInterviewers([]);
+      setPagination(null);
     } finally {
       setLoading(false);
     }
   };
 
+  // Reset to page 1 when search or filter changes
   useEffect(() => {
-    fetchInterviewers();
-  }, []);
+    setPage(1);
+  }, [searchQuery, filterActive]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      fetchInterviewers();
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [searchQuery, filterActive, page, limit]);
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
       setSubmitting(true);
       await interviewerApi.create({
-        name,
-        email,
-        roles: roles.split(',').map((r) => r.trim()),
-        preferredCalendar,
+        name: name.trim(),
+        email: email.trim().toLowerCase(),
+        roles: roles.split(',').map((r) => r.trim()).filter(Boolean),
       });
       setIsAddModalOpen(false);
       setName('');
       setEmail('');
       fetchInterviewers();
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to create interviewer', err);
+      alert(err.response?.data?.message || err.message || 'Failed to create interviewer');
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleOpenEdit = async (interviewer: Interviewer) => {
+    try {
+      // Use getById to verify and load fresh details
+      const res = await interviewerApi.getById(interviewer.id);
+      const data = (res.data as any)?.data || res.data || interviewer;
+      setEditingInterviewer(data);
+      setEditName(data.name || '');
+      setEditEmail(data.email || '');
+      setEditRoles(Array.isArray(data.roles) ? data.roles.join(', ') : '');
+      setEditIsActive(data.isActive ?? true);
+    } catch (err) {
+      // Fallback to existing interviewer object
+      setEditingInterviewer(interviewer);
+      setEditName(interviewer.name || '');
+      setEditEmail(interviewer.email || '');
+      setEditRoles(Array.isArray(interviewer.roles) ? interviewer.roles.join(', ') : '');
+      setEditIsActive(interviewer.isActive ?? true);
+    }
+  };
+
+  const handleUpdate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingInterviewer) return;
+    try {
+      setUpdating(true);
+      await interviewerApi.update(editingInterviewer.id, {
+        name: editName.trim(),
+        email: editEmail.trim().toLowerCase(),
+        roles: editRoles.split(',').map((r) => r.trim()).filter(Boolean),
+        isActive: editIsActive,
+      });
+      setEditingInterviewer(null);
+      fetchInterviewers();
+    } catch (err: any) {
+      console.error('Failed to update interviewer', err);
+      alert(err.response?.data?.message || err.message || 'Failed to update interviewer');
+    } finally {
+      setUpdating(false);
+    }
+  };
+
+  const handleToggleActive = async (interviewer: Interviewer) => {
+    try {
+      await interviewerApi.patch(interviewer.id, {
+        isActive: !interviewer.isActive,
+      });
+      fetchInterviewers();
+    } catch (err: any) {
+      console.error('Failed to toggle status', err);
+      alert(err.response?.data?.message || err.message || 'Failed to toggle status');
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!interviewerToDelete) return;
+    try {
+      setDeletingId(interviewerToDelete.id);
+      await interviewerApi.delete(interviewerToDelete.id);
+      setInterviewerToDelete(null);
+      fetchInterviewers();
+    } catch (err: any) {
+      console.error('Failed to delete interviewer', err);
+      alert(err.response?.data?.message || err.message || 'Failed to delete interviewer');
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -113,28 +230,24 @@ export const InterviewersPage: React.FC = () => {
   const handleSaveAvailability = async () => {
     if (!selectedInterviewer) return;
     try {
+      setSavingAvailability(true);
       await interviewerApi.updateAvailability(selectedInterviewer.id, availabilitySlots);
       setSelectedInterviewer(null);
       fetchInterviewers();
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to save availability', err);
+      alert(err.response?.data?.message || err.message || 'Failed to update availability');
+    } finally {
+      setSavingAvailability(false);
     }
   };
 
   const safeInterviewers = Array.isArray(interviewers) ? interviewers : [];
-  const filteredInterviewers = safeInterviewers.filter((int) => {
-    if (!searchQuery.trim()) return true;
-    const query = searchQuery.toLowerCase();
-    const matchesName = int.name.toLowerCase().includes(query);
-    const matchesEmail = int.email.toLowerCase().includes(query);
-    const matchesRoles = int.roles?.some((r) => r.toLowerCase().includes(query));
-    return matchesName || matchesEmail || matchesRoles;
-  });
 
   return (
-    <div className="space-y-5">
+    <div className="h-full flex-1 min-h-0 flex flex-col gap-3.5">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-1 border-b border-border/50">
+      <div className="shrink-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-2.5 border-b border-border/50">
         <div>
           <h1 className="text-xl font-semibold tracking-tight text-foreground">
             Interviewer Pool
@@ -150,8 +263,8 @@ export const InterviewersPage: React.FC = () => {
         </Button>
       </div>
 
-      {/* Search / Filter */}
-      <div className="flex items-center gap-3">
+      {/* Search / Filter Toolbar */}
+      <div className="shrink-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="relative w-full max-w-sm">
           <Search className="w-3.5 h-3.5 text-muted-foreground/60 absolute left-2.5 top-2.5 pointer-events-none" />
           <Input
@@ -161,23 +274,40 @@ export const InterviewersPage: React.FC = () => {
             className="pl-8 text-xs h-8"
           />
         </div>
+
+        <div className="flex items-center gap-1 bg-secondary/50 p-0.5 rounded-lg border border-border text-xs self-start sm:self-auto">
+          {(['all', 'active', 'inactive'] as const).map((filter) => (
+            <button
+              key={filter}
+              type="button"
+              onClick={() => setFilterActive(filter)}
+              className={`px-2.5 py-1 rounded-md text-xs font-medium capitalize transition-colors ${
+                filterActive === filter
+                  ? 'bg-background text-foreground shadow-sm'
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              {filter}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Interviewers Grid */}
-      {loading ? (
-        <div className="py-16 text-center text-xs text-muted-foreground">
-          Loading interviewer roster...
+      {loading && interviewers.length === 0 ? (
+        <div className="flex-1 min-h-0 overflow-y-auto pr-0.5">
+          <InterviewersGridSkeleton count={6} />
         </div>
-      ) : filteredInterviewers.length === 0 ? (
-        <div className="rounded-lg border border-border border-dashed p-10 text-center space-y-3">
+      ) : safeInterviewers.length === 0 ? (
+        <div className="flex-1 min-h-0 rounded-lg border border-border border-dashed p-10 flex flex-col items-center justify-center text-center space-y-3">
           <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center mx-auto text-muted-foreground">
             <UserCheck className="w-5 h-5" />
           </div>
           <div>
             <h3 className="text-sm font-medium text-foreground">No interviewers found</h3>
             <p className="text-xs text-muted-foreground mt-0.5 max-w-sm mx-auto">
-              {searchQuery
-                ? 'No interviewers match your search query.'
+              {searchQuery || filterActive !== 'all'
+                ? 'No interviewers match your active search or filters.'
                 : 'Add technical interviewers to automate candidate interview scheduling.'}
             </p>
           </div>
@@ -186,8 +316,9 @@ export const InterviewersPage: React.FC = () => {
           </Button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-          {filteredInterviewers.map((interviewer) => (
+        <div className="flex-1 min-h-0 overflow-y-auto pr-0.5">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+          {safeInterviewers.map((interviewer) => (
             <div
               key={interviewer.id}
               className="p-4 rounded-lg border border-border bg-card hover:border-zinc-300 dark:hover:border-zinc-700 transition-colors flex flex-col justify-between space-y-3"
@@ -208,20 +339,50 @@ export const InterviewersPage: React.FC = () => {
                     </div>
                   </div>
 
-                  <span
-                    className={`inline-flex items-center gap-1 text-[10.5px] px-2 py-0.5 rounded-full font-medium shrink-0 border ${
-                      interviewer.isActive
-                        ? 'border-emerald-500/20 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400'
-                        : 'border-border bg-secondary text-muted-foreground'
-                    }`}
-                  >
-                    <span
-                      className={`w-1.5 h-1.5 rounded-full ${
-                        interviewer.isActive ? 'bg-emerald-500' : 'bg-zinc-400'
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => handleToggleActive(interviewer)}
+                      title="Toggle active status"
+                      className={`inline-flex items-center gap-1 text-[10.5px] px-2 py-0.5 rounded-full font-medium border cursor-pointer transition-colors ${
+                        interviewer.isActive
+                          ? 'border-emerald-500/20 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-400'
+                          : 'border-border bg-secondary text-muted-foreground hover:bg-secondary/80'
                       }`}
-                    />
-                    {interviewer.isActive ? 'Active' : 'Inactive'}
-                  </span>
+                    >
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full ${
+                          interviewer.isActive ? 'bg-emerald-500' : 'bg-zinc-400'
+                        }`}
+                      />
+                      {interviewer.isActive ? 'Active' : 'Inactive'}
+                    </button>
+
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                      onClick={() => handleOpenEdit(interviewer)}
+                      title="Edit Interviewer"
+                    >
+                      <Edit2 className="w-3.5 h-3.5" />
+                    </Button>
+
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      disabled={deletingId === interviewer.id}
+                      className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                      onClick={() => setInterviewerToDelete(interviewer)}
+                      title="Delete Interviewer"
+                    >
+                      {deletingId === interviewer.id ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Trash2 className="w-3.5 h-3.5" />
+                      )}
+                    </Button>
+                  </div>
                 </div>
 
                 {/* Skill Chips */}
@@ -234,32 +395,6 @@ export const InterviewersPage: React.FC = () => {
                       {role}
                     </span>
                   ))}
-                </div>
-
-                {/* Calendar Sync Providers Status */}
-                <div className="p-2.5 rounded-md border border-border/60 bg-muted/20 space-y-1.5 text-[11.5px]">
-                  <div className="flex items-center justify-between text-muted-foreground">
-                    <span>Google Calendar</span>
-                    <span className="font-medium text-foreground flex items-center gap-1">
-                      {interviewer.googleAccessToken ? (
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                      ) : (
-                        <AlertCircle className="w-3.5 h-3.5 text-muted-foreground/60" />
-                      )}
-                      {interviewer.googleAccessToken ? 'Connected' : 'Not linked'}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between text-muted-foreground">
-                    <span>Outlook Graph</span>
-                    <span className="font-medium text-foreground flex items-center gap-1">
-                      {interviewer.outlookAccessToken ? (
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                      ) : (
-                        <AlertCircle className="w-3.5 h-3.5 text-muted-foreground/60" />
-                      )}
-                      {interviewer.outlookAccessToken ? 'Connected' : 'Not linked'}
-                    </span>
-                  </div>
                 </div>
               </div>
 
@@ -280,6 +415,88 @@ export const InterviewersPage: React.FC = () => {
               </div>
             </div>
           ))}
+          </div>
+        </div>
+      )}
+
+      {/* Pagination Controls Bar (Fixed at bottom) */}
+      {pagination && pagination.total > 0 && (
+        <div className="shrink-0 pt-3 pb-1 border-t border-border/60 bg-background/95 backdrop-blur z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+          <div className="flex items-center gap-2 text-muted-foreground">
+            <span>
+              Showing {(page - 1) * limit + 1} to{' '}
+              {Math.min(page * limit, pagination.total)} of {pagination.total} interviewers
+            </span>
+            <span className="text-border">|</span>
+            <div className="flex items-center gap-1">
+              <span>Per page:</span>
+              <select
+                className="h-7 text-xs rounded border border-input bg-card px-1.5 text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                value={limit}
+                onChange={(e) => {
+                  setLimit(Number(e.target.value));
+                  setPage(1);
+                }}
+              >
+                <option value={9}>9</option>
+                <option value={18}>18</option>
+                <option value={30}>30</option>
+                <option value={60}>60</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <Button
+              variant="outline"
+              size="xs"
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              disabled={!pagination.hasPrevPage}
+              className="h-7 px-2.5 gap-1 text-xs"
+            >
+              <ChevronLeft className="w-3.5 h-3.5" />
+              Previous
+            </Button>
+
+            {/* Page number buttons */}
+            <div className="flex items-center gap-1 px-1">
+              {Array.from({ length: pagination.totalPages }, (_, i) => i + 1)
+                .filter(
+                  (p) => p === 1 || p === pagination.totalPages || Math.abs(p - page) <= 1
+                )
+                .map((p, idx, arr) => {
+                  const prev = arr[idx - 1];
+                  const hasGap = prev && p - prev > 1;
+                  return (
+                    <React.Fragment key={p}>
+                      {hasGap && <span className="px-1 text-muted-foreground">...</span>}
+                      <button
+                        type="button"
+                        onClick={() => setPage(p)}
+                        className={`w-7 h-7 rounded text-xs font-medium transition-colors ${
+                          p === page
+                            ? 'bg-primary text-primary-foreground font-semibold'
+                            : 'text-muted-foreground hover:text-foreground hover:bg-muted'
+                        }`}
+                      >
+                        {p}
+                      </button>
+                    </React.Fragment>
+                  );
+                })}
+            </div>
+
+            <Button
+              variant="outline"
+              size="xs"
+              onClick={() => setPage((p) => p + 1)}
+              disabled={!pagination.hasNextPage}
+              className="h-7 px-2.5 gap-1 text-xs"
+            >
+              Next
+              <ChevronRight className="w-3.5 h-3.5" />
+            </Button>
+          </div>
         </div>
       )}
 
@@ -330,22 +547,6 @@ export const InterviewersPage: React.FC = () => {
               />
             </div>
 
-            <div>
-              <label className="text-xs font-medium block mb-1 text-foreground">
-                Preferred Calendar Provider
-              </label>
-              <select
-                className="w-full h-8 px-2.5 text-xs rounded-md border border-input bg-card text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                value={preferredCalendar}
-                onChange={(e) => setPreferredCalendar(e.target.value)}
-              >
-                <option value="both">Both (Google & Outlook)</option>
-                <option value="google">Google Calendar Only</option>
-                <option value="outlook">Microsoft Outlook Only</option>
-                <option value="ics">ICS Calendar Sync</option>
-              </select>
-            </div>
-
             <DialogFooter>
               <Button
                 type="button"
@@ -357,6 +558,89 @@ export const InterviewersPage: React.FC = () => {
               </Button>
               <Button type="submit" size="sm" disabled={submitting}>
                 {submitting ? 'Adding...' : 'Add Interviewer'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Interviewer Modal */}
+      <Dialog
+        open={!!editingInterviewer}
+        onOpenChange={(open) => !open && setEditingInterviewer(null)}
+      >
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Edit Interviewer</DialogTitle>
+            <p className="text-xs text-muted-foreground">
+              Update profile details, primary interview skills, calendar provider, and status.
+            </p>
+          </DialogHeader>
+
+          <form onSubmit={handleUpdate} className="space-y-3.5 pt-1">
+            <div>
+              <label className="text-xs font-medium block mb-1 text-foreground">
+                Full Name *
+              </label>
+              <Input
+                placeholder="Alex Rivers"
+                value={editName}
+                onChange={(e) => setEditName(e.target.value)}
+                required
+              />
+            </div>
+
+            <div>
+              <label className="text-xs font-medium block mb-1 text-foreground">
+                Email Address *
+              </label>
+              <Input
+                type="email"
+                placeholder="alex@company.com"
+                value={editEmail}
+                onChange={(e) => setEditEmail(e.target.value)}
+                required
+              />
+            </div>
+
+            <div>
+              <label className="text-xs font-medium block mb-1 text-foreground">
+                Roles & Skills (comma-separated)
+              </label>
+              <Input
+                placeholder="Frontend, System Design, Behavioral"
+                value={editRoles}
+                onChange={(e) => setEditRoles(e.target.value)}
+              />
+            </div>
+
+            <div className="flex items-center gap-2 pt-1">
+              <input
+                type="checkbox"
+                id="editIsActive"
+                checked={editIsActive}
+                onChange={(e) => setEditIsActive(e.target.checked)}
+                className="h-4 w-4 rounded border-input text-primary focus:ring-primary cursor-pointer"
+              />
+              <label
+                htmlFor="editIsActive"
+                className="text-xs text-foreground font-medium cursor-pointer"
+              >
+                Active Interviewer (Available for scheduling)
+              </label>
+            </div>
+
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setEditingInterviewer(null)}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" size="sm" disabled={updating}>
+                {updating ? 'Saving...' : 'Save Changes'}
               </Button>
             </DialogFooter>
           </form>
@@ -453,12 +737,28 @@ export const InterviewersPage: React.FC = () => {
             >
               Cancel
             </Button>
-            <Button size="sm" onClick={handleSaveAvailability}>
-              Save Availability
+            <Button size="sm" onClick={handleSaveAvailability} disabled={savingAvailability}>
+              {savingAvailability ? 'Saving...' : 'Save Availability'}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Delete Interviewer Confirmation Dialog */}
+      <ConfirmDialog
+        open={!!interviewerToDelete}
+        onOpenChange={(open) => !open && setInterviewerToDelete(null)}
+        title="Delete Interviewer"
+        description={
+          <span>
+            Are you sure you want to remove <strong className="text-foreground">{interviewerToDelete?.name}</strong> from the active interviewer roster? Any upcoming rounds assigned to them should be reassigned.
+          </span>
+        }
+        confirmText="Delete Interviewer"
+        variant="danger"
+        loading={deletingId !== null}
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   );
 };

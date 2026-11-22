@@ -94,7 +94,6 @@ export const getInterviewCalendarLinks = async (req: Request, res: Response) => 
       scheduledAt: interview.scheduledAt,
       durationMinutes: interview.durationMinutes,
       meetingLink,
-      calendarProvider: interview.calendarProvider,
       calendarSyncStatus: interview.calendarSyncStatus,
       webLinks: {
         googleAddUrl,

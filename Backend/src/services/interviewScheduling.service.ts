@@ -678,11 +678,7 @@ export const getAllInterviews = async (filters: GetInterviewsFilter = {}) => {
       candidateNotified: interviews.candidateNotified,
       interviewerNotified: interviews.interviewerNotified,
       meetingLink: interviews.meetingLink,
-      calendarProvider: interviews.calendarProvider,
-      googleEventId: interviews.googleEventId,
-      googleCalendarLink: interviews.googleCalendarLink,
-      outlookEventId: interviews.outlookEventId,
-      outlookCalendarLink: interviews.outlookCalendarLink,
+      calendarIcsUid: interviews.calendarIcsUid,
       calendarSyncStatus: interviews.calendarSyncStatus,
       notes: interviews.notes,
       createdAt: interviews.createdAt,
@@ -713,6 +709,9 @@ export const getAllInterviews = async (filters: GetInterviewsFilter = {}) => {
 
   const cleanedItems = items.map((item) => ({
     ...item,
+    candidateName: item.candidate?.name || undefined,
+    candidateEmail: item.candidate?.email || undefined,
+    interviewerName: item.interviewer?.name || undefined,
     meetingLink: sanitizeMeetingLink(item.meetingLink),
   }));
 
@@ -749,11 +748,7 @@ export const getInterviewById = async (id: number) => {
       candidateNotified: interviews.candidateNotified,
       interviewerNotified: interviews.interviewerNotified,
       meetingLink: interviews.meetingLink,
-      calendarProvider: interviews.calendarProvider,
-      googleEventId: interviews.googleEventId,
-      googleCalendarLink: interviews.googleCalendarLink,
-      outlookEventId: interviews.outlookEventId,
-      outlookCalendarLink: interviews.outlookCalendarLink,
+      calendarIcsUid: interviews.calendarIcsUid,
       calendarSyncStatus: interviews.calendarSyncStatus,
       notes: interviews.notes,
       createdAt: interviews.createdAt,
@@ -779,10 +774,16 @@ export const getInterviewById = async (id: number) => {
     .limit(1);
 
   if (interview) {
-    interview.meetingLink = sanitizeMeetingLink(interview.meetingLink);
+    return {
+      ...interview,
+      candidateName: interview.candidate?.name || undefined,
+      candidateEmail: interview.candidate?.email || undefined,
+      interviewerName: interview.interviewer?.name || undefined,
+      meetingLink: sanitizeMeetingLink(interview.meetingLink),
+    };
   }
 
-  return interview || null;
+  return null;
 };
 
 export const getInterviewAuthContext = async (id: number) => {

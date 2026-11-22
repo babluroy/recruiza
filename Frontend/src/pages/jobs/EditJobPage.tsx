@@ -4,6 +4,7 @@ import { jobPostApi } from '../../api/jobPost.api';
 import { JobInterviewRound, EmploymentType, JobStatus, JobPost } from '../../types';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
+import { JobFormSkeleton } from '../../components/shared/SkeletonLoaders';
 import {
   ArrowLeft,
   Plus,
@@ -191,12 +192,7 @@ export const EditJobPage: React.FC = () => {
   };
 
   if (loadingJob) {
-    return (
-      <div className="w-full py-24 flex flex-col items-center justify-center gap-3 text-muted-foreground">
-        <Loader2 className="w-6 h-6 animate-spin text-primary" />
-        <span className="text-xs">Loading job posting...</span>
-      </div>
-    );
+    return <JobFormSkeleton />;
   }
 
   return (

@@ -122,10 +122,6 @@ export const applicationInterviewRounds = pgTable("application_interview_rounds"
 
     meetingLink: text("meeting_link"),
 
-    googleEventId: varchar("google_event_id", { length: 255 }),
-
-    outlookEventId: varchar("outlook_event_id", { length: 255 }),
-
     completedAt: timestamp("completed_at"),
 
     feedback: text("feedback"),

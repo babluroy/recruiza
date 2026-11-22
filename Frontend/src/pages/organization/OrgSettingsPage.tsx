@@ -7,6 +7,7 @@ import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '../../components/ui/tabs';
 import { extractArray } from '../../lib/utils';
+import { OrgMembersSkeleton } from '../../components/shared/SkeletonLoaders';
 import {
   Building2,
   UserPlus,
@@ -36,6 +37,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from '../../components/ui/dialog';
+import { ConfirmDialog } from '../../components/ui/confirm-dialog';
 
 export const OrgSettingsPage: React.FC = () => {
   const { currentOrg, organizations, setCurrentOrg, setOrganizations, updateCurrentOrg } =
@@ -81,6 +83,10 @@ export const OrgSettingsPage: React.FC = () => {
   const [deleteConfirmName, setDeleteConfirmName] = useState('');
   const [deletingOrg, setDeletingOrg] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  // Remove member state
+  const [memberToRemove, setMemberToRemove] = useState<{ id: number; name?: string; isSelf: boolean } | null>(null);
+  const [removingMember, setRemovingMember] = useState(false);
 
   // UI state
   const [copiedId, setCopiedId] = useState(false);
@@ -232,17 +238,13 @@ export const OrgSettingsPage: React.FC = () => {
   };
 
   // Remove member (DELETE /org-members/:orgId/members/:userId)
-  const handleRemoveMember = async (userId: number) => {
-    if (!currentOrg?.id) return;
-    const isSelf = userId === user?.id;
-    const confirmMsg = isSelf
-      ? 'Are you sure you want to leave this organization?'
-      : 'Are you sure you want to remove this member from the organization?';
-
-    if (!window.confirm(confirmMsg)) return;
-
+  const handleConfirmRemoveMember = async () => {
+    if (!currentOrg?.id || !memberToRemove) return;
     try {
-      await orgApi.removeMember(currentOrg.id, userId);
+      setRemovingMember(true);
+      await orgApi.removeMember(currentOrg.id, memberToRemove.id);
+      const isSelf = memberToRemove.isSelf;
+      setMemberToRemove(null);
       if (isSelf) {
         // If left the org, refresh orgs list and select another
         await fetchMyOrgs();
@@ -256,6 +258,8 @@ export const OrgSettingsPage: React.FC = () => {
     } catch (err: any) {
       console.error('Failed to remove member', err);
       alert(err.response?.data?.message || err.message || 'Failed to remove member');
+    } finally {
+      setRemovingMember(false);
     }
   };
 
@@ -625,9 +629,7 @@ export const OrgSettingsPage: React.FC = () => {
             </div>
 
             {loadingMembers ? (
-              <div className="py-14 text-center text-xs text-muted-foreground">
-                Loading team members...
-              </div>
+              <OrgMembersSkeleton count={5} />
             ) : filteredMembers.length === 0 ? (
               <div className="p-10 text-center space-y-2">
                 <Users className="w-8 h-8 text-muted-foreground mx-auto" />
@@ -686,7 +688,13 @@ export const OrgSettingsPage: React.FC = () => {
                         {/* Remove / Leave Button */}
                         <button
                           type="button"
-                          onClick={() => handleRemoveMember(member.userId)}
+                          onClick={() =>
+                            setMemberToRemove({
+                              id: member.userId,
+                              name: member.user?.name || member.user?.email,
+                              isSelf: isCurrent,
+                            })
+                          }
                           className="p-1.5 rounded text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
                           title={isCurrent ? 'Leave Organization' : 'Remove Member'}
                         >
@@ -1045,6 +1053,22 @@ export const OrgSettingsPage: React.FC = () => {
           </form>
         </DialogContent>
       </Dialog>
+
+      {/* Remove Member / Leave Org Confirmation Dialog */}
+      <ConfirmDialog
+        open={!!memberToRemove}
+        onOpenChange={(open) => !open && setMemberToRemove(null)}
+        title={memberToRemove?.isSelf ? 'Leave Organization' : 'Remove Team Member'}
+        description={
+          memberToRemove?.isSelf
+            ? 'Are you sure you want to leave this organization? You will lose access to all jobs, candidates, and interview records in this workspace.'
+            : `Are you sure you want to remove ${memberToRemove?.name || 'this member'} from ${currentOrg?.name || 'the organization'}?`
+        }
+        confirmText={memberToRemove?.isSelf ? 'Leave Organization' : 'Remove Member'}
+        variant="danger"
+        loading={removingMember}
+        onConfirm={handleConfirmRemoveMember}
+      />
     </div>
   );
 };

@@ -51,21 +51,6 @@ export const interviews = pgTable("interviews", {
 
     meetingLink: text("meeting_link"),
 
-    calendarProvider: varchar("calendar_provider", {
-        length: 50,
-        enum: ["google", "outlook", "both", "ics", "none"],
-    })
-        .default("none")
-        .notNull(),
-
-    googleEventId: varchar("google_event_id", { length: 255 }),
-
-    googleCalendarLink: text("google_calendar_link"),
-
-    outlookEventId: varchar("outlook_event_id", { length: 255 }),
-
-    outlookCalendarLink: text("outlook_calendar_link"),
-
     calendarIcsUid: varchar("calendar_ics_uid", { length: 255 }),
 
     calendarSyncStatus: varchar("calendar_sync_status", {

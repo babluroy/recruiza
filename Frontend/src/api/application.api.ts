@@ -163,4 +163,35 @@ export const applicationApi = {
       `/job-applications/${applicationId}/rounds/${roundId}`
     );
   },
+
+  // Direct /application-interview-rounds endpoints (standalone round access without applicationId)
+  getRoundDirect: async (roundId: number) => {
+    return api.get<any, ApiResponse<ApplicationInterviewRound>>(
+      `/application-interview-rounds/${roundId}`
+    );
+  },
+
+  updateRoundDirect: async (
+    roundId: number,
+    payload: {
+      interviewerId?: number | null;
+      status?: InterviewStatus;
+      result?: InterviewResult;
+      score?: InterviewScore | null;
+      scheduledAt?: string | null;
+      completedAt?: string | null;
+      feedback?: string | null;
+    }
+  ) => {
+    return api.patch<any, ApiResponse<ApplicationInterviewRound>>(
+      `/application-interview-rounds/${roundId}`,
+      payload
+    );
+  },
+
+  deleteRoundDirect: async (roundId: number) => {
+    return api.delete<any, ApiResponse<{ message?: string }>>(
+      `/application-interview-rounds/${roundId}`
+    );
+  },
 };

@@ -6,6 +6,7 @@ import { JobPost, JobApplication, JobStatus } from '../../types';
 import { Button } from '../../components/ui/button';
 import { StatusBadge } from '../../components/shared/StatusBadge';
 import { extractArray } from '../../lib/utils';
+import { JobDetailSkeleton } from '../../components/shared/SkeletonLoaders';
 import {
   ArrowLeft,
   Briefcase,
@@ -117,12 +118,7 @@ export const JobDetailPage: React.FC = () => {
   };
 
   if (loading) {
-    return (
-      <div className="w-full py-24 flex flex-col items-center justify-center gap-3 text-muted-foreground">
-        <Loader2 className="w-6 h-6 animate-spin text-primary" />
-        <span className="text-xs">Loading job post details...</span>
-      </div>
-    );
+    return <JobDetailSkeleton />;
   }
 
   if (error || !job) {

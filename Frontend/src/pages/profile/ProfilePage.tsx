@@ -5,6 +5,7 @@ import { profileApi } from '../../api/profile.api';
 import { Profile } from '../../types';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
+import { ProfilePageSkeleton } from '../../components/shared/SkeletonLoaders';
 import {
   User as UserIcon,
   Mail,
@@ -138,10 +139,7 @@ export const ProfilePage: React.FC = () => {
       )}
 
       {loading ? (
-        <div className="w-full py-20 flex flex-col items-center justify-center gap-2 text-muted-foreground">
-          <Loader2 className="w-6 h-6 animate-spin text-primary" />
-          <span className="text-xs">Loading profile details...</span>
-        </div>
+        <ProfilePageSkeleton />
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Left: Profile Form Card */}

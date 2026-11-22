@@ -54,23 +54,6 @@ export const interviewers = pgTable("interviewers", {
 
     availability: jsonb("availability").$type<InterviewerAvailabilitySlot[] | null>(),
 
-    googleAccessToken: text("google_access_token"),
-
-    googleRefreshToken: text("google_refresh_token"),
-
-    googleTokenExpiresAt: timestamp("google_token_expires_at"),
-
-    outlookAccessToken: text("outlook_access_token"),
-
-    outlookRefreshToken: text("outlook_refresh_token"),
-
-    outlookTokenExpiresAt: timestamp("outlook_token_expires_at"),
-
-    preferredCalendar: varchar("preferred_calendar", {
-        length: 50,
-        enum: ["google", "outlook", "both", "ics", "none"],
-    }).default("both"),
-
     isActive: boolean("is_active").default(true).notNull(),
 
     createdAt: timestamp("created_at")

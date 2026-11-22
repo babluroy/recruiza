@@ -3,6 +3,7 @@ import { applicationApi } from '../../api/application.api';
 import { jobPostApi } from '../../api/jobPost.api';
 import { JobPost } from '../../types';
 import { extractArray } from '../../lib/utils';
+import { Skeleton } from '../ui/skeleton';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import {
@@ -55,6 +56,7 @@ export const AddCandidateDialog: React.FC<AddCandidateDialogProps> = ({
   const [isUploadingResume, setIsUploadingResume] = useState(false);
 
   const [loading, setLoading] = useState(false);
+  const [loadingJobs, setLoadingJobs] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -64,6 +66,7 @@ export const AddCandidateDialog: React.FC<AddCandidateDialogProps> = ({
         setSelectedJobId(defaultJobPostId);
       }
       // Load jobs list
+      setLoadingJobs(true);
       jobPostApi
         .getAll({ limit: 100 })
         .then((res) => {
@@ -71,6 +74,9 @@ export const AddCandidateDialog: React.FC<AddCandidateDialogProps> = ({
         })
         .catch((err) => {
           console.error('Failed to load jobs', err);
+        })
+        .finally(() => {
+          setLoadingJobs(false);
         });
     }
   }, [open, defaultJobPostId]);
@@ -200,19 +206,23 @@ export const AddCandidateDialog: React.FC<AddCandidateDialogProps> = ({
               <Briefcase className="w-3.5 h-3.5 text-muted-foreground" />
               Target Position <span className="text-destructive">*</span>
             </label>
-            <select
-              value={selectedJobId || ''}
-              onChange={(e) => setSelectedJobId(Number(e.target.value))}
-              className="w-full h-8 text-xs rounded-md border border-input bg-card px-2.5 text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-              required
-            >
-              <option value="">Select a job position...</option>
-              {jobs.map((job) => (
-                <option key={job.id} value={job.id}>
-                  {job.title} (#{job.id}) - {job.status}
-                </option>
-              ))}
-            </select>
+            {loadingJobs ? (
+              <Skeleton className="w-full h-8 rounded-md" />
+            ) : (
+              <select
+                value={selectedJobId || ''}
+                onChange={(e) => setSelectedJobId(Number(e.target.value))}
+                className="w-full h-8 text-xs rounded-md border border-input bg-card px-2.5 text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                required
+              >
+                <option value="">Select a job position...</option>
+                {jobs.map((job) => (
+                  <option key={job.id} value={job.id}>
+                    {job.title} (#{job.id}) - {job.status}
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
 
           {/* Candidate Info Grid */}
