@@ -22,6 +22,10 @@ export const interviewerApi = {
     >('/interviewers', { params });
   },
 
+  getMe: async () => {
+    return api.get<any, ApiResponse<Interviewer | null>>('/interviewers/me');
+  },
+
   getById: async (id: number) => {
     return api.get<any, ApiResponse<Interviewer>>(`/interviewers/${id}`);
   },

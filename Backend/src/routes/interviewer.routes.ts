@@ -2,6 +2,7 @@ import { Router } from 'express';
 import {
   createInterviewer,
   getAllInterviewers,
+  getMyInterviewerProfile,
   getInterviewerById,
   updateInterviewer,
   updateInterviewerAvailability,
@@ -15,6 +16,7 @@ router.use(authenticateToken, requireOrgContext);
 
 router.post('/', createInterviewer);
 router.get('/', getAllInterviewers);
+router.get('/me', getMyInterviewerProfile);
 router.get('/:id', getInterviewerById);
 router.put('/:id', updateInterviewer);
 router.patch('/:id', updateInterviewer);

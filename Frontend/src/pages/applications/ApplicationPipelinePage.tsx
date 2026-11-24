@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useMemo } from 'react';
+import { useOrgStore } from '../../store/orgStore';
 import { applicationApi } from '../../api/application.api';
 import { jobPostApi } from '../../api/jobPost.api';
 import { JobApplication, JobPost, ApplicationStatus, PaginationInfo } from '../../types';
@@ -101,6 +102,7 @@ type ViewMode = 'board' | 'list';
 type SortOption = 'newest' | 'oldest' | 'score' | 'name' | 'experience';
 
 export const ApplicationPipelinePage: React.FC = () => {
+  const { currentOrg } = useOrgStore();
   const [applications, setApplications] = useState<JobApplication[]>([]);
   const [jobs, setJobs] = useState<JobPost[]>([]);
   const [loading, setLoading] = useState(true);
@@ -263,8 +265,11 @@ export const ApplicationPipelinePage: React.FC = () => {
   };
 
   useEffect(() => {
+    setSelectedJobId(undefined);
+    setPage(1);
+    setColumnVisibleCounts({});
     fetchJobs();
-  }, []);
+  }, [currentOrg?.id]);
 
   // Reset pagination & per-column visible counts whenever filters change
   useEffect(() => {
@@ -272,10 +277,10 @@ export const ApplicationPipelinePage: React.FC = () => {
     setColumnVisibleCounts({});
   }, [selectedJobId, selectedStage, minScore, pendingOnly, debouncedSearch]);
 
-  // Fetch applications when page, limit, viewMode, or any filter changes
+  // Fetch applications when org, page, limit, viewMode, or any filter changes
   useEffect(() => {
     fetchApplications();
-  }, [page, limit, viewMode, selectedJobId, selectedStage, minScore, pendingOnly, debouncedSearch]);
+  }, [currentOrg?.id, page, limit, viewMode, selectedJobId, selectedStage, minScore, pendingOnly, debouncedSearch]);
 
   const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
@@ -372,8 +377,8 @@ export const ApplicationPipelinePage: React.FC = () => {
               type="button"
               onClick={() => handleViewModeChange('board')}
               className={`flex items-center gap-1.5 px-2.5 py-1 text-xs rounded transition-all font-medium ${viewMode === 'board'
-                  ? 'bg-card text-foreground shadow-sm'
-                  : 'text-muted-foreground hover:text-foreground'
+                ? 'bg-card text-foreground shadow-sm'
+                : 'text-muted-foreground hover:text-foreground'
                 }`}
               title="Kanban Board View"
             >
@@ -384,8 +389,8 @@ export const ApplicationPipelinePage: React.FC = () => {
               type="button"
               onClick={() => handleViewModeChange('list')}
               className={`flex items-center gap-1.5 px-2.5 py-1 text-xs rounded transition-all font-medium ${viewMode === 'list'
-                  ? 'bg-card text-foreground shadow-sm'
-                  : 'text-muted-foreground hover:text-foreground'
+                ? 'bg-card text-foreground shadow-sm'
+                : 'text-muted-foreground hover:text-foreground'
                 }`}
               title="Table List View"
             >
@@ -496,8 +501,8 @@ export const ApplicationPipelinePage: React.FC = () => {
           type="button"
           onClick={() => setPendingOnly(!pendingOnly)}
           className={`h-8 px-2.5 rounded-md text-xs font-medium border transition-colors flex items-center gap-1.5 ${pendingOnly
-              ? 'bg-amber-500/10 border-amber-500/40 text-amber-600 dark:text-amber-400 font-semibold'
-              : 'border-border bg-muted/20 text-muted-foreground hover:text-foreground'
+            ? 'bg-amber-500/10 border-amber-500/40 text-amber-600 dark:text-amber-400 font-semibold'
+            : 'border-border bg-muted/20 text-muted-foreground hover:text-foreground'
             }`}
         >
           <CheckCircle2 className="w-3.5 h-3.5" />
@@ -750,7 +755,7 @@ export const ApplicationPipelinePage: React.FC = () => {
                 <tr className="border-b border-border bg-muted/40 text-muted-foreground text-[11px] uppercase tracking-wider font-semibold">
                   <th className="py-3 px-4">Candidate</th>
                   <th className="py-3 px-4">Position</th>
-                  <th className="py-3 px-4">Stage / Status</th>
+                  <th className="py-3 px-4">Status</th>
                   <th className="py-3 px-4">AI Fit Score</th>
                   <th className="py-3 px-4">Experience & Location</th>
                   <th className="py-3 px-4">Applied</th>
@@ -982,8 +987,8 @@ export const ApplicationPipelinePage: React.FC = () => {
                         type="button"
                         onClick={() => setPage(p)}
                         className={`w-7 h-7 rounded text-xs font-medium transition-colors ${p === page
-                            ? 'bg-primary text-primary-foreground font-semibold'
-                            : 'text-muted-foreground hover:text-foreground hover:bg-muted'
+                          ? 'bg-primary text-primary-foreground font-semibold'
+                          : 'text-muted-foreground hover:text-foreground hover:bg-muted'
                           }`}
                       >
                         {p}

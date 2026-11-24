@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useOrgStore } from '../../store/orgStore';
 import { applicationApi } from '../../api/application.api';
 import { jobPostApi } from '../../api/jobPost.api';
 import { interviewApi } from '../../api/interview.api';
@@ -29,6 +30,7 @@ import {
 } from 'lucide-react';
 
 export const DashboardPage: React.FC = () => {
+  const { currentOrg } = useOrgStore();
   const [jobs, setJobs] = useState<JobPost[]>([]);
   const [applications, setApplications] = useState<JobApplication[]>([]);
   const [interviews, setInterviews] = useState<Interview[]>([]);
@@ -42,7 +44,7 @@ export const DashboardPage: React.FC = () => {
       const [jobsRes, appsRes, interRes, pendRes] = await Promise.allSettled([
         jobPostApi.getAll({ limit: 100 }),
         applicationApi.getAll(),
-        interviewApi.getAll(),
+        interviewApi.getAll({ result: 'pending' }),
         applicationApi.getPendingDecisions(),
       ]);
 
@@ -67,7 +69,7 @@ export const DashboardPage: React.FC = () => {
 
   useEffect(() => {
     fetchDashboardData();
-  }, []);
+  }, [currentOrg?.id]);
 
   const safeJobs = Array.isArray(jobs) ? jobs : [];
   const safeApplications = Array.isArray(applications) ? applications : [];

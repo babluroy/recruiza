@@ -16,10 +16,14 @@ export const addOrgMember = async (input: AddOrgMemberInput) => {
   const existing = await getOrgMember(input.userId, input.orgId);
 
   if (existing) {
+    // If the user is already an owner or admin, do not downgrade their role to member
+    if (existing.role === 'owner' || (existing.role === 'admin' && input.role === 'member')) {
+      return existing;
+    }
     // Update role if already a member
     const [updated] = await db
       .update(orgMembers)
-      .set({ role: input.role || 'member', updatedAt: new Date() })
+      .set({ role: input.role || existing.role, updatedAt: new Date() })
       .where(
         and(
           eq(orgMembers.userId, input.userId),

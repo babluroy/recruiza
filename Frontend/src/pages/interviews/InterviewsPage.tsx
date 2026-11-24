@@ -4,7 +4,10 @@ import {
   InterviewCalendarLinks,
   InterviewDetail,
 } from '../../api/interview.api';
-import { Interview, InterviewScore, InterviewResult, PaginationInfo } from '../../types';
+import { interviewerApi } from '../../api/interviewer.api';
+import { Interview, InterviewScore, InterviewResult, Interviewer, PaginationInfo } from '../../types';
+import { useOrgStore } from '../../store/orgStore';
+import { useAuthStore } from '../../store/authStore';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { extractArray } from '../../lib/utils';
@@ -39,13 +42,18 @@ import { ConfirmDialog } from '../../components/ui/confirm-dialog';
 import { CandidateDetailDialog } from '../../components/applications/CandidateDetailDialog';
 
 export const InterviewsPage: React.FC = () => {
+  const { currentOrg } = useOrgStore();
+  const { user } = useAuthStore();
+  const isInterviewer = currentOrg?.role === 'member';
+  const [myInterviewer, setMyInterviewer] = useState<Interviewer | null>(null);
+
   const [interviews, setInterviews] = useState<Interview[]>([]);
   const [loading, setLoading] = useState(true);
   const [syncingId, setSyncingId] = useState<number | null>(null);
   const [cancellingId, setCancellingId] = useState<number | null>(null);
   const [cancelCalendarId, setCancelCalendarId] = useState<number | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'scheduled' | 'completed' | 'cancelled'>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'scheduled' | 'cancelled'>('all');
 
   // Pagination State
   const [page, setPage] = useState<number>(1);
@@ -69,12 +77,24 @@ export const InterviewsPage: React.FC = () => {
   const [selectedCandidateId, setSelectedCandidateId] = useState<number | null>(null);
   const [candidateModalTab, setCandidateModalTab] = useState<'profile' | 'rounds' | 'decision'>('profile');
 
+  useEffect(() => {
+    if (isInterviewer) {
+      interviewerApi
+        .getMe()
+        .then((res) => {
+          const data = (res.data as any)?.data || res.data;
+          if (data) setMyInterviewer(data);
+        })
+        .catch(() => {});
+    }
+  }, [isInterviewer]);
+
   const handleOpenCandidate = (
     applicationId: number,
-    tab: 'profile' | 'rounds' | 'decision' = 'profile'
+    tab: 'profile' | 'rounds' | 'decision' = 'rounds'
   ) => {
     setSelectedCandidateId(applicationId);
-    setCandidateModalTab(tab);
+    setCandidateModalTab(isInterviewer ? 'rounds' : tab);
   };
 
   const fetchInterviews = async () => {
@@ -83,6 +103,7 @@ export const InterviewsPage: React.FC = () => {
       const params: any = {
         page,
         limit,
+        result: 'pending', // Only show interviews whose result is not yet declared
       };
       if (statusFilter !== 'all') {
         params.status = statusFilter;
@@ -111,7 +132,7 @@ export const InterviewsPage: React.FC = () => {
 
   useEffect(() => {
     fetchInterviews();
-  }, [page, limit, statusFilter]);
+  }, [page, limit, statusFilter, currentOrg?.id]);
 
   const handleSyncCalendar = async (id: number) => {
     try {
@@ -204,6 +225,9 @@ export const InterviewsPage: React.FC = () => {
 
   const safeInterviews = Array.isArray(interviews) ? interviews : [];
   const filteredInterviews = safeInterviews.filter((interview) => {
+    // If the interview result is declared (not pending), stop showing it on this page
+    if (interview.result && interview.result !== 'pending') return false;
+
     if (!searchQuery.trim()) return true;
     const query = searchQuery.toLowerCase();
     const candidateName = interview.candidate?.name || interview.candidateName || '';
@@ -256,7 +280,7 @@ export const InterviewsPage: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-1 bg-secondary/50 p-0.5 rounded-lg border border-border text-xs self-start sm:self-auto">
-          {(['all', 'scheduled', 'completed', 'cancelled'] as const).map((filter) => (
+          {(['all', 'scheduled', 'cancelled'] as const).map((filter) => (
             <button
               key={filter}
               type="button"
@@ -304,7 +328,7 @@ export const InterviewsPage: React.FC = () => {
                 <div className="flex items-center gap-2 flex-wrap">
                   <button
                     type="button"
-                    onClick={() => handleOpenCandidate(interview.applicationId, 'profile')}
+                    onClick={() => handleOpenCandidate(interview.applicationId, isInterviewer ? 'rounds' : 'profile')}
                     className="text-[13.5px] font-semibold text-foreground hover:text-primary hover:underline transition-colors text-left flex items-center gap-1.5 group cursor-pointer"
                     title="View candidate details, resume, and ATS pipeline"
                   >
@@ -414,6 +438,18 @@ export const InterviewsPage: React.FC = () => {
                   <span>View Candidate</span>
                 </Button>
 
+                {/* Reschedule Round Shortcut */}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="text-xs h-7 gap-1 font-medium bg-background hover:bg-secondary border-border"
+                  onClick={() => handleOpenCandidate(interview.applicationId, 'rounds')}
+                  title="Reschedule interview round in candidate assessment stages"
+                >
+                  <Calendar className="w-3.5 h-3.5 text-muted-foreground" />
+                  <span>Reschedule</span>
+                </Button>
+
                 {interview.meetingLink && (
                   <a
                     href={interview.meetingLink}
@@ -460,8 +496,8 @@ export const InterviewsPage: React.FC = () => {
                   Sync
                 </Button>
 
-                {/* Cancel Synced Event Button (if synced) */}
-                {interview.calendarSyncStatus === 'synced' && (
+                {/* Cancel Synced Event Button (if synced and not interviewer) */}
+                {!isInterviewer && interview.calendarSyncStatus === 'synced' && (
                   <Button
                     variant="ghost"
                     size="icon"
@@ -490,15 +526,21 @@ export const InterviewsPage: React.FC = () => {
                 </a>
 
                 {/* Scorecard / Feedback */}
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  className="text-xs h-7 gap-1"
-                  onClick={() => handleOpenFeedback(interview)}
-                >
-                  <MessageSquare className="w-3 h-3" />
-                  {interview.score ? 'Edit Score' : 'Scorecard'}
-                </Button>
+                {(!isInterviewer ||
+                  (myInterviewer && interview.interviewerId === myInterviewer.id) ||
+                  (user?.email &&
+                    interview.interviewer?.email &&
+                    interview.interviewer.email.toLowerCase() === user.email.toLowerCase())) && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    className="text-xs h-7 gap-1"
+                    onClick={() => handleOpenFeedback(interview)}
+                  >
+                    <MessageSquare className="w-3 h-3" />
+                    {interview.score ? 'Edit Score' : 'Scorecard'}
+                  </Button>
+                )}
               </div>
             </div>
           ))}

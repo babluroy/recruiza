@@ -11,7 +11,7 @@ import {
   Interviewer,
 } from '../../types';
 import { StatusBadge } from '../shared/StatusBadge';
-import { extractArray } from '../../lib/utils';
+import { extractArray, formatToLocalDatetimeInput } from '../../lib/utils';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import {
@@ -24,6 +24,8 @@ import {
 import { ConfirmDialog } from '../ui/confirm-dialog';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '../ui/tabs';
 import { CandidateDetailSkeleton } from '../shared/SkeletonLoaders';
+import { useOrgStore } from '../../store/orgStore';
+import { useAuthStore } from '../../store/authStore';
 import {
   Sparkles,
   FileText,
@@ -62,7 +64,14 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
   onUpdated,
   initialTab = 'profile',
 }) => {
-  const [activeTab, setActiveTab] = useState<'profile' | 'rounds' | 'decision'>(initialTab);
+  const { currentOrg } = useOrgStore();
+  const { user } = useAuthStore();
+  const isInterviewer = currentOrg?.role === 'member';
+  const [myInterviewer, setMyInterviewer] = useState<Interviewer | null>(null);
+
+  const [activeTab, setActiveTab] = useState<'profile' | 'rounds' | 'decision'>(
+    isInterviewer ? 'rounds' : initialTab
+  );
   const [candidate, setCandidate] = useState<JobApplication | null>(null);
   const [rounds, setRounds] = useState<ApplicationInterviewRound[]>([]);
   const [interviewers, setInterviewers] = useState<Interviewer[]>([]);
@@ -91,15 +100,21 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
   const [newScheduledAt, setNewScheduledAt] = useState('');
   const [addingRound, setAddingRound] = useState(false);
 
-  // Edit / Score Round Modal State
-  const [editingRound, setEditingRound] = useState<ApplicationInterviewRound | null>(null);
-  const [roundScore, setRoundScore] = useState<InterviewScore | ''>('Good');
-  const [roundResult, setRoundResult] = useState<InterviewResult>('passed');
+  // Reschedule Round Modal State
+  const [reschedulingRound, setReschedulingRound] = useState<ApplicationInterviewRound | null>(null);
+  const [rescheduleScheduledAt, setRescheduleScheduledAt] = useState('');
+  const [rescheduleInterviewerId, setRescheduleInterviewerId] = useState<number | undefined>();
+  const [rescheduleStatus, setRescheduleStatus] = useState<InterviewStatus>('scheduled');
+  const [savingReschedule, setSavingReschedule] = useState(false);
+
+  // Score & Evaluate Round Modal State
+  const [scoringRound, setScoringRound] = useState<ApplicationInterviewRound | null>(null);
+  const [roundScore, setRoundScore] = useState<InterviewScore | ''>('');
+  const [roundResult, setRoundResult] = useState<InterviewResult>('pending');
   const [roundStatus, setRoundStatus] = useState<InterviewStatus>('completed');
   const [roundFeedback, setRoundFeedback] = useState('');
-  const [roundScheduledAt, setRoundScheduledAt] = useState('');
   const [roundInterviewerId, setRoundInterviewerId] = useState<number | undefined>();
-  const [updatingRound, setUpdatingRound] = useState(false);
+  const [savingScore, setSavingScore] = useState(false);
 
   // Finalize Decision State
   const [decision, setDecision] = useState<'selected' | 'offered' | 'hired' | 'rejected'>('selected');
@@ -159,12 +174,24 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
   };
 
   useEffect(() => {
+    if (open && isInterviewer) {
+      interviewerApi
+        .getMe()
+        .then((res) => {
+          const data = (res.data as any)?.data || res.data;
+          if (data) setMyInterviewer(data);
+        })
+        .catch(() => { });
+    }
+  }, [open, isInterviewer]);
+
+  useEffect(() => {
     if (open && applicationId) {
-      setActiveTab(initialTab || 'profile');
+      setActiveTab(isInterviewer ? 'rounds' : (initialTab || 'profile'));
       setIsEditingProfile(false);
       fetchApplicationDetails(applicationId);
     }
-  }, [open, applicationId, initialTab]);
+  }, [open, applicationId, initialTab, isInterviewer]);
 
   // Handle Candidate Details Update
   const handleSaveProfile = async (e: React.FormEvent) => {
@@ -240,65 +267,89 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
     }
   };
 
-  // Handle Open Edit/Score Round
+  // Handle Open Reschedule Modal (strictly schedule details; does NOT touch score, result, or feedback)
+  const handleOpenRescheduleRound = (round: ApplicationInterviewRound) => {
+    setReschedulingRound(round);
+    setRescheduleScheduledAt(formatToLocalDatetimeInput(round.scheduledAt));
+    setRescheduleInterviewerId(round.interviewerId || undefined);
+    setRescheduleStatus(round.status === 'completed' ? 'scheduled' : (round.status || 'scheduled'));
+  };
+
+  // Handle Save Reschedule (strictly updates scheduling details without modifying score or evaluation)
+  const handleSaveReschedule = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!candidate || !reschedulingRound) return;
+    try {
+      setSavingReschedule(true);
+      setError(null);
+      await applicationApi.updateRound(candidate.id, reschedulingRound.id, {
+        scheduledAt: rescheduleScheduledAt ? new Date(rescheduleScheduledAt).toISOString() : null,
+        interviewerId: rescheduleInterviewerId ? Number(rescheduleInterviewerId) : null,
+        status: rescheduleStatus,
+        // Crucial: Only update schedule/interviewer/status. DO NOT send score, result, feedback, or completedAt!
+      });
+
+      setReschedulingRound(null);
+      await fetchApplicationDetails(candidate.id);
+      onUpdated?.();
+    } catch (err: any) {
+      console.error('Failed to reschedule round', err);
+      setError(err.response?.data?.message || err.message || 'Failed to reschedule interview round');
+    } finally {
+      setSavingReschedule(false);
+    }
+  };
+
+  // Handle Open Score Round Modal (strictly evaluation & scoring without modifying schedule date)
   const handleOpenScoreRound = async (round: ApplicationInterviewRound) => {
-    // Optionally fetch round by ID to verify fresh details
     try {
       if (candidate) {
         const singleRes = await applicationApi.getRoundById(candidate.id, round.id);
         const freshRound = (singleRes.data as any) || singleRes || round;
-        setEditingRound(freshRound);
-        setRoundScore((freshRound.score as InterviewScore) || 'Good');
-        setRoundResult(freshRound.result || 'passed');
-        setRoundStatus(freshRound.status || 'completed');
+        setScoringRound(freshRound);
+        setRoundScore((freshRound.score as InterviewScore) || '');
+        setRoundResult(freshRound.result || 'pending');
+        setRoundStatus(freshRound.status === 'completed' ? 'completed' : 'completed');
         setRoundFeedback(freshRound.feedback || '');
         setRoundInterviewerId(freshRound.interviewerId || undefined);
-        setRoundScheduledAt(
-          freshRound.scheduledAt
-            ? new Date(freshRound.scheduledAt).toISOString().slice(0, 16)
-            : ''
-        );
         return;
       }
     } catch (err) {
       console.warn('Could not fetch round by id, using cached', err);
     }
-    setEditingRound(round);
-    setRoundScore((round.score as InterviewScore) || 'Good');
-    setRoundResult(round.result || 'passed');
+    setScoringRound(round);
+    setRoundScore((round.score as InterviewScore) || '');
+    setRoundResult(round.result || 'pending');
     setRoundStatus(round.status || 'completed');
     setRoundFeedback(round.feedback || '');
     setRoundInterviewerId(round.interviewerId || undefined);
-    setRoundScheduledAt(
-      round.scheduledAt ? new Date(round.scheduledAt).toISOString().slice(0, 16) : ''
-    );
   };
 
-  // Handle Save Round Score / Status
-  const handleSaveRound = async (e: React.FormEvent) => {
+  // Handle Save Score Round
+  const handleSaveScore = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!candidate || !editingRound) return;
+    if (!candidate || !scoringRound) return;
     try {
-      setUpdatingRound(true);
+      setSavingScore(true);
       setError(null);
-      await applicationApi.updateRound(candidate.id, editingRound.id, {
+      await applicationApi.updateRound(candidate.id, scoringRound.id, {
         score: roundScore ? (roundScore as InterviewScore) : null,
         result: roundResult,
         status: roundStatus,
         feedback: roundFeedback.trim() || null,
-        interviewerId: roundInterviewerId ? Number(roundInterviewerId) : null,
-        scheduledAt: roundScheduledAt ? new Date(roundScheduledAt).toISOString() : null,
-        completedAt: roundStatus === 'completed' ? new Date().toISOString() : null,
+        ...(isInterviewer ? {} : { interviewerId: roundInterviewerId ? Number(roundInterviewerId) : null }),
+        completedAt: roundStatus === 'completed' ? (scoringRound.completedAt || new Date().toISOString()) : null,
+        // Crucial: DO NOT send scheduledAt!
       });
 
-      setEditingRound(null);
+      setScoringRound(null);
       await fetchApplicationDetails(candidate.id);
       onUpdated?.();
     } catch (err: any) {
-      console.error('Failed to update round', err);
-      setError(err.response?.data?.message || err.message || 'Failed to update interview round');
+      console.error('Failed to update round score', err);
+      setError(err.response?.data?.message || err.message || 'Failed to update interview evaluation');
     } finally {
-      setUpdatingRound(false);
+      setSavingScore(false);
     }
   };
 
@@ -400,248 +451,257 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
 
             {/* Navigation Tabs */}
             <Tabs
-              value={activeTab}
-              onValueChange={(val) => setActiveTab(val as any)}
+              value={isInterviewer ? 'rounds' : activeTab}
+              onValueChange={(val) => {
+                if (isInterviewer) return;
+                setActiveTab(val as any);
+              }}
               className="w-full"
             >
-              <TabsList className="grid grid-cols-3 w-full">
-                <TabsTrigger value="profile" className="text-xs">
-                  Candidate Profile
-                </TabsTrigger>
-                <TabsTrigger value="rounds" className="text-xs flex items-center gap-1.5">
+              <TabsList className={isInterviewer ? 'grid grid-cols-1 w-full' : 'grid grid-cols-3 w-full'}>
+                {!isInterviewer && (
+                  <TabsTrigger value="profile" className="text-xs">
+                    Candidate Profile
+                  </TabsTrigger>
+                )}
+                <TabsTrigger value="rounds" className="text-xs flex items-center justify-center gap-1.5">
                   Interview Pipeline ({rounds.length})
                 </TabsTrigger>
-                <TabsTrigger value="decision" className="text-xs">
-                  Evaluation & Decision
-                </TabsTrigger>
+                {!isInterviewer && (
+                  <TabsTrigger value="decision" className="text-xs">
+                    Evaluation & Decision
+                  </TabsTrigger>
+                )}
               </TabsList>
 
               {/* TAB 1: CANDIDATE PROFILE */}
-              <TabsContent value="profile" className="space-y-4 pt-1">
-                {/* AI Screening Banner */}
-                {candidate.aiMatchScore !== null && candidate.aiMatchScore !== undefined && (
-                  <div className="p-3.5 rounded-lg bg-muted/30 border border-border space-y-2">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2 font-medium text-xs text-foreground">
-                        <Sparkles className="w-3.5 h-3.5 text-[#5E6AD2]" />
-                        <span>AI Screening Evaluation</span>
+              {!isInterviewer && (
+                <TabsContent value="profile" className="space-y-4 pt-1">
+                  {/* AI Screening Banner */}
+                  {candidate.aiMatchScore !== null && candidate.aiMatchScore !== undefined && (
+                    <div className="p-3.5 rounded-lg bg-muted/30 border border-border space-y-2">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2 font-medium text-xs text-foreground">
+                          <Sparkles className="w-3.5 h-3.5 text-[#5E6AD2]" />
+                          <span>AI Screening Evaluation</span>
+                        </div>
+                        <span className="text-xs font-semibold px-2 py-0.5 rounded border border-[#5E6AD2]/25 bg-[#5E6AD2]/10 text-[#5E6AD2]">
+                          {candidate.aiMatchScore}% Fit Score
+                        </span>
                       </div>
-                      <span className="text-xs font-semibold px-2 py-0.5 rounded border border-[#5E6AD2]/25 bg-[#5E6AD2]/10 text-[#5E6AD2]">
-                        {candidate.aiMatchScore}% Fit Score
-                      </span>
-                    </div>
-                    {candidate.aiScreeningSummary && (
-                      <p className="text-xs text-foreground/90 leading-relaxed whitespace-pre-wrap">
-                        {candidate.aiScreeningSummary}
-                      </p>
-                    )}
-                  </div>
-                )}
-
-                {/* Profile Information View or Edit Form */}
-                <div className="rounded-lg border border-border bg-card p-4 space-y-4">
-                  <div className="flex items-center justify-between border-b border-border/60 pb-2">
-                    <h3 className="text-xs font-semibold tracking-wider text-muted-foreground flex items-center gap-1.5">
-                      <User className="w-3.5 h-3.5 text-primary" />
-                      Candidate Details
-                    </h3>
-                    <Button
-                      variant="outline"
-                      size="xs"
-                      onClick={() => setIsEditingProfile(!isEditingProfile)}
-                      className="text-xs h-7 gap-1"
-                    >
-                      <Pencil className="w-3 h-3" />
-                      {isEditingProfile ? 'Cancel Edit' : 'Edit Profile'}
-                    </Button>
-                  </div>
-
-                  {isEditingProfile ? (
-                    <form onSubmit={handleSaveProfile} className="space-y-3 text-xs">
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div className="space-y-1">
-                          <label className="text-[11px] font-medium text-foreground">Full Name</label>
-                          <Input
-                            value={editName}
-                            onChange={(e) => setEditName(e.target.value)}
-                            className="h-8 text-xs"
-                            required
-                          />
-                        </div>
-
-                        <div className="space-y-1">
-                          <label className="text-[11px] font-medium text-foreground">Email</label>
-                          <Input
-                            type="email"
-                            value={editEmail}
-                            onChange={(e) => setEditEmail(e.target.value)}
-                            className="h-8 text-xs"
-                            required
-                          />
-                        </div>
-
-                        <div className="space-y-1">
-                          <label className="text-[11px] font-medium text-foreground">Phone</label>
-                          <Input
-                            value={editPhone}
-                            onChange={(e) => setEditPhone(e.target.value)}
-                            className="h-8 text-xs"
-                          />
-                        </div>
-
-                        <div className="space-y-1">
-                          <label className="text-[11px] font-medium text-foreground">City / Location</label>
-                          <Input
-                            value={editCity}
-                            onChange={(e) => setEditCity(e.target.value)}
-                            className="h-8 text-xs"
-                          />
-                        </div>
-
-                        <div className="space-y-1">
-                          <label className="text-[11px] font-medium text-foreground">Experience (Years)</label>
-                          <Input
-                            value={editExp}
-                            onChange={(e) => setEditExp(e.target.value)}
-                            className="h-8 text-xs"
-                          />
-                        </div>
-
-                        <div className="space-y-1">
-                          <label className="text-[11px] font-medium text-foreground">Current Salary</label>
-                          <Input
-                            value={editCurSalary}
-                            onChange={(e) => setEditCurSalary(e.target.value)}
-                            className="h-8 text-xs"
-                          />
-                        </div>
-
-                        <div className="space-y-1">
-                          <label className="text-[11px] font-medium text-foreground">Expected Salary</label>
-                          <Input
-                            value={editExpSalary}
-                            onChange={(e) => setEditExpSalary(e.target.value)}
-                            className="h-8 text-xs"
-                          />
-                        </div>
-
-                        <div className="space-y-1">
-                          <label className="text-[11px] font-medium text-foreground">LinkedIn URL</label>
-                          <Input
-                            value={editLinkedin}
-                            onChange={(e) => setEditLinkedin(e.target.value)}
-                            className="h-8 text-xs"
-                          />
-                        </div>
-
-                        <div className="space-y-1 sm:col-span-2">
-                          <label className="text-[11px] font-medium text-foreground">Portfolio URL</label>
-                          <Input
-                            value={editPortfolio}
-                            onChange={(e) => setEditPortfolio(e.target.value)}
-                            className="h-8 text-xs"
-                          />
-                        </div>
-                      </div>
-
-                      <div className="flex justify-end gap-2 pt-2 border-t border-border">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="xs"
-                          onClick={() => setIsEditingProfile(false)}
-                        >
-                          Cancel
-                        </Button>
-                        <Button
-                          type="submit"
-                          size="xs"
-                          disabled={savingProfile}
-                          className="gap-1 bg-primary text-primary-foreground"
-                        >
-                          {savingProfile && <Loader2 className="w-3 h-3 animate-spin" />}
-                          Save Changes
-                        </Button>
-                      </div>
-                    </form>
-                  ) : (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                      <div className="p-2.5 rounded bg-muted/20 border border-border/50">
-                        <span className="text-[11px] text-muted-foreground block mb-0.5">Contact</span>
-                        <div className="font-medium text-foreground">{candidate.email}</div>
-                        <div className="text-muted-foreground text-[11px]">{candidate.phone || 'No phone'}</div>
-                      </div>
-
-                      <div className="p-2.5 rounded bg-muted/20 border border-border/50">
-                        <span className="text-[11px] text-muted-foreground block mb-0.5">Location & Exp</span>
-                        <div className="font-medium text-foreground">
-                          {candidate.experienceYears ? `${candidate.experienceYears} Years Exp` : 'Exp not specified'}
-                        </div>
-                        <div className="text-muted-foreground text-[11px]">
-                          {candidate.currentCity || 'Location not specified'}
-                        </div>
-                      </div>
-
-                      <div className="p-2.5 rounded bg-muted/20 border border-border/50">
-                        <span className="text-[11px] text-muted-foreground block mb-0.5">Compensation</span>
-                        <div className="font-medium text-foreground">
-                          Expected: {candidate.expectedSalary || 'Negotiable'}
-                        </div>
-                        <div className="text-muted-foreground text-[11px]">
-                          Current: {candidate.currentSalary || 'Not specified'}
-                        </div>
-                      </div>
-
-                      <div className="p-2.5 rounded bg-muted/20 border border-border/50 flex items-center justify-between">
-                        <div>
-                          <span className="text-[11px] text-muted-foreground block mb-0.5">Resume</span>
-                          <span className="font-medium text-foreground flex items-center gap-1.5">
-                            <FileText className="w-3.5 h-3.5 text-primary" />
-                            Original File
-                          </span>
-                        </div>
-                        {candidate.resumeUrl ? (
-                          <a
-                            href={candidate.resumeUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-primary hover:underline text-xs flex items-center gap-1 font-medium px-2 py-1 rounded bg-muted hover:bg-muted/80"
-                          >
-                            Open <ExternalLink className="w-3 h-3" />
-                          </a>
-                        ) : (
-                          <span className="text-muted-foreground text-[11px]">Not available</span>
-                        )}
-                      </div>
-
-                      {(candidate.linkedinUrl || candidate.portfolioUrl) && (
-                        <div className="sm:col-span-2 p-2.5 rounded bg-muted/20 border border-border/50 flex flex-wrap gap-4">
-                          {candidate.linkedinUrl && (
-                            <a
-                              href={candidate.linkedinUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-primary hover:underline text-xs flex items-center gap-1"
-                            >
-                              LinkedIn Profile <ExternalLink className="w-3 h-3" />
-                            </a>
-                          )}
-                          {candidate.portfolioUrl && (
-                            <a
-                              href={candidate.portfolioUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-primary hover:underline text-xs flex items-center gap-1"
-                            >
-                              Portfolio / GitHub <ExternalLink className="w-3 h-3" />
-                            </a>
-                          )}
-                        </div>
+                      {candidate.aiScreeningSummary && (
+                        <p className="text-xs text-foreground/90 leading-relaxed whitespace-pre-wrap">
+                          {candidate.aiScreeningSummary}
+                        </p>
                       )}
                     </div>
                   )}
-                </div>
-              </TabsContent>
+
+                  {/* Profile Information View or Edit Form */}
+                  <div className="rounded-lg border border-border bg-card p-4 space-y-4">
+                    <div className="flex items-center justify-between border-b border-border/60 pb-2">
+                      <h3 className="text-xs font-semibold tracking-wider text-muted-foreground flex items-center gap-1.5">
+                        <User className="w-3.5 h-3.5 text-primary" />
+                        Candidate Details
+                      </h3>
+                      <Button
+                        variant="outline"
+                        size="xs"
+                        onClick={() => setIsEditingProfile(!isEditingProfile)}
+                        className="text-xs h-7 gap-1"
+                      >
+                        <Pencil className="w-3 h-3" />
+                        {isEditingProfile ? 'Cancel Edit' : 'Edit Profile'}
+                      </Button>
+                    </div>
+
+                    {isEditingProfile ? (
+                      <form onSubmit={handleSaveProfile} className="space-y-3 text-xs">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div className="space-y-1">
+                            <label className="text-[11px] font-medium text-foreground">Full Name</label>
+                            <Input
+                              value={editName}
+                              onChange={(e) => setEditName(e.target.value)}
+                              className="h-8 text-xs"
+                              required
+                            />
+                          </div>
+
+                          <div className="space-y-1">
+                            <label className="text-[11px] font-medium text-foreground">Email</label>
+                            <Input
+                              type="email"
+                              value={editEmail}
+                              onChange={(e) => setEditEmail(e.target.value)}
+                              className="h-8 text-xs"
+                              required
+                            />
+                          </div>
+
+                          <div className="space-y-1">
+                            <label className="text-[11px] font-medium text-foreground">Phone</label>
+                            <Input
+                              value={editPhone}
+                              onChange={(e) => setEditPhone(e.target.value)}
+                              className="h-8 text-xs"
+                            />
+                          </div>
+
+                          <div className="space-y-1">
+                            <label className="text-[11px] font-medium text-foreground">City / Location</label>
+                            <Input
+                              value={editCity}
+                              onChange={(e) => setEditCity(e.target.value)}
+                              className="h-8 text-xs"
+                            />
+                          </div>
+
+                          <div className="space-y-1">
+                            <label className="text-[11px] font-medium text-foreground">Experience (Years)</label>
+                            <Input
+                              value={editExp}
+                              onChange={(e) => setEditExp(e.target.value)}
+                              className="h-8 text-xs"
+                            />
+                          </div>
+
+                          <div className="space-y-1">
+                            <label className="text-[11px] font-medium text-foreground">Current Salary</label>
+                            <Input
+                              value={editCurSalary}
+                              onChange={(e) => setEditCurSalary(e.target.value)}
+                              className="h-8 text-xs"
+                            />
+                          </div>
+
+                          <div className="space-y-1">
+                            <label className="text-[11px] font-medium text-foreground">Expected Salary</label>
+                            <Input
+                              value={editExpSalary}
+                              onChange={(e) => setEditExpSalary(e.target.value)}
+                              className="h-8 text-xs"
+                            />
+                          </div>
+
+                          <div className="space-y-1">
+                            <label className="text-[11px] font-medium text-foreground">LinkedIn URL</label>
+                            <Input
+                              value={editLinkedin}
+                              onChange={(e) => setEditLinkedin(e.target.value)}
+                              className="h-8 text-xs"
+                            />
+                          </div>
+
+                          <div className="space-y-1 sm:col-span-2">
+                            <label className="text-[11px] font-medium text-foreground">Portfolio URL</label>
+                            <Input
+                              value={editPortfolio}
+                              onChange={(e) => setEditPortfolio(e.target.value)}
+                              className="h-8 text-xs"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="flex justify-end gap-2 pt-2 border-t border-border">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="xs"
+                            onClick={() => setIsEditingProfile(false)}
+                          >
+                            Cancel
+                          </Button>
+                          <Button
+                            type="submit"
+                            size="xs"
+                            disabled={savingProfile}
+                            className="gap-1 bg-primary text-primary-foreground"
+                          >
+                            {savingProfile && <Loader2 className="w-3 h-3 animate-spin" />}
+                            Save Changes
+                          </Button>
+                        </div>
+                      </form>
+                    ) : (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                        <div className="p-2.5 rounded bg-muted/20 border border-border/50">
+                          <span className="text-[11px] text-muted-foreground block mb-0.5">Contact</span>
+                          <div className="font-medium text-foreground">{candidate.email}</div>
+                          <div className="text-muted-foreground text-[11px]">{candidate.phone || 'No phone'}</div>
+                        </div>
+
+                        <div className="p-2.5 rounded bg-muted/20 border border-border/50">
+                          <span className="text-[11px] text-muted-foreground block mb-0.5">Location & Exp</span>
+                          <div className="font-medium text-foreground">
+                            {candidate.experienceYears ? `${candidate.experienceYears} Years Exp` : 'Exp not specified'}
+                          </div>
+                          <div className="text-muted-foreground text-[11px]">
+                            {candidate.currentCity || 'Location not specified'}
+                          </div>
+                        </div>
+
+                        <div className="p-2.5 rounded bg-muted/20 border border-border/50">
+                          <span className="text-[11px] text-muted-foreground block mb-0.5">Compensation</span>
+                          <div className="font-medium text-foreground">
+                            Expected: {candidate.expectedSalary || 'Negotiable'}
+                          </div>
+                          <div className="text-muted-foreground text-[11px]">
+                            Current: {candidate.currentSalary || 'Not specified'}
+                          </div>
+                        </div>
+
+                        <div className="p-2.5 rounded bg-muted/20 border border-border/50 flex items-center justify-between">
+                          <div>
+                            <span className="text-[11px] text-muted-foreground block mb-0.5">Resume</span>
+                            <span className="font-medium text-foreground flex items-center gap-1.5">
+                              <FileText className="w-3.5 h-3.5 text-primary" />
+                              Original File
+                            </span>
+                          </div>
+                          {candidate.resumeUrl ? (
+                            <a
+                              href={candidate.resumeUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-primary hover:underline text-xs flex items-center gap-1 font-medium px-2 py-1 rounded bg-muted hover:bg-muted/80"
+                            >
+                              Open <ExternalLink className="w-3 h-3" />
+                            </a>
+                          ) : (
+                            <span className="text-muted-foreground text-[11px]">Not available</span>
+                          )}
+                        </div>
+
+                        {(candidate.linkedinUrl || candidate.portfolioUrl) && (
+                          <div className="sm:col-span-2 p-2.5 rounded bg-muted/20 border border-border/50 flex flex-wrap gap-4">
+                            {candidate.linkedinUrl && (
+                              <a
+                                href={candidate.linkedinUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-primary hover:underline text-xs flex items-center gap-1"
+                              >
+                                LinkedIn Profile <ExternalLink className="w-3 h-3" />
+                              </a>
+                            )}
+                            {candidate.portfolioUrl && (
+                              <a
+                                href={candidate.portfolioUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-primary hover:underline text-xs flex items-center gap-1"
+                              >
+                                Portfolio / GitHub <ExternalLink className="w-3 h-3" />
+                              </a>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </TabsContent>
+              )}
 
               {/* TAB 2: INTERVIEW PIPELINE ROUNDS */}
               <TabsContent value="rounds" className="space-y-4 pt-1">
@@ -654,14 +714,16 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
                       Structured interview rounds recorded for this candidate application.
                     </p>
                   </div>
-                  <Button
-                    variant="default"
-                    size="xs"
-                    onClick={() => setIsAddRoundOpen(true)}
-                    className="text-xs h-7 gap-1"
-                  >
-                    <Plus className="w-3 h-3" /> Add Stage Round
-                  </Button>
+                  {!isInterviewer && (
+                    <Button
+                      variant="default"
+                      size="xs"
+                      onClick={() => setIsAddRoundOpen(true)}
+                      className="text-xs h-7 gap-1"
+                    >
+                      <Plus className="w-3 h-3" /> Add Stage Round
+                    </Button>
+                  )}
                 </div>
 
                 {rounds.length === 0 ? (
@@ -696,10 +758,10 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
                             </span>
                             <span
                               className={`text-[10px] capitalize px-2 py-0.5 rounded border ${round.result === 'passed'
-                                  ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                                  : round.result === 'failed' || round.result === 'rejected'
-                                    ? 'border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400'
-                                    : 'border-border bg-muted text-muted-foreground'
+                                ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                                : round.result === 'failed' || round.result === 'rejected'
+                                  ? 'border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400'
+                                  : 'border-border bg-muted text-muted-foreground'
                                 }`}
                             >
                               Result: {round.result}
@@ -707,28 +769,66 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
                           </div>
 
                           <div className="flex items-center gap-1.5">
-                            <Button
-                              variant="outline"
-                              size="xs"
-                              onClick={() => handleOpenScoreRound(round)}
-                              className="text-xs h-7 gap-1"
-                            >
-                              <Pencil className="w-3 h-3" /> Score / Update
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="xs"
-                              onClick={() => setRoundToDeleteId(round.id)}
-                              disabled={deletingRoundId === round.id}
-                              className="text-xs h-7 text-destructive hover:bg-destructive/10"
-                            >
-                              <Trash2 className="w-3 h-3" />
-                            </Button>
+                            {!isInterviewer && (
+                              <Button
+                                variant="outline"
+                                size="xs"
+                                onClick={() => handleOpenRescheduleRound(round)}
+                                className="text-xs h-7 gap-1"
+                                title="Reschedule or update interview time"
+                              >
+                                <Calendar className="w-3 h-3 text-muted-foreground" />
+                                {round.scheduledAt ? 'Reschedule' : 'Schedule'}
+                              </Button>
+                            )}
+
+                            {(!isInterviewer ||
+                              (myInterviewer && round.interviewerId === myInterviewer.id) ||
+                              (user?.email &&
+                                round.interviewer?.email &&
+                                round.interviewer.email.toLowerCase() === user.email.toLowerCase())) ? (
+                              <Button
+                                variant="outline"
+                                size="xs"
+                                onClick={() => handleOpenScoreRound(round)}
+                                className="text-xs h-7 gap-1"
+                                title="Score round and enter evaluation feedback"
+                              >
+                                <Award className="w-3 h-3 text-primary" />
+                                {round.score ? 'Update Score' : 'Score Round'}
+                              </Button>
+                            ) : (
+                              <span className="text-[11px] text-muted-foreground italic px-2 py-0.5 rounded bg-muted/40 border border-border/40">
+                                Assigned to {round.interviewer?.name || interviewers.find((i) => i.id === round.interviewerId)?.name || 'another interviewer'}
+                              </span>
+                            )}
+
+                            {!isInterviewer && (
+                              <Button
+                                variant="ghost"
+                                size="xs"
+                                onClick={() => setRoundToDeleteId(round.id)}
+                                disabled={deletingRoundId === round.id}
+                                className="text-xs h-7 text-destructive hover:bg-destructive/10"
+                                title="Delete interview round"
+                              >
+                                <Trash2 className="w-3 h-3" />
+                              </Button>
+                            )}
                           </div>
                         </div>
 
                         {/* Round details grid */}
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] pt-1 border-t border-border/50 text-muted-foreground">
+                        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-[11px] pt-1 border-t border-border/50 text-muted-foreground">
+                          <div>
+                            <span className="block text-muted-foreground/80">Interviewer</span>
+                            <span className="font-medium text-foreground truncate block" title={round.interviewer?.name || interviewers.find((i) => i.id === round.interviewerId)?.name || 'Not assigned'}>
+                              {round.interviewer?.name ||
+                                interviewers.find((i) => i.id === round.interviewerId)?.name ||
+                                'Not assigned'}
+                            </span>
+                          </div>
+
                           <div>
                             <span className="block text-muted-foreground/80">Scheduled</span>
                             <span className="font-medium text-foreground">
@@ -789,138 +889,140 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
               </TabsContent>
 
               {/* TAB 3: FINAL DECISION & ACTIONS */}
-              <TabsContent value="decision" className="space-y-4 pt-1">
-                {/* Stage Quick Advance */}
-                <div className="rounded-lg border border-border bg-card p-4 space-y-3">
-                  <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                    Pipeline Progression
-                  </h4>
-                  <div className="flex flex-wrap gap-2">
-                    <Button
-                      variant="outline"
-                      size="xs"
-                      onClick={() => handleStatusChange('screening')}
-                      disabled={loading || candidate.status === 'screening'}
-                      className="text-xs"
-                    >
-                      Move to Screening
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="xs"
-                      onClick={() => handleStatusChange('interviewing')}
-                      disabled={loading || candidate.status === 'interviewing'}
-                      className="text-xs"
-                    >
-                      Advance to Interviewing
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="xs"
-                      onClick={() => handleStatusChange('in_review')}
-                      disabled={loading || candidate.status === 'in_review'}
-                      className="text-xs"
-                    >
-                      Set In Review
-                    </Button>
+              {!isInterviewer && (
+                <TabsContent value="decision" className="space-y-4 pt-1">
+                  {/* Stage Quick Advance */}
+                  <div className="rounded-lg border border-border bg-card p-4 space-y-3">
+                    <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      Pipeline Progression
+                    </h4>
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        variant="outline"
+                        size="xs"
+                        onClick={() => handleStatusChange('screening')}
+                        disabled={loading || candidate.status === 'screening'}
+                        className="text-xs"
+                      >
+                        Move to Screening
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="xs"
+                        onClick={() => handleStatusChange('interviewing')}
+                        disabled={loading || candidate.status === 'interviewing'}
+                        className="text-xs"
+                      >
+                        Advance to Interviewing
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="xs"
+                        onClick={() => handleStatusChange('in_review')}
+                        disabled={loading || candidate.status === 'in_review'}
+                        className="text-xs"
+                      >
+                        Set In Review
+                      </Button>
+                    </div>
                   </div>
-                </div>
 
-                {/* Final Decision Box */}
-                <div className="rounded-lg border border-border bg-card p-4 space-y-3">
-                  <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                    <Award className="w-3.5 h-3.5 text-primary" />
-                    Finalize Candidate Decision
-                  </h4>
-                  <p className="text-xs text-muted-foreground">
-                    Record formal candidate outcome and send notification email. Note: candidates must complete interview rounds before receiving an offer.
-                  </p>
+                  {/* Final Decision Box */}
+                  <div className="rounded-lg border border-border bg-card p-4 space-y-3">
+                    <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                      <Award className="w-3.5 h-3.5 text-primary" />
+                      Finalize Candidate Decision
+                    </h4>
+                    <p className="text-xs text-muted-foreground">
+                      Record formal candidate outcome and send notification email. Note: candidates must complete interview rounds before receiving an offer.
+                    </p>
 
-                  <div className="space-y-2 pt-1">
-                    <label className="text-xs font-medium text-foreground block">
-                      Target Decision
-                    </label>
-                    <div className="grid grid-cols-3 gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setDecision('selected')}
-                        className={`p-2 rounded-md border text-xs text-center font-medium transition-all ${decision === 'selected'
+                    <div className="space-y-2 pt-1">
+                      <label className="text-xs font-medium text-foreground block">
+                        Target Decision
+                      </label>
+                      <div className="grid grid-cols-3 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setDecision('selected')}
+                          className={`p-2 rounded-md border text-xs text-center font-medium transition-all ${decision === 'selected'
                             ? 'border-primary bg-primary/10 text-primary font-semibold shadow-sm'
                             : 'border-border bg-muted/20 text-muted-foreground hover:text-foreground'
-                          }`}
-                      >
-                        Offer / Selected
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setDecision('hired')}
-                        className={`p-2 rounded-md border text-xs text-center font-medium transition-all ${decision === 'hired'
+                            }`}
+                        >
+                          Offer / Selected
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDecision('hired')}
+                          className={`p-2 rounded-md border text-xs text-center font-medium transition-all ${decision === 'hired'
                             ? 'border-emerald-600 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-semibold shadow-sm'
                             : 'border-border bg-muted/20 text-muted-foreground hover:text-foreground'
-                          }`}
-                      >
-                        Direct Hire
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setDecision('rejected')}
-                        className={`p-2 rounded-md border text-xs text-center font-medium transition-all ${decision === 'rejected'
+                            }`}
+                        >
+                          Direct Hire
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDecision('rejected')}
+                          className={`p-2 rounded-md border text-xs text-center font-medium transition-all ${decision === 'rejected'
                             ? 'border-destructive bg-destructive/10 text-destructive font-semibold shadow-sm'
                             : 'border-border bg-muted/20 text-muted-foreground hover:text-foreground'
-                          }`}
+                            }`}
+                        >
+                          Reject
+                        </button>
+                      </div>
+
+                      <div className="space-y-1 pt-2">
+                        <label className="text-xs font-medium text-foreground block">
+                          Decision Notes & Rationale
+                        </label>
+                        <textarea
+                          className="w-full h-20 p-2.5 text-xs rounded-md border border-input bg-card text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                          placeholder="Candidate passed technical evaluations with high domain knowledge..."
+                          value={decisionNotes}
+                          onChange={(e) => setDecisionNotes(e.target.value)}
+                        />
+                      </div>
+
+                      <Button
+                        onClick={handleFinalizeDecision}
+                        disabled={submittingDecision}
+                        size="sm"
+                        className="text-xs w-full gap-1.5 mt-2"
                       >
-                        Reject
-                      </button>
+                        {submittingDecision && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                        Finalize & Confirm Decision
+                      </Button>
                     </div>
-
-                    <div className="space-y-1 pt-2">
-                      <label className="text-xs font-medium text-foreground block">
-                        Decision Notes & Rationale
-                      </label>
-                      <textarea
-                        className="w-full h-20 p-2.5 text-xs rounded-md border border-input bg-card text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                        placeholder="Candidate passed technical evaluations with high domain knowledge..."
-                        value={decisionNotes}
-                        onChange={(e) => setDecisionNotes(e.target.value)}
-                      />
-                    </div>
-
-                    <Button
-                      onClick={handleFinalizeDecision}
-                      disabled={submittingDecision}
-                      size="sm"
-                      className="text-xs w-full gap-1.5 mt-2"
-                    >
-                      {submittingDecision && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                      Finalize & Confirm Decision
-                    </Button>
                   </div>
-                </div>
 
-                {/* Danger Zone */}
-                <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h4 className="text-xs font-semibold text-destructive flex items-center gap-1.5">
-                        <AlertTriangle className="w-3.5 h-3.5" />
-                        Delete Candidate Application
-                      </h4>
-                      <p className="text-[11px] text-muted-foreground mt-0.5">
-                        Permanently delete this applicant and their associated interview records.
-                      </p>
+                  {/* Danger Zone */}
+                  <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h4 className="text-xs font-semibold text-destructive flex items-center gap-1.5">
+                          <AlertTriangle className="w-3.5 h-3.5" />
+                          Delete Candidate Application
+                        </h4>
+                        <p className="text-[11px] text-muted-foreground mt-0.5">
+                          Permanently delete this applicant and their associated interview records.
+                        </p>
+                      </div>
+                      <Button
+                        variant="destructive"
+                        size="xs"
+                        onClick={() => setIsDeleteAppConfirmOpen(true)}
+                        disabled={isDeleting}
+                        className="text-xs"
+                      >
+                        {isDeleting ? <Loader2 className="w-3 h-3 animate-spin" /> : 'Delete'}
+                      </Button>
                     </div>
-                    <Button
-                      variant="destructive"
-                      size="xs"
-                      onClick={() => setIsDeleteAppConfirmOpen(true)}
-                      disabled={isDeleting}
-                      className="text-xs"
-                    >
-                      {isDeleting ? <Loader2 className="w-3 h-3 animate-spin" /> : 'Delete'}
-                    </Button>
                   </div>
-                </div>
-              </TabsContent>
+                </TabsContent>
+              )}
             </Tabs>
 
             <DialogFooter className="pt-2 border-t border-border">
@@ -1028,35 +1130,123 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
         </DialogContent>
       </Dialog>
 
-      {/* SUB-MODAL: SCORE & UPDATE ROUND */}
-      <Dialog open={!!editingRound} onOpenChange={(open) => !open && setEditingRound(null)}>
+      {/* SUB-MODAL: RESCHEDULE INTERVIEW ROUND */}
+      <Dialog
+        open={!!reschedulingRound}
+        onOpenChange={(open) => !open && setReschedulingRound(null)}
+      >
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-sm font-semibold flex items-center gap-2">
+              <Calendar className="w-4 h-4 text-primary" />
+              {reschedulingRound?.scheduledAt ? 'Reschedule Round' : 'Schedule Round'}{' '}
+              {reschedulingRound?.roundNumber}:{' '}
+              {reschedulingRound?.roundDetails?.name || `Round ${reschedulingRound?.roundNumber}`}
+            </DialogTitle>
+          </DialogHeader>
+
+          <form onSubmit={handleSaveReschedule} className="space-y-3.5 text-xs pt-1">
+            <p className="text-[11px] text-muted-foreground leading-relaxed">
+              Update the interview date, time, and assigned interviewer. Candidate score rating and evaluation results will not be modified.
+            </p>
+
+            <div className="space-y-1">
+              <div className="flex items-center justify-between">
+                <label className="text-[11px] font-medium text-foreground">
+                  Scheduled Date & Time <span className="text-destructive">*</span>
+                </label>
+                <span className="text-[10px] text-muted-foreground">
+                  Local Time ({Intl.DateTimeFormat().resolvedOptions().timeZone})
+                </span>
+              </div>
+              <Input
+                type="datetime-local"
+                value={rescheduleScheduledAt}
+                onChange={(e) => setRescheduleScheduledAt(e.target.value)}
+                className="h-8 text-xs"
+                required
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-[11px] font-medium text-foreground">Assigned Interviewer</label>
+              <select
+                value={rescheduleInterviewerId || ''}
+                onChange={(e) =>
+                  setRescheduleInterviewerId(e.target.value ? Number(e.target.value) : undefined)
+                }
+                className="w-full h-8 text-xs rounded-md border border-input bg-card px-2 text-foreground"
+              >
+                <option value="">Auto-assign or None...</option>
+                {interviewers.map((int) => (
+                  <option key={int.id} value={int.id}>
+                    {int.name} ({int.roles.join(', ')})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-[11px] font-medium text-foreground">Round Schedule Status</label>
+              <select
+                value={rescheduleStatus}
+                onChange={(e) => setRescheduleStatus(e.target.value as any)}
+                className="w-full h-8 text-xs rounded-md border border-input bg-card px-2 text-foreground"
+              >
+                <option value="scheduled">Scheduled</option>
+                <option value="pending">Pending</option>
+                <option value="cancelled">Cancelled</option>
+              </select>
+            </div>
+
+            <DialogFooter className="pt-2">
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                onClick={() => setReschedulingRound(null)}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" size="xs" disabled={savingReschedule} className="gap-1">
+                {savingReschedule && <Loader2 className="w-3 h-3 animate-spin" />}
+                Save Schedule
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* SUB-MODAL: SCORE & EVALUATE ROUND */}
+      <Dialog open={!!scoringRound} onOpenChange={(open) => !open && setScoringRound(null)}>
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="text-sm font-semibold flex items-center gap-2">
               <Award className="w-4 h-4 text-primary" />
-              Score & Update Round {editingRound?.roundNumber}
+              Score & Evaluate Round {scoringRound?.roundNumber}:{' '}
+              {scoringRound?.roundDetails?.name || `Round ${scoringRound?.roundNumber}`}
             </DialogTitle>
           </DialogHeader>
 
-          <form onSubmit={handleSaveRound} className="space-y-3 text-xs pt-1">
+          <form onSubmit={handleSaveScore} className="space-y-3 text-xs pt-1">
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <label className="text-[11px] font-medium text-foreground">Status</label>
+                <label className="text-[11px] font-medium text-foreground">Score Rating</label>
                 <select
-                  value={roundStatus}
-                  onChange={(e) => setRoundStatus(e.target.value as any)}
+                  value={roundScore}
+                  onChange={(e) => setRoundScore(e.target.value as any)}
                   className="w-full h-8 text-xs rounded-md border border-input bg-card px-2 text-foreground"
                 >
-                  <option value="pending">Pending</option>
-                  <option value="scheduled">Scheduled</option>
-                  <option value="in_progress">In Progress</option>
-                  <option value="completed">Completed</option>
-                  <option value="cancelled">Cancelled</option>
+                  <option value="">Ungraded / No Score</option>
+                  <option value="Poor">Poor (Below Bar)</option>
+                  <option value="Average">Average (Borderline)</option>
+                  <option value="Good">Good (Meets Bar)</option>
+                  <option value="Excellent">Excellent (Strong Hire)</option>
                 </select>
               </div>
 
               <div className="space-y-1">
-                <label className="text-[11px] font-medium text-foreground">Result</label>
+                <label className="text-[11px] font-medium text-foreground">Round Outcome / Result</label>
                 <select
                   value={roundResult}
                   onChange={(e) => setRoundResult(e.target.value as any)}
@@ -1073,50 +1263,47 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <label className="text-[11px] font-medium text-foreground">Score Rating</label>
+                <label className="text-[11px] font-medium text-foreground">Round Status</label>
                 <select
-                  value={roundScore}
-                  onChange={(e) => setRoundScore(e.target.value as any)}
+                  value={roundStatus}
+                  onChange={(e) => setRoundStatus(e.target.value as any)}
                   className="w-full h-8 text-xs rounded-md border border-input bg-card px-2 text-foreground"
                 >
-                  <option value="Poor">Poor</option>
-                  <option value="Average">Average</option>
-                  <option value="Good">Good</option>
-                  <option value="Excellent">Excellent</option>
+                  <option value="completed">Completed</option>
+                  <option value="in_progress">In Progress</option>
+                  <option value="scheduled">Scheduled</option>
+                  <option value="pending">Pending</option>
+                  <option value="cancelled">Cancelled</option>
                 </select>
               </div>
 
               <div className="space-y-1">
-                <label className="text-[11px] font-medium text-foreground">Interviewer</label>
-                <select
-                  value={roundInterviewerId || ''}
-                  onChange={(e) =>
-                    setRoundInterviewerId(e.target.value ? Number(e.target.value) : undefined)
-                  }
-                  className="w-full h-8 text-xs rounded-md border border-input bg-card px-2 text-foreground"
-                >
-                  <option value="">None / Unassigned</option>
-                  {interviewers.map((int) => (
-                    <option key={int.id} value={int.id}>
-                      {int.name}
-                    </option>
-                  ))}
-                </select>
+                <label className="text-[11px] font-medium text-foreground">Evaluating Interviewer</label>
+                {isInterviewer ? (
+                  <div className="h-8 text-xs rounded-md border border-input bg-muted/40 px-2 flex items-center text-foreground font-medium">
+                    {scoringRound?.interviewer?.name || myInterviewer?.name || user?.name || user?.email}
+                  </div>
+                ) : (
+                  <select
+                    value={roundInterviewerId || ''}
+                    onChange={(e) =>
+                      setRoundInterviewerId(e.target.value ? Number(e.target.value) : undefined)
+                    }
+                    className="w-full h-8 text-xs rounded-md border border-input bg-card px-2 text-foreground"
+                  >
+                    <option value="">None / Unassigned</option>
+                    {interviewers.map((int) => (
+                      <option key={int.id} value={int.id}>
+                        {int.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
               </div>
             </div>
 
             <div className="space-y-1">
-              <label className="text-[11px] font-medium text-foreground">Scheduled Time</label>
-              <Input
-                type="datetime-local"
-                value={roundScheduledAt}
-                onChange={(e) => setRoundScheduledAt(e.target.value)}
-                className="h-8 text-xs"
-              />
-            </div>
-
-            <div className="space-y-1">
-              <label className="text-[11px] font-medium text-foreground">Interview Feedback & Notes</label>
+              <label className="text-[11px] font-medium text-foreground">Evaluation Feedback & Notes</label>
               <textarea
                 className="w-full h-20 p-2 text-xs rounded-md border border-input bg-card text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 placeholder="Candidate performed well on algorithms and coding tests..."
@@ -1130,13 +1317,13 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
                 type="button"
                 variant="ghost"
                 size="xs"
-                onClick={() => setEditingRound(null)}
+                onClick={() => setScoringRound(null)}
               >
                 Cancel
               </Button>
-              <Button type="submit" size="xs" disabled={updatingRound} className="gap-1">
-                {updatingRound && <Loader2 className="w-3 h-3 animate-spin" />}
-                Save Round
+              <Button type="submit" size="xs" disabled={savingScore} className="gap-1">
+                {savingScore && <Loader2 className="w-3 h-3 animate-spin" />}
+                Save Evaluation
               </Button>
             </DialogFooter>
           </form>

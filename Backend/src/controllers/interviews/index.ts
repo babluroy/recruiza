@@ -1,5 +1,7 @@
 import { Request, Response } from 'express';
 import { z } from 'zod';
+import { eq, and, or } from 'drizzle-orm';
+import { db, interviewers } from '../../db_schemas';
 import { sendSuccess, sendError } from '../../utils/responseHandler';
 import {
   getAllInterviews as getAllInterviewsService,
@@ -32,12 +34,47 @@ export const getAllInterviews = async (req: Request, res: Response) => {
     const applicationId = req.query.applicationId
       ? parseInt(req.query.applicationId as string, 10)
       : undefined;
-    const interviewerId = req.query.interviewerId
+    let interviewerId = req.query.interviewerId
       ? parseInt(req.query.interviewerId as string, 10)
       : undefined;
     const status = req.query.status as string | undefined;
+    const resultQuery = req.query.result as string | undefined;
     const page = req.query.page ? parseInt(req.query.page as string, 10) : 1;
     const limit = req.query.limit ? parseInt(req.query.limit as string, 10) : 20;
+
+    // If caller has role 'member' in this org and didn't specify an interviewerId,
+    // automatically scope to their interviewer profile in this org so they see only their interviews.
+    if (req.user && orgId && req.orgRole === 'member' && !interviewerId) {
+      const [interviewerRecord] = await db
+        .select({ id: interviewers.id })
+        .from(interviewers)
+        .where(
+          and(
+            eq(interviewers.orgId, orgId),
+            or(
+              eq(interviewers.userId, req.user.userId),
+              eq(interviewers.email, req.user.email.toLowerCase())
+            )
+          )
+        )
+        .limit(1);
+
+      if (interviewerRecord) {
+        interviewerId = interviewerRecord.id;
+      } else {
+        return sendSuccess(res, 200, 'Interviews retrieved successfully', {
+          interviews: [],
+          pagination: {
+            total: 0,
+            page: !isNaN(page) ? page : 1,
+            limit: !isNaN(limit) ? limit : 20,
+            totalPages: 1,
+            hasNextPage: false,
+            hasPrevPage: false,
+          },
+        });
+      }
+    }
 
     const result = await getAllInterviewsService({
       orgId,
@@ -45,6 +82,7 @@ export const getAllInterviews = async (req: Request, res: Response) => {
       applicationId: applicationId !== undefined && !isNaN(applicationId) ? applicationId : undefined,
       interviewerId: interviewerId !== undefined && !isNaN(interviewerId) ? interviewerId : undefined,
       status,
+      result: resultQuery,
       page: !isNaN(page) ? page : 1,
       limit: !isNaN(limit) ? limit : 20,
     });

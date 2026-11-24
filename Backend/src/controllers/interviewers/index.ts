@@ -1,4 +1,6 @@
 import { Request, Response } from 'express';
+import { eq, and, or } from 'drizzle-orm';
+import { db, interviewers } from '../../db_schemas';
 import { sendSuccess, sendError } from '../../utils/responseHandler';
 import {
   createInterviewer as createInterviewerService,
@@ -35,6 +37,9 @@ export const createInterviewer = async (req: Request, res: Response) => {
   } catch (error: any) {
     if (error.message?.includes('already exists')) {
       return sendError(res, 409, error.message);
+    }
+    if (error.message?.includes('does not have an account') || error.message?.includes('create an account first')) {
+      return sendError(res, 400, error.message);
     }
     return sendError(res, 500, error.message || 'Failed to create interviewer', error);
   }
@@ -177,5 +182,32 @@ export const deleteInterviewer = async (req: Request, res: Response) => {
     return sendSuccess(res, 200, 'Interviewer deleted successfully', deleted);
   } catch (error: any) {
     return sendError(res, 500, error.message || 'Failed to delete interviewer', error);
+  }
+};
+
+export const getMyInterviewerProfile = async (req: Request, res: Response) => {
+  try {
+    const orgId = req.orgId ?? (req.user?.orgId || undefined);
+    if (!req.user || !orgId) {
+      return sendError(res, 401, 'Unauthorized');
+    }
+
+    const [interviewer] = await db
+      .select()
+      .from(interviewers)
+      .where(
+        and(
+          eq(interviewers.orgId, orgId),
+          or(
+            eq(interviewers.userId, req.user.userId),
+            eq(interviewers.email, req.user.email.toLowerCase())
+          )
+        )
+      )
+      .limit(1);
+
+    return sendSuccess(res, 200, 'Interviewer profile retrieved', interviewer || null);
+  } catch (error: any) {
+    return sendError(res, 500, error.message || 'Failed to retrieve interviewer profile', error);
   }
 };

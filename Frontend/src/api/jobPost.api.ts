@@ -18,6 +18,10 @@ export const jobPostApi = {
     return api.get<any, ApiResponse<JobPost>>(`/job-posts/${id}`);
   },
 
+  getPublicById: async (id: number) => {
+    return api.get<any, ApiResponse<JobPost & { companyName?: string }>>(`/job-posts/public/${id}`);
+  },
+
   create: async (data: Partial<JobPost>) => {
     return api.post<any, ApiResponse<JobPost>>('/job-posts', data);
   },

@@ -12,6 +12,7 @@ export interface GetInterviewsParams {
   applicationId?: number;
   interviewerId?: number;
   status?: string;
+  result?: string;
   page?: number;
   limit?: number;
 }

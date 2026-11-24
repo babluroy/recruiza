@@ -48,7 +48,8 @@ export const preferredSlotsSchema = z.preprocess(
         })
         .transform((val) => new Date(val).toISOString())
     )
-    .length(3, 'Exactly 3 preferred interview date and time slots are required')
+    .min(1, 'At least 1 preferred interview date and time slot is required')
+    .max(3, 'At most 3 preferred interview slots can be selected')
     .superRefine((slots, ctx) => {
       const now = new Date();
       const maxDate = new Date(now);
@@ -90,9 +91,31 @@ export const preferredSlotsSchema = z.preprocess(
 export const createJobApplicationSchema = z.preprocess(
   (body: any) => {
     if (!body || typeof body !== 'object') return body;
+    let preferredSlots = body.preferredSlots ?? body.preferredInterviewSlots;
+    if (typeof preferredSlots === 'string' && preferredSlots.trim().startsWith('[')) {
+      try {
+        preferredSlots = JSON.parse(preferredSlots);
+      } catch {
+        // keep as is
+      }
+    }
+    // If not provided or empty array, generate 3 default slots in the next 1-3 business days
+    if (!preferredSlots || (Array.isArray(preferredSlots) && preferredSlots.length === 0)) {
+      const now = new Date();
+      const d1 = new Date(now);
+      d1.setDate(d1.getDate() + 1);
+      d1.setHours(10, 0, 0, 0);
+      const d2 = new Date(now);
+      d2.setDate(d2.getDate() + 2);
+      d2.setHours(14, 0, 0, 0);
+      const d3 = new Date(now);
+      d3.setDate(d3.getDate() + 3);
+      d3.setHours(16, 0, 0, 0);
+      preferredSlots = [d1.toISOString(), d2.toISOString(), d3.toISOString()];
+    }
     return {
       ...body,
-      preferredSlots: body.preferredSlots ?? body.preferredInterviewSlots,
+      preferredSlots,
     };
   },
   z.object({

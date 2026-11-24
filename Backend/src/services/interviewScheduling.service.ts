@@ -110,17 +110,33 @@ export const isSlotWithinAvailability = (
       if (availStartMins === null || availEndMins === null) continue;
 
       const slotEnd = new Date(slotEndMs);
-      if (slotStart.getUTCDay() !== targetDay) continue;
 
-      const slotStartMins = slotStart.getUTCHours() * 60 + slotStart.getUTCMinutes();
-      const slotEndMins = slotStartMins + durationMinutes;
+      // Check 1: Local / system timezone (matches when user & browser set local working hours)
+      const localDay = slotStart.getDay();
+      const localStartMins = slotStart.getHours() * 60 + slotStart.getMinutes();
+      const localEndMins = localStartMins + durationMinutes;
       if (
-        (slotEnd.getUTCDay() === targetDay || slotEndMins === 1440) &&
-        slotStartMins >= availStartMins &&
-        slotEndMins <= availEndMins
+        localDay === targetDay &&
+        (slotEnd.getDay() === targetDay || localEndMins === 1440) &&
+        localStartMins >= availStartMins &&
+        localEndMins <= availEndMins
       ) {
         return true;
       }
+
+      // Check 2: UTC timezone
+      const utcDay = slotStart.getUTCDay();
+      const utcStartMins = slotStart.getUTCHours() * 60 + slotStart.getUTCMinutes();
+      const utcEndMins = utcStartMins + durationMinutes;
+      if (
+        utcDay === targetDay &&
+        (slotEnd.getUTCDay() === targetDay || utcEndMins === 1440) &&
+        utcStartMins >= availStartMins &&
+        utcEndMins <= availEndMins
+      ) {
+        return true;
+      }
+
       continue;
     }
 
@@ -600,6 +616,93 @@ export const scheduleFirstRoundInterview = async (
     };
   }
 
+  // 6b. Fallback: If no strict recurring availability window matched (e.g. candidate picked from 5-day picker or cross-timezone),
+  // schedule with an eligible interviewer who has NO calendar booking conflict on that slot!
+  for (const candidateSlot of parsedSlots) {
+    const slotStartMs = candidateSlot.getTime();
+    const slotEndMs = slotStartMs + durationMinutes * 60_000;
+
+    const conflictFreeInterviewers = eligibleInterviewers.filter((interviewer) => {
+      const bookings = bookingsByInterviewer.get(interviewer.id) || [];
+      const hasConflict = bookings.some((b) =>
+        intervalsOverlap(slotStartMs, slotEndMs, b.start, b.end)
+      );
+      return !hasConflict;
+    });
+
+    if (conflictFreeInterviewers.length === 0) {
+      continue;
+    }
+
+    conflictFreeInterviewers.sort((a, b) => {
+      if (targetRound.interviewerId === a.id) return -1;
+      if (targetRound.interviewerId === b.id) return 1;
+      const aCount = bookingsByInterviewer.get(a.id)?.length ?? 0;
+      const bCount = bookingsByInterviewer.get(b.id)?.length ?? 0;
+      if (aCount !== bCount) return aCount - bCount;
+      return a.id - b.id;
+    });
+
+    const selectedInterviewer = conflictFreeInterviewers[0];
+
+    const [createdInterview] = await tx
+      .insert(interviews)
+      .values({
+        applicationId: params.applicationId,
+        applicationRoundId: targetRound.id,
+        jobPostId: params.jobPostId,
+        interviewerId: selectedInterviewer.id,
+        roundNumber: targetRound.roundNumber,
+        scheduledAt: candidateSlot,
+        durationMinutes,
+        status: 'scheduled',
+        candidateNotified: false,
+        interviewerNotified: false,
+        notes: `Automatically scheduled for ${roundName}`,
+      })
+      .returning();
+
+    await tx
+      .update(applicationInterviewRounds)
+      .set({
+        interviewerId: selectedInterviewer.id,
+        status: 'scheduled',
+        scheduledAt: candidateSlot,
+        updatedAt: new Date(),
+      })
+      .where(eq(applicationInterviewRounds.id, targetRound.id));
+
+    await tx
+      .update(jobApplications)
+      .set({
+        status: 'interviewing',
+        currentRoundNumber: targetRound.roundNumber,
+        updatedAt: new Date(),
+      })
+      .where(eq(jobApplications.id, params.applicationId));
+
+    return {
+      scheduled: true,
+      newlyScheduled: true,
+      status: 'scheduled',
+      message: `${roundName} scheduled successfully`,
+      interview: createdInterview,
+      interviewer: {
+        id: selectedInterviewer.id,
+        name: selectedInterviewer.name,
+        email: selectedInterviewer.email,
+        roles: selectedInterviewer.roles,
+      },
+      round: {
+        id: targetRound.id,
+        roundNumber: targetRound.roundNumber,
+        name: roundName,
+        durationMinutes,
+      },
+      jobTitle: jobPost.title,
+    };
+  }
+
   // No mutually available slot found — handle gracefully without creating a conflicting interview
   return {
     scheduled: false,
@@ -625,6 +728,7 @@ export interface GetInterviewsFilter {
   applicationId?: number;
   interviewerId?: number;
   status?: string;
+  result?: string;
   page?: number;
   limit?: number;
 }
@@ -649,6 +753,9 @@ export const getAllInterviews = async (filters: GetInterviewsFilter = {}) => {
   }
   if (filters.status) {
     conditions.push(eq(interviews.status, filters.status as any));
+  }
+  if (filters.result) {
+    conditions.push(eq(interviews.result, filters.result as any));
   }
 
   const whereClause = conditions.length > 0 ? and(...conditions) : undefined;

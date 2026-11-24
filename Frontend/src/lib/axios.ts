@@ -11,7 +11,7 @@ export const api = axios.create({
 
 // Request Interceptor: Attach JWT Token & Multi-tenant X-Org-Id
 api.interceptors.request.use((config) => {
-  const token = useAuthStore.getState().token;
+  const token = useAuthStore.getState().token || localStorage.getItem('auth_token');
   const currentOrg = useOrgStore.getState().currentOrg;
 
   if (token) {
@@ -34,7 +34,15 @@ api.interceptors.response.use(
   (error) => {
     if (error.response?.status === 401) {
       useAuthStore.getState().logout();
-      if (!window.location.pathname.startsWith('/login') && !window.location.pathname.startsWith('/register')) {
+      const isPublicPath =
+        window.location.pathname.startsWith('/login') ||
+        window.location.pathname.startsWith('/register') ||
+        window.location.pathname.startsWith('/apply') ||
+        window.location.pathname.includes('/apply') ||
+        window.location.pathname.startsWith('/oauth') ||
+        window.location.pathname.startsWith('/auth');
+
+      if (!isPublicPath) {
         window.location.href = '/login';
       }
     }

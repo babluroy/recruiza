@@ -1,10 +1,10 @@
 import bcrypt from 'bcryptjs';
-import { eq } from 'drizzle-orm';
+import { eq, sql, asc } from 'drizzle-orm';
 import { db, users, orgs, orgMembers, interviewers } from '../db_schemas';
 import { AuthUser, AuthTokenPayload } from '../types';
 import { generateToken } from '../utils/jwt';
 import { OAuthUserProfile } from './oauth.service';
-import { addOrgMember } from './orgMember.service';
+import { addOrgMember, getOrgMember } from './orgMember.service';
 
 export interface AuthResponseData {
   user: AuthUser;
@@ -46,8 +46,51 @@ export const formatUserResponse = (user: typeof users.$inferSelect): AuthUser =>
 
 
 export const getUserOrgRole = async (userId: number) => {
-  const result = await db.select().from(orgMembers).where(eq(orgMembers.userId, userId)).limit(1);
+  const result = await db
+    .select()
+    .from(orgMembers)
+    .where(eq(orgMembers.userId, userId))
+    .orderBy(
+      sql`CASE 
+        WHEN ${orgMembers.role} = 'owner' THEN 1 
+        WHEN ${orgMembers.role} = 'admin' THEN 2 
+        ELSE 3 
+      END`,
+      asc(orgMembers.id)
+    )
+    .limit(1);
   return result[0] || null;
+};
+
+export const linkInterviewerAndEnsureOrg = async (user: typeof users.$inferSelect): Promise<void> => {
+  try {
+    const normalizedEmail = user.email.toLowerCase();
+    const matchingInterviewers = await db
+      .select()
+      .from(interviewers)
+      .where(eq(interviewers.email, normalizedEmail));
+
+    for (const intr of matchingInterviewers) {
+      if (!intr.userId) {
+        await db
+          .update(interviewers)
+          .set({ userId: user.id, updatedAt: new Date() })
+          .where(eq(interviewers.id, intr.id));
+      }
+      if (intr.orgId) {
+        const existingMember = await getOrgMember(user.id, intr.orgId);
+        if (!existingMember) {
+          await addOrgMember({
+            userId: user.id,
+            orgId: intr.orgId,
+            role: 'member',
+          });
+        }
+      }
+    }
+  } catch (_err) {
+    // Non-blocking
+  }
 };
 
 const createTokenForUser = async (user: typeof users.$inferSelect): Promise<string> => {
@@ -83,6 +126,21 @@ export const registerUserWithPassword = async (
     })
     .returning();
 
+  // Link any pre-existing interviewer profile and assign org membership
+  await linkInterviewerAndEnsureOrg(newUser);
+
+  // Ensure user has at least one organization membership
+  const existingMembership = await getUserOrgRole(newUser.id);
+  if (!existingMembership) {
+    const defaultOrgName = `${email.toLowerCase().split('@')[0]}'s Workspace`;
+    const defaultOrgId = await createDefaultOrg(defaultOrgName);
+    await addOrgMember({
+      userId: newUser.id,
+      orgId: defaultOrgId,
+      role: 'owner',
+    });
+  }
+
   const token = await createTokenForUser(newUser);
 
   return {
@@ -109,6 +167,9 @@ export const loginUserWithPassword = async (
   if (!isPasswordValid) {
     throw new Error('Invalid email or password');
   }
+
+  // Ensure interviewer profile & org membership link is synced
+  await linkInterviewerAndEnsureOrg(user);
 
   const token = await createTokenForUser(user);
 
@@ -178,17 +239,21 @@ export const upsertOAuthUser = async (profile: OAuthUserProfile): Promise<AuthRe
     user = newUser;
   }
 
-  // Link user account to interviewer profile if exists
-  try {
-    await db
-      .update(interviewers)
-      .set({
-        userId: user.id,
-        updatedAt: new Date(),
-      })
-      .where(eq(interviewers.email, normalizedEmail));
-  } catch (_err) {
-    // Non-blocking
+  // Link user account to interviewer profile if exists and ensure org membership
+  await linkInterviewerAndEnsureOrg(user);
+
+  // Ensure user has at least one organization membership
+  const existingMembership = await getUserOrgRole(user.id);
+  if (!existingMembership) {
+    const defaultOrgName = profile.name
+      ? `${profile.name}'s Workspace`
+      : `${normalizedEmail.split('@')[0]}'s Workspace`;
+    const defaultOrgId = await createDefaultOrg(defaultOrgName);
+    await addOrgMember({
+      userId: user.id,
+      orgId: defaultOrgId,
+      role: 'owner',
+    });
   }
 
   const token = await createTokenForUser(user);
@@ -229,6 +294,21 @@ export const loginOrRegisterWithEmailId = async (email: string): Promise<AuthRes
       .returning();
 
     user = newUser;
+  }
+
+  // Link user account to interviewer profile if exists and ensure org membership
+  await linkInterviewerAndEnsureOrg(user);
+
+  // Ensure user has at least one organization membership
+  const existingMembership = await getUserOrgRole(user.id);
+  if (!existingMembership) {
+    const defaultOrgName = `${normalizedEmail.split('@')[0]}'s Workspace`;
+    const defaultOrgId = await createDefaultOrg(defaultOrgName);
+    await addOrgMember({
+      userId: user.id,
+      orgId: defaultOrgId,
+      role: 'owner',
+    });
   }
 
   const token = await createTokenForUser(user);

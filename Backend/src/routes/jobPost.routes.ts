@@ -3,12 +3,17 @@ import {
   createJobPost,
   getAllJobPosts,
   getJobPostById,
+  getPublicJobPostById,
   updateJobPost,
   deleteJobPost,
 } from '../controllers/jobPosts';
 import { authenticateToken, requireOrgContext } from '../middlewares/auth.middleware';
 
 const router = Router();
+
+// Public endpoints for candidates to view job details
+router.get('/public/:id', getPublicJobPostById);
+router.get('/:id/public', getPublicJobPostById);
 
 // Enforce authentication & tenant verification on all job post management endpoints
 router.use(authenticateToken, requireOrgContext);

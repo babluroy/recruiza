@@ -5,8 +5,10 @@ import {
   interviews,
   jobPosts,
   jobApplications,
+  users,
   InterviewerAvailabilitySlot,
 } from '../db_schemas';
+import { addOrgMember } from './orgMember.service';
 
 export interface CreateInterviewerInput {
   orgId?: number | null;
@@ -40,6 +42,20 @@ export const createInterviewer = async (input: CreateInterviewerInput) => {
     new Set(input.roles.map((r) => r.trim()).filter(Boolean))
   );
 
+  // 1. Verify that the user already has an account
+  const [existingUser] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.email, normalizedEmail))
+    .limit(1);
+
+  if (!existingUser) {
+    throw new Error(
+      `User with email "${normalizedEmail}" does not have an account. The interviewer must create an account first before being added.`
+    );
+  }
+
+  // 2. Check if interviewer profile already exists
   const [existing] = await db
     .select({ id: interviewers.id })
     .from(interviewers)
@@ -50,10 +66,20 @@ export const createInterviewer = async (input: CreateInterviewerInput) => {
     throw new Error(`Interviewer with email "${normalizedEmail}" already exists`);
   }
 
+  // 3. Ensure the user is added to the organization as a member
+  if (input.orgId) {
+    await addOrgMember({
+      userId: existingUser.id,
+      orgId: input.orgId,
+      role: 'member',
+    });
+  }
+
   const [created] = await db
     .insert(interviewers)
     .values({
       orgId: input.orgId ?? null,
+      userId: existingUser.id,
       name: input.name.trim(),
       email: normalizedEmail,
       roles: normalizedRoles,

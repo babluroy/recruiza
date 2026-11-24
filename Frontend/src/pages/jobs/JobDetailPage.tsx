@@ -25,6 +25,10 @@ import {
   ExternalLink,
   ChevronRight,
   UserPlus,
+  Globe,
+  Copy,
+  Check,
+  Share2,
 } from 'lucide-react';
 import {
   Dialog,
@@ -35,6 +39,8 @@ import {
 } from '../../components/ui/dialog';
 import { AddCandidateDialog } from '../../components/applications/AddCandidateDialog';
 import { CandidateDetailDialog } from '../../components/applications/CandidateDetailDialog';
+import { ShareJobModal } from '../../components/jobs/ShareJobModal';
+import { useOrgStore } from '../../store/orgStore';
 
 export const JobDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -53,6 +59,19 @@ export const JobDetailPage: React.FC = () => {
   // Delete modal state
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
+
+  // Public candidate link state
+  const [copiedLink, setCopiedLink] = useState(false);
+  const { currentOrg } = useOrgStore();
+  const [isShareModalOpen, setIsShareModalOpen] = useState(false);
+
+  const handleCopyLink = () => {
+    if (!job) return;
+    const url = `${window.location.origin}/apply/${job.id}`;
+    navigator.clipboard.writeText(url);
+    setCopiedLink(true);
+    setTimeout(() => setCopiedLink(false), 2000);
+  };
 
   const fetchJobData = async () => {
     if (!id) return;
@@ -178,7 +197,49 @@ export const JobDetailPage: React.FC = () => {
         </div>
 
         {/* Header Actions */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2 shrink-0 flex-wrap">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setIsShareModalOpen(true)}
+            className="text-xs gap-1.5 font-semibold text-primary border-primary/30 hover:bg-primary/10 cursor-pointer"
+            title="Share this job with pre-built caption on LinkedIn, WhatsApp, X, etc."
+          >
+            <Share2 className="w-3.5 h-3.5 text-primary" />
+            <span>Share & Caption</span>
+          </Button>
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleCopyLink}
+            className="text-xs gap-1.5"
+            title="Copy candidate public application link"
+          >
+            {copiedLink ? (
+              <>
+                <Check className="w-3.5 h-3.5 text-emerald-500" />
+                <span className="text-emerald-500 font-medium">Link Copied!</span>
+              </>
+            ) : (
+              <>
+                <Copy className="w-3.5 h-3.5" />
+                <span>Copy Link</span>
+              </>
+            )}
+          </Button>
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => window.open(`/apply/${job.id}`, '_blank')}
+            className="text-xs gap-1.5 text-primary hover:text-primary"
+            title="Open candidate public application page in new tab"
+          >
+            <ExternalLink className="w-3.5 h-3.5" />
+            <span>View Public Page</span>
+          </Button>
+
           <Button
             variant="outline"
             size="sm"
@@ -566,6 +627,14 @@ export const JobDetailPage: React.FC = () => {
         onOpenChange={setIsAddCandidateOpen}
         defaultJobPostId={job ? job.id : undefined}
         onSuccess={fetchJobData}
+      />
+
+      {/* Social & Platform Share Modal with Pre-Built Caption */}
+      <ShareJobModal
+        job={job}
+        isOpen={isShareModalOpen}
+        onClose={() => setIsShareModalOpen(false)}
+        companyName={currentOrg?.companyName || currentOrg?.name}
       />
     </div>
   );

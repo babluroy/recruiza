@@ -244,16 +244,34 @@ export const createJobApplication = async (input: CreateJobApplicationInput) => 
         .returning();
     }
 
+    // Fetch active interviewers assigned to this job post
+    const assignedInterviewers = await tx
+      .select({
+        interviewerId: jobPostInterviewers.interviewerId,
+      })
+      .from(jobPostInterviewers)
+      .innerJoin(interviewers, eq(jobPostInterviewers.interviewerId, interviewers.id))
+      .where(
+        and(
+          eq(jobPostInterviewers.jobPostId, input.jobPostId),
+          eq(interviewers.isActive, true)
+        )
+      );
+
     let initialRounds: (typeof applicationInterviewRounds.$inferSelect)[] = [];
 
     if (configuredRounds.length > 0) {
       initialRounds = await tx
         .insert(applicationInterviewRounds)
         .values(
-          configuredRounds.map((round) => ({
+          configuredRounds.map((round, idx) => ({
             applicationId: newApplication.id,
             roundId: round.id,
             roundNumber: round.roundNumber,
+            interviewerId:
+              assignedInterviewers.length > 0
+                ? assignedInterviewers[idx % assignedInterviewers.length].interviewerId
+                : null,
             status: 'pending' as RoundStatus,
             result: 'pending' as RoundResult,
           }))
@@ -828,6 +846,7 @@ export const getApplicationInterviewRounds = async (applicationId: number) => {
       applicationId: applicationInterviewRounds.applicationId,
       roundId: applicationInterviewRounds.roundId,
       roundNumber: applicationInterviewRounds.roundNumber,
+      interviewerId: applicationInterviewRounds.interviewerId,
       status: applicationInterviewRounds.status,
       result: applicationInterviewRounds.result,
       score: applicationInterviewRounds.score,
@@ -844,11 +863,21 @@ export const getApplicationInterviewRounds = async (applicationId: number) => {
         description: jobInterviewRounds.description,
         durationMinutes: jobInterviewRounds.durationMinutes,
       },
+      interviewer: {
+        id: interviewers.id,
+        name: interviewers.name,
+        email: interviewers.email,
+        roles: interviewers.roles,
+      },
     })
     .from(applicationInterviewRounds)
     .leftJoin(
       jobInterviewRounds,
       eq(applicationInterviewRounds.roundId, jobInterviewRounds.id)
+    )
+    .leftJoin(
+      interviewers,
+      eq(applicationInterviewRounds.interviewerId, interviewers.id)
     )
     .where(eq(applicationInterviewRounds.applicationId, applicationId))
     .orderBy(applicationInterviewRounds.roundNumber);
@@ -869,6 +898,7 @@ export const getApplicationInterviewRoundById = async (roundId: number) => {
       applicationId: applicationInterviewRounds.applicationId,
       roundId: applicationInterviewRounds.roundId,
       roundNumber: applicationInterviewRounds.roundNumber,
+      interviewerId: applicationInterviewRounds.interviewerId,
       status: applicationInterviewRounds.status,
       result: applicationInterviewRounds.result,
       score: applicationInterviewRounds.score,
@@ -885,6 +915,12 @@ export const getApplicationInterviewRoundById = async (roundId: number) => {
         description: jobInterviewRounds.description,
         durationMinutes: jobInterviewRounds.durationMinutes,
       },
+      interviewer: {
+        id: interviewers.id,
+        name: interviewers.name,
+        email: interviewers.email,
+        roles: interviewers.roles,
+      },
       application: {
         id: jobApplications.id,
         name: jobApplications.name,
@@ -898,6 +934,10 @@ export const getApplicationInterviewRoundById = async (roundId: number) => {
     .leftJoin(
       jobInterviewRounds,
       eq(applicationInterviewRounds.roundId, jobInterviewRounds.id)
+    )
+    .leftJoin(
+      interviewers,
+      eq(applicationInterviewRounds.interviewerId, interviewers.id)
     )
     .leftJoin(
       jobApplications,

@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { jobPostApi } from '../../api/jobPost.api';
-import { JobInterviewRound, EmploymentType, JobStatus, JobPost } from '../../types';
+import { interviewerApi } from '../../api/interviewer.api';
+import { extractArray } from '../../lib/utils';
+import { JobInterviewRound, EmploymentType, JobStatus, JobPost, Interviewer } from '../../types';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { JobFormSkeleton } from '../../components/shared/SkeletonLoaders';
@@ -14,6 +16,9 @@ import {
   AlertCircle,
   Loader2,
   Save,
+  Users,
+  Check,
+  CheckCircle2,
 } from 'lucide-react';
 
 const EMPLOYMENT_TYPES: EmploymentType[] = [
@@ -58,62 +63,97 @@ export const EditJobPage: React.FC = () => {
   // Interview Rounds
   const [rounds, setRounds] = useState<JobInterviewRound[]>([]);
 
+  // Interviewer Selection State
+  const [interviewers, setInterviewers] = useState<Interviewer[]>([]);
+  const [selectedInterviewerIds, setSelectedInterviewerIds] = useState<number[]>([]);
+  const [loadingInterviewers, setLoadingInterviewers] = useState(false);
+
+  const handleToggleInterviewer = (interviewerId: number) => {
+    setSelectedInterviewerIds((prev) =>
+      prev.includes(interviewerId)
+        ? prev.filter((id) => id !== interviewerId)
+        : [...prev, interviewerId]
+    );
+  };
+
   useEffect(() => {
     if (!id) return;
 
-    const fetchJob = async () => {
+    const fetchJobAndInterviewers = async () => {
       try {
         setLoadingJob(true);
+        setLoadingInterviewers(true);
         setError(null);
-        const res = await jobPostApi.getById(Number(id));
-        const raw = res as any;
-        const job = (raw?.data || raw) as JobPost;
 
-        if (job) {
-          setTitle(job.title || '');
-          setDescription(job.description || '');
-          setSkills(job.skills || '');
-          setLocation(job.location || 'Remote');
-          setSalary(job.salary || '');
-          setHideSalary(!!job.hideSalary);
-          setEmploymentType(job.employmentType || 'Full Time');
-          setStatus(job.status || 'published');
-          setMinExperienceYears(job.minExperienceYears ?? 0);
-          setNoticePeriod(job.noticePeriod || '');
+        const [jobRes, intrRes] = await Promise.allSettled([
+          jobPostApi.getById(Number(id)),
+          interviewerApi.getAll({ isActive: true, limit: 100 }),
+        ]);
 
-          if (job.applicationDeadline) {
-            const d = new Date(job.applicationDeadline);
-            if (!isNaN(d.getTime())) {
-              setApplicationDeadline(d.toISOString().split('T')[0]);
+        if (intrRes.status === 'fulfilled') {
+          const intrList = extractArray<Interviewer>(intrRes.value.data, 'interviewers');
+          setInterviewers(intrList);
+        }
+
+        if (jobRes.status === 'fulfilled') {
+          const raw = jobRes.value as any;
+          const job = (raw?.data || raw) as JobPost;
+
+          if (job) {
+            setTitle(job.title || '');
+            setDescription(job.description || '');
+            setSkills(job.skills || '');
+            setLocation(job.location || 'Remote');
+            setSalary(job.salary || '');
+            setHideSalary(!!job.hideSalary);
+            setEmploymentType(job.employmentType || 'Full Time');
+            setStatus(job.status || 'published');
+            setMinExperienceYears(job.minExperienceYears ?? 0);
+            setNoticePeriod(job.noticePeriod || '');
+
+            if (job.applicationDeadline) {
+              const d = new Date(job.applicationDeadline);
+              if (!isNaN(d.getTime())) {
+                setApplicationDeadline(d.toISOString().split('T')[0]);
+              }
             }
-          }
 
-          if (Array.isArray(job.rounds) && job.rounds.length > 0) {
-            setRounds(
-              job.rounds.map((r, idx) => ({
-                id: r.id,
-                roundNumber: r.roundNumber ?? idx + 1,
-                name: r.name || `Round ${idx + 1}`,
-                title: r.title || 'technical',
-                durationMinutes: r.durationMinutes || 45,
-                description: r.description || '',
-              }))
-            );
+            if (Array.isArray(job.rounds) && job.rounds.length > 0) {
+              setRounds(
+                job.rounds.map((r, idx) => ({
+                  id: r.id,
+                  roundNumber: r.roundNumber ?? idx + 1,
+                  name: r.name || `Round ${idx + 1}`,
+                  title: r.title || 'technical',
+                  durationMinutes: r.durationMinutes || 45,
+                  description: r.description || '',
+                }))
+              );
+            } else {
+              setRounds([]);
+            }
+
+            if (Array.isArray(job.interviewerIds) && job.interviewerIds.length > 0) {
+              setSelectedInterviewerIds(job.interviewerIds);
+            } else if (Array.isArray(job.interviewers) && job.interviewers.length > 0) {
+              setSelectedInterviewerIds(job.interviewers.map((i: any) => i.id || i.interviewerId));
+            }
           } else {
-            setRounds([]);
+            setError('Job post not found');
           }
         } else {
-          setError('Job post not found');
+          setError('Failed to load job post details');
         }
       } catch (err: any) {
-        console.error('Failed to load job post', err);
+        console.error('Failed to load job post or interviewers', err);
         setError(err.response?.data?.message || err.message || 'Failed to load job post');
       } finally {
         setLoadingJob(false);
+        setLoadingInterviewers(false);
       }
     };
 
-    fetchJob();
+    fetchJobAndInterviewers();
   }, [id]);
 
   const handleAddRound = () => {
@@ -159,6 +199,10 @@ export const EditJobPage: React.FC = () => {
       setError('Job description is required');
       return;
     }
+    if (selectedInterviewerIds.length === 0) {
+      setError('Please select at least one interviewer for this job post');
+      return;
+    }
 
     try {
       setSubmitting(true);
@@ -178,6 +222,7 @@ export const EditJobPage: React.FC = () => {
         applicationDeadline: applicationDeadline ? new Date(applicationDeadline).toISOString() : null,
         rounds,
         interviewRounds: rounds.length > 0 ? rounds.length : 1,
+        interviewerIds: selectedInterviewerIds,
       };
 
       await jobPostApi.update(Number(id), payload);
@@ -581,6 +626,141 @@ export const EditJobPage: React.FC = () => {
                   </div>
                 </div>
               ))}
+            </div>
+          )}
+        </div>
+
+        {/* Section 4: Assign Interviewers */}
+        <div className="rounded-lg border border-border bg-card p-5 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border/60 pb-2">
+            <div>
+              <h2 className="text-sm font-semibold text-foreground flex items-center gap-2">
+                <Users className="w-4 h-4 text-primary" />
+                Assign Interviewers <span className="text-destructive">*</span>
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                Select the team members who will conduct interviews for this position. Their schedule availability will be used for candidate booking.
+              </p>
+            </div>
+
+            {interviewers.length > 0 && (
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="text-xs h-7 px-2"
+                  onClick={() => setSelectedInterviewerIds(interviewers.map((i) => i.id))}
+                >
+                  Select All
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="text-xs h-7 px-2 text-muted-foreground"
+                  onClick={() => setSelectedInterviewerIds([])}
+                >
+                  Clear
+                </Button>
+              </div>
+            )}
+          </div>
+
+          {loadingInterviewers ? (
+            <div className="py-8 text-center text-xs text-muted-foreground">
+              <Loader2 className="w-4 h-4 animate-spin inline-block mr-1.5" />
+              Loading organization interviewers...
+            </div>
+          ) : interviewers.length === 0 ? (
+            <div className="rounded-md border border-dashed border-border/80 p-8 text-center space-y-2 bg-muted/10">
+              <Users className="w-8 h-8 mx-auto text-muted-foreground/60" />
+              <h4 className="text-xs font-medium text-foreground">No interviewers configured</h4>
+              <p className="text-[11px] text-muted-foreground max-w-sm mx-auto">
+                No active interviewers were found in your organization. Please add interviewers in the Interviewers section to assign them here.
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => navigate('/interviewers')}
+                className="text-xs mt-2"
+              >
+                Go to Interviewers Page
+              </Button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {interviewers.map((intr) => {
+                const isSelected = selectedInterviewerIds.includes(intr.id);
+                const hasSchedule = Array.isArray(intr.availability) && intr.availability.length > 0;
+
+                return (
+                  <div
+                    key={intr.id}
+                    onClick={() => handleToggleInterviewer(intr.id)}
+                    className={`p-3.5 rounded-xl border text-left cursor-pointer transition-all flex items-start gap-3 select-none ${
+                      isSelected
+                        ? 'border-primary bg-primary/5 ring-1 ring-primary/30 shadow-2xs'
+                        : 'border-border bg-muted/20 hover:border-border/90 hover:bg-muted/40'
+                    }`}
+                  >
+                    <div
+                      className={`w-4 h-4 rounded mt-0.5 flex items-center justify-center border transition-all ${
+                        isSelected
+                          ? 'bg-primary border-primary text-primary-foreground'
+                          : 'border-border bg-card'
+                      }`}
+                    >
+                      {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
+                    </div>
+
+                    <div className="space-y-1 min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-xs font-semibold text-foreground truncate">
+                          {intr.name}
+                        </span>
+                        {hasSchedule ? (
+                          <span className="text-[10px] text-emerald-600 bg-emerald-500/10 px-1.5 py-0.2 rounded border border-emerald-500/20 font-medium shrink-0">
+                            Schedule Set
+                          </span>
+                        ) : (
+                          <span className="text-[10px] text-muted-foreground bg-muted px-1.5 py-0.2 rounded font-medium shrink-0">
+                            Open schedule
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="text-[11px] text-muted-foreground truncate">{intr.email}</div>
+
+                      {intr.roles && intr.roles.length > 0 && (
+                        <div className="flex flex-wrap gap-1 pt-1">
+                          {intr.roles.slice(0, 2).map((r, i) => (
+                            <span
+                              key={i}
+                              className="px-1.5 py-0.5 rounded text-[10px] bg-secondary text-secondary-foreground border border-border/50"
+                            >
+                              {r}
+                            </span>
+                          ))}
+                          {intr.roles.length > 2 && (
+                            <span className="text-[10px] text-muted-foreground">
+                              +{intr.roles.length - 2}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {selectedInterviewerIds.length > 0 && (
+            <div className="text-xs text-muted-foreground flex items-center gap-1.5 pt-1">
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+              <span>{selectedInterviewerIds.length} interviewer(s) assigned to this job post</span>
             </div>
           )}
         </div>

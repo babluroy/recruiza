@@ -1,4 +1,6 @@
 import { Request, Response } from 'express';
+import { eq, and, or } from 'drizzle-orm';
+import { db, interviewers } from '../../db_schemas';
 import { sendSuccess, sendError } from '../../utils/responseHandler';
 import { uploadResumeToStorage, deleteResumeFromStorage } from '../../services/storage.service';
 import {
@@ -460,6 +462,49 @@ export const updateApplicationInterviewRound = async (req: Request, res: Respons
       return sendError(res, 403, 'Forbidden: You do not have access to modify this interview round');
     }
 
+    // If caller is a regular member (interviewer), ensure they can only score their assigned round
+    if (req.orgRole === 'member') {
+      const [interviewerRecord] = await db
+        .select({ id: interviewers.id, email: interviewers.email })
+        .from(interviewers)
+        .where(
+          and(
+            eq(interviewers.orgId, orgId!),
+            or(
+              eq(interviewers.userId, req.user!.userId),
+              eq(interviewers.email, req.user!.email.toLowerCase())
+            )
+          )
+        )
+        .limit(1);
+
+      const isAssigned =
+        interviewerRecord &&
+        (existingRound.interviewerId === interviewerRecord.id ||
+          (existingRound.interviewer?.email &&
+            existingRound.interviewer.email.toLowerCase() === interviewerRecord.email.toLowerCase()));
+
+      if (!isAssigned) {
+        return sendError(
+          res,
+          403,
+          'Forbidden: You are only allowed to score and evaluate the interview round assigned to you'
+        );
+      }
+
+      // Interviewers are only allowed to submit score, result, feedback, status, and completedAt
+      const allowedData = {
+        score: parseResult.data.score,
+        result: parseResult.data.result,
+        status: parseResult.data.status,
+        feedback: parseResult.data.feedback,
+        completedAt: parseResult.data.completedAt,
+      };
+
+      const updated = await updateApplicationInterviewRoundService(roundId, allowedData);
+      return sendSuccess(res, 200, 'Interview round evaluated successfully', updated);
+    }
+
     const updated = await updateApplicationInterviewRoundService(roundId, parseResult.data);
     return sendSuccess(res, 200, 'Interview round updated successfully', updated);
   } catch (error: any) {
@@ -469,6 +514,9 @@ export const updateApplicationInterviewRound = async (req: Request, res: Respons
 
 export const deleteApplicationInterviewRound = async (req: Request, res: Response) => {
   try {
+    if (req.orgRole === 'member') {
+      return sendError(res, 403, 'Forbidden: Only organization admins can delete interview rounds');
+    }
     const roundId = parseInt((req.params.roundId || req.params.id) as string, 10);
     if (isNaN(roundId)) {
       return sendError(res, 400, 'Invalid interview round ID');

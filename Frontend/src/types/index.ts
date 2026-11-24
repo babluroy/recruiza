@@ -82,6 +82,8 @@ export interface JobPost {
   createdAt: string;
   updatedAt: string;
   rounds?: JobInterviewRound[];
+  interviewerIds?: number[];
+  interviewers?: Interviewer[];
 }
 
 export interface PaginationInfo {
@@ -165,6 +167,12 @@ export interface ApplicationInterviewRound {
     description?: string;
     durationMinutes: number;
   };
+  interviewer?: {
+    id: number;
+    name: string;
+    email: string;
+    roles?: string[];
+  } | null;
   application?: {
     id: number;
     name: string;

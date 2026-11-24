@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { authApi } from '../../api/auth.api';
 import { useAuthStore } from '../../store/authStore';
 import { useOrgStore } from '../../store/orgStore';
@@ -16,13 +16,16 @@ import {
 
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const setAuth = useAuthStore((state) => state.setAuth);
   const setCurrentOrg = useOrgStore((state) => state.setCurrentOrg);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(
+    searchParams.get('error') || searchParams.get('error_description') || null
+  );
 
   // Magic link state
   const [magicModalOpen, setMagicModalOpen] = useState(false);
@@ -41,7 +44,8 @@ export const LoginPage: React.FC = () => {
         if (res.data.organization) {
           setCurrentOrg(res.data.organization);
         }
-        navigate('/dashboard');
+        const targetRoute = res.data.organization?.role === 'member' ? '/interviews' : '/dashboard';
+        navigate(targetRoute);
       }
     } catch (err: any) {
       setError(err.message || 'Invalid credentials');

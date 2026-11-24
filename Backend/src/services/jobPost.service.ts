@@ -1,4 +1,4 @@
-import { eq, and, ilike, desc, count, inArray } from 'drizzle-orm';
+import { eq, and, ilike, desc, count, inArray, isNotNull } from 'drizzle-orm';
 import {
   db,
   jobPosts,
@@ -6,7 +6,10 @@ import {
   jobRoundInterviewers,
   jobPostInterviewers,
   interviewers,
+  interviews,
+  applicationInterviewRounds,
   users,
+  orgs,
 } from '../db_schemas';
 
 export interface InterviewRoundInterviewerInput {
@@ -472,6 +475,133 @@ export const getJobPostById = async (id: number) => {
     interviewerIds: assignedInterviewers.map((i) => i.id),
     interviewers: assignedInterviewers,
     rounds: roundsWithInterviewers,
+  };
+};
+
+export const getPublicJobPostById = async (id: number) => {
+  const [jobPost] = await db
+    .select({
+      id: jobPosts.id,
+      orgId: jobPosts.orgId,
+      title: jobPosts.title,
+      description: jobPosts.description,
+      skills: jobPosts.skills,
+      minExperienceYears: jobPosts.minExperienceYears,
+      noticePeriod: jobPosts.noticePeriod,
+      salary: jobPosts.salary,
+      location: jobPosts.location,
+      employmentType: jobPosts.employmentType,
+      status: jobPosts.status,
+      interviewRounds: jobPosts.interviewRounds,
+      hideSalary: jobPosts.hideSalary,
+      applicationDeadline: jobPosts.applicationDeadline,
+      createdAt: jobPosts.createdAt,
+    })
+    .from(jobPosts)
+    .where(eq(jobPosts.id, id))
+    .limit(1);
+
+  if (!jobPost) return null;
+
+  // Fetch organization info
+  const [org] = await db
+    .select({
+      companyName: orgs.companyName,
+    })
+    .from(orgs)
+    .where(eq(orgs.id, jobPost.orgId))
+    .limit(1);
+
+  // Fetch assigned active interviewers' availability for this job post
+  const assignedInterviewers = await db
+    .select({
+      id: interviewers.id,
+      availability: interviewers.availability,
+    })
+    .from(jobPostInterviewers)
+    .innerJoin(interviewers, eq(jobPostInterviewers.interviewerId, interviewers.id))
+    .where(and(eq(jobPostInterviewers.jobPostId, id), eq(interviewers.isActive, true)));
+
+  const rawAvailability = assignedInterviewers
+    .flatMap((i) => i.availability || [])
+    .filter(Boolean);
+
+  const interviewerIds = assignedInterviewers.map((i) => i.id);
+
+  // Fetch active bookings for these interviewers to prevent double booking
+  const bookedSlots: Array<{ start: string; end: string; interviewerId: number }> = [];
+
+  if (interviewerIds.length > 0) {
+    const activeInterviews = await db
+      .select({
+        interviewerId: interviews.interviewerId,
+        scheduledAt: interviews.scheduledAt,
+        durationMinutes: interviews.durationMinutes,
+      })
+      .from(interviews)
+      .where(
+        and(
+          inArray(interviews.interviewerId, interviewerIds),
+          inArray(interviews.status, ['scheduled', 'confirmed', 'in_progress'])
+        )
+      );
+
+    const activeRounds = await db
+      .select({
+        interviewerId: applicationInterviewRounds.interviewerId,
+        scheduledAt: applicationInterviewRounds.scheduledAt,
+        durationMinutes: jobInterviewRounds.durationMinutes,
+      })
+      .from(applicationInterviewRounds)
+      .leftJoin(
+        jobInterviewRounds,
+        eq(applicationInterviewRounds.roundId, jobInterviewRounds.id)
+      )
+      .where(
+        and(
+          inArray(applicationInterviewRounds.interviewerId, interviewerIds),
+          inArray(applicationInterviewRounds.status, ['scheduled', 'in_progress']),
+          isNotNull(applicationInterviewRounds.scheduledAt)
+        )
+      );
+
+    for (const item of activeInterviews) {
+      if (!item.scheduledAt) continue;
+      const startMs = item.scheduledAt.getTime();
+      const endMs = startMs + (item.durationMinutes || 60) * 60_000;
+      bookedSlots.push({
+        start: new Date(startMs).toISOString(),
+        end: new Date(endMs).toISOString(),
+        interviewerId: item.interviewerId,
+      });
+    }
+
+    for (const item of activeRounds) {
+      if (!item.scheduledAt || !item.interviewerId) continue;
+      const startMs = item.scheduledAt.getTime();
+      const endMs = startMs + (item.durationMinutes || 60) * 60_000;
+      bookedSlots.push({
+        start: new Date(startMs).toISOString(),
+        end: new Date(endMs).toISOString(),
+        interviewerId: item.interviewerId,
+      });
+    }
+  }
+
+  return {
+    ...jobPost,
+    companyName: org?.companyName || 'Hiring Organization',
+    hideSalary: !!jobPost.hideSalary,
+    hide_salary: !!jobPost.hideSalary,
+    salary: jobPost.hideSalary ? null : jobPost.salary,
+    salaryRange: jobPost.hideSalary ? null : jobPost.salary,
+    assignedInterviewersCount: assignedInterviewers.length,
+    assignedInterviewers: assignedInterviewers.map((i) => ({
+      id: i.id,
+      availability: i.availability || [],
+    })),
+    interviewerAvailability: rawAvailability,
+    bookedSlots,
   };
 };
 

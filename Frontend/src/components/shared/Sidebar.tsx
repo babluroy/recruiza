@@ -9,10 +9,12 @@ import {
   Settings,
   Sparkles,
   PanelLeftClose,
+  User,
 } from 'lucide-react';
 import { OrgSwitcher } from './OrgSwitcher';
 import { cn } from '../../lib/utils';
 import { useSidebarStore } from '../../store/sidebarStore';
+import { useOrgStore } from '../../store/orgStore';
 
 interface NavSection {
   title: string;
@@ -50,7 +52,27 @@ interface SidebarProps {
 
 export const Sidebar: React.FC<SidebarProps> = ({ onMobileClose, isMobile = false }) => {
   const { isCollapsed, toggleSidebar } = useSidebarStore();
+  const { currentOrg } = useOrgStore();
   const collapsed = isMobile ? false : isCollapsed;
+
+  const isInterviewer = currentOrg?.role === 'member';
+
+  const sectionsToRender: NavSection[] = isInterviewer
+    ? [
+        {
+          title: 'Interviews',
+          items: [
+            { to: '/interviews', label: 'My Interviews', icon: CalendarCheck },
+          ],
+        },
+        {
+          title: 'Account',
+          items: [
+            { to: '/profile', label: 'Profile', icon: User },
+          ],
+        },
+      ]
+    : navSections;
 
   return (
     <aside
@@ -87,7 +109,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onMobileClose, isMobile = fals
 
         {/* Nav Sections */}
         <nav className="space-y-3 pt-1">
-          {navSections.map((section, idx) => (
+          {sectionsToRender.map((section, idx) => (
             <div key={section.title} className="space-y-0.5">
               {collapsed ? (
                 idx > 0 && <div className="h-px bg-sidebar-border/80 my-2 mx-1" />

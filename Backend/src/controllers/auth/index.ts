@@ -87,22 +87,25 @@ export const getGoogleUrl = async (_req: Request, res: Response) => {
 
 export const googleCallback = async (req: Request, res: Response) => {
   try {
+    const errorParam = (req.query.error || req.query.error_description) as string;
+    if (errorParam) {
+      return res.redirect(`${config.frontendUrl}/login?error=${encodeURIComponent(errorParam)}`);
+    }
+
     const code = req.query.code as string;
     if (!code) {
-      return sendError(res, 400, 'Authorization code is missing');
+      return res.redirect(`${config.frontendUrl}/login?error=${encodeURIComponent('Authorization code is missing')}`);
     }
 
     const googleProfile = await getGoogleUserFromCode(code);
     const authData = await upsertOAuthUser(googleProfile);
 
-    if (req.headers.accept?.includes('text/html') || req.query.redirect === 'true') {
-      const redirectUrl = `${config.frontendUrl}/oauth/callback?token=${authData.token}&provider=google`;
-      return res.redirect(redirectUrl);
-    }
-
-    return sendSuccess(res, 200, 'Google OAuth signup/login successful', authData);
+    const userJson = encodeURIComponent(JSON.stringify(authData.user));
+    const redirectUrl = `${config.frontendUrl}/oauth/callback?token=${authData.token}&user=${userJson}&provider=google`;
+    return res.redirect(redirectUrl);
   } catch (error: any) {
-    return sendError(res, 400, 'Google OAuth authentication failed', error.response?.data || error.message);
+    const msg = error.response?.data?.error_description || error.response?.data?.error || error.message || 'Google OAuth authentication failed';
+    return res.redirect(`${config.frontendUrl}/login?error=${encodeURIComponent(msg)}`);
   }
 };
 
@@ -134,22 +137,25 @@ export const getOutlookUrl = async (_req: Request, res: Response) => {
 
 export const outlookCallback = async (req: Request, res: Response) => {
   try {
+    const errorParam = (req.query.error || req.query.error_description) as string;
+    if (errorParam) {
+      return res.redirect(`${config.frontendUrl}/login?error=${encodeURIComponent(errorParam)}`);
+    }
+
     const code = req.query.code as string;
     if (!code) {
-      return sendError(res, 400, 'Authorization code is missing');
+      return res.redirect(`${config.frontendUrl}/login?error=${encodeURIComponent('Authorization code is missing')}`);
     }
 
     const outlookProfile = await getOutlookUserFromCode(code);
     const authData = await upsertOAuthUser(outlookProfile);
 
-    if (req.headers.accept?.includes('text/html') || req.query.redirect === 'true') {
-      const redirectUrl = `${config.frontendUrl}/oauth/callback?token=${authData.token}&provider=outlook`;
-      return res.redirect(redirectUrl);
-    }
-
-    return sendSuccess(res, 200, 'Outlook OAuth signup/login successful', authData);
+    const userJson = encodeURIComponent(JSON.stringify(authData.user));
+    const redirectUrl = `${config.frontendUrl}/oauth/callback?token=${authData.token}&user=${userJson}&provider=outlook`;
+    return res.redirect(redirectUrl);
   } catch (error: any) {
-    return sendError(res, 400, 'Outlook OAuth authentication failed', error.response?.data || error.message);
+    const msg = error.response?.data?.error_description || error.response?.data?.error || error.message || 'Outlook OAuth authentication failed';
+    return res.redirect(`${config.frontendUrl}/login?error=${encodeURIComponent(msg)}`);
   }
 };
 

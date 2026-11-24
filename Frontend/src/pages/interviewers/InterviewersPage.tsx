@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useOrgStore } from '../../store/orgStore';
 import { interviewerApi } from '../../api/interviewer.api';
 import { Interviewer, InterviewerAvailabilitySlot, PaginationInfo } from '../../types';
 import { Button } from '../../components/ui/button';
@@ -41,6 +42,7 @@ const DAYS_OF_WEEK = [
 ];
 
 export const InterviewersPage: React.FC = () => {
+  const { currentOrg } = useOrgStore();
   const [interviewers, setInterviewers] = useState<Interviewer[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
@@ -57,6 +59,7 @@ export const InterviewersPage: React.FC = () => {
   const [email, setEmail] = useState('');
   const [roles, setRoles] = useState('Frontend, FullStack, System Design');
   const [submitting, setSubmitting] = useState(false);
+  const [addError, setAddError] = useState<string | null>(null);
 
   // Edit modal state
   const [editingInterviewer, setEditingInterviewer] = useState<Interviewer | null>(null);
@@ -106,20 +109,21 @@ export const InterviewersPage: React.FC = () => {
     }
   };
 
-  // Reset to page 1 when search or filter changes
+  // Reset to page 1 when search or filter changes or org changes
   useEffect(() => {
     setPage(1);
-  }, [searchQuery, filterActive]);
+  }, [searchQuery, filterActive, currentOrg?.id]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
       fetchInterviewers();
     }, 250);
     return () => clearTimeout(timer);
-  }, [searchQuery, filterActive, page, limit]);
+  }, [searchQuery, filterActive, page, limit, currentOrg?.id]);
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
+    setAddError(null);
     try {
       setSubmitting(true);
       await interviewerApi.create({
@@ -130,10 +134,12 @@ export const InterviewersPage: React.FC = () => {
       setIsAddModalOpen(false);
       setName('');
       setEmail('');
+      setAddError(null);
       fetchInterviewers();
     } catch (err: any) {
       console.error('Failed to create interviewer', err);
-      alert(err.response?.data?.message || err.message || 'Failed to create interviewer');
+      const msg = err.response?.data?.message || err.message || 'Failed to create interviewer';
+      setAddError(msg);
     } finally {
       setSubmitting(false);
     }
@@ -501,7 +507,13 @@ export const InterviewersPage: React.FC = () => {
       )}
 
       {/* Add Interviewer Modal */}
-      <Dialog open={isAddModalOpen} onOpenChange={setIsAddModalOpen}>
+      <Dialog
+        open={isAddModalOpen}
+        onOpenChange={(open) => {
+          setIsAddModalOpen(open);
+          if (!open) setAddError(null);
+        }}
+      >
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>Add New Interviewer</DialogTitle>
@@ -511,6 +523,20 @@ export const InterviewersPage: React.FC = () => {
           </DialogHeader>
 
           <form onSubmit={handleCreate} className="space-y-3.5 pt-1">
+            <div className="p-2.5 text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-md flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+              <span>
+                <strong>Note:</strong> The interviewer must already have a registered account on the platform with this email address before being added.
+              </span>
+            </div>
+
+            {addError && (
+              <div className="p-2.5 text-xs text-destructive bg-destructive/10 border border-destructive/20 rounded-md flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>{addError}</span>
+              </div>
+            )}
+
             <div>
               <label className="text-xs font-medium block mb-1 text-foreground">
                 Full Name *
@@ -518,7 +544,10 @@ export const InterviewersPage: React.FC = () => {
               <Input
                 placeholder="Alex Rivers"
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  if (addError) setAddError(null);
+                }}
                 required
               />
             </div>
@@ -531,7 +560,10 @@ export const InterviewersPage: React.FC = () => {
                 type="email"
                 placeholder="alex@company.com"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (addError) setAddError(null);
+                }}
                 required
               />
             </div>

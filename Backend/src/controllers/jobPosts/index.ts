@@ -4,6 +4,7 @@ import {
   createJobPost as createJobPostService,
   getAllJobPosts as getAllJobPostsService,
   getJobPostById as getJobPostByIdService,
+  getPublicJobPostById as getPublicJobPostByIdService,
   updateJobPost as updateJobPostService,
   deleteJobPost as deleteJobPostService,
 } from '../../services/jobPost.service';
@@ -98,6 +99,24 @@ export const getJobPostById = async (req: Request, res: Response) => {
     return sendSuccess(res, 200, 'Job post retrieved successfully', jobPost);
   } catch (error: any) {
     return sendError(res, 500, error.message || 'Failed to retrieve job post', error);
+  }
+};
+
+export const getPublicJobPostById = async (req: Request, res: Response) => {
+  try {
+    const id = parseInt(req.params.id as string, 10);
+    if (isNaN(id)) {
+      return sendError(res, 400, 'Invalid job post ID');
+    }
+
+    const jobPost = await getPublicJobPostByIdService(id);
+    if (!jobPost) {
+      return sendError(res, 404, 'Job post not found');
+    }
+
+    return sendSuccess(res, 200, 'Public job post retrieved successfully', jobPost);
+  } catch (error: any) {
+    return sendError(res, 500, error.message || 'Failed to retrieve public job post', error);
   }
 };
 
