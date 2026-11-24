@@ -11,7 +11,6 @@ import {
   ArrowLeft,
   Briefcase,
   MapPin,
-  DollarSign,
   Clock,
   Award,
   Calendar,
@@ -29,6 +28,7 @@ import {
   Copy,
   Check,
   Share2,
+  Banknote
 } from 'lucide-react';
 import {
   Dialog,
@@ -250,8 +250,8 @@ export const JobDetailPage: React.FC = () => {
             {statusUpdating
               ? 'Updating...'
               : job.status === 'published'
-              ? 'Close Position'
-              : 'Publish Position'}
+                ? 'Close Position'
+                : 'Publish Position'}
           </Button>
 
           <Button
@@ -300,7 +300,7 @@ export const JobDetailPage: React.FC = () => {
 
         <div className="p-3 rounded-lg border border-border bg-card space-y-1">
           <span className="text-[11px] text-muted-foreground flex items-center gap-1">
-            <DollarSign className="w-3.5 h-3.5 text-muted-foreground/70" />
+            <Banknote className="w-3.5 h-3.5 text-muted-foreground/70" />
             Salary
           </span>
           <p className="text-xs font-semibold text-foreground truncate">
@@ -333,10 +333,27 @@ export const JobDetailPage: React.FC = () => {
             <Calendar className="w-3.5 h-3.5 text-muted-foreground/70" />
             Deadline
           </span>
-          <p className="text-xs font-semibold text-foreground truncate">
-            {job.applicationDeadline
-              ? new Date(job.applicationDeadline).toLocaleDateString()
-              : 'Rolling'}
+          <p className="text-xs font-semibold text-foreground truncate flex items-center gap-1.5">
+            {job.applicationDeadline ? (() => {
+              const d = new Date(job.applicationDeadline);
+              const isExpired = !isNaN(d.getTime()) && (
+                d.getUTCHours() === 0 && d.getUTCMinutes() === 0 && d.getUTCSeconds() === 0
+                  ? new Date() > new Date(new Date(d).setUTCHours(23, 59, 59, 999))
+                  : new Date() > d
+              );
+              return (
+                <>
+                  <span className={isExpired ? 'text-destructive font-bold' : ''}>
+                    {d.toLocaleDateString()}
+                  </span>
+                  {isExpired && (
+                    <span className="text-[10px] px-1 py-0.5 rounded bg-destructive/10 text-destructive font-semibold">
+                      Expired
+                    </span>
+                  )}
+                </>
+              );
+            })() : 'Rolling'}
           </p>
         </div>
       </div>

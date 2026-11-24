@@ -617,8 +617,15 @@ export const ApplicationPipelinePage: React.FC = () => {
                           setSelectedCandidateId(candidate.id);
                           setCandidateModalTab(col.isDecisionPending ? 'decision' : 'profile');
                         }}
-                        className="p-3 rounded-lg border border-border bg-card hover:border-zinc-400/80 dark:hover:border-zinc-600 transition-all cursor-pointer space-y-2 select-none group shadow-sm hover:shadow"
+                        className={`p-3 rounded-lg border ${
+                          candidate.isInterviewSchedulingPending
+                            ? 'border-red-500/40 bg-card hover:border-red-500/70 shadow-2xs'
+                            : 'border-border bg-card hover:border-zinc-400/80 dark:hover:border-zinc-600'
+                        } transition-all cursor-pointer space-y-2 select-none group shadow-sm hover:shadow relative overflow-hidden`}
                       >
+                        {candidate.isInterviewSchedulingPending && (
+                          <div className="absolute top-0 left-0 right-0 h-0.5 bg-red-500" />
+                        )}
                         {/* Header: Candidate Name & Fit Score */}
                         <div className="flex items-start justify-between gap-1.5">
                           <div className="min-w-0 flex-1">
@@ -668,10 +675,19 @@ export const ApplicationPipelinePage: React.FC = () => {
                               Rounds Passed
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-md bg-primary/10 text-primary border border-primary/25 shrink-0 shadow-subtle">
-                              <Clock className="w-3 h-3 text-primary" />
-                              Round {candidate.currentRoundNumber || 1}
-                            </span>
+                            <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+                              <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-md bg-primary/10 text-primary border border-primary/25 shrink-0 shadow-subtle">
+                                <Clock className="w-3 h-3 text-primary" />
+                                Round {candidate.currentRoundNumber || 1}
+                              </span>
+
+                              {candidate.isInterviewSchedulingPending && (
+                                <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold px-1.5 py-0.5 rounded-md bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/25 shrink-0 animate-in fade-in duration-200">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
+                                  Scheduling Pending
+                                </span>
+                              )}
+                            </div>
                           )}
 
                           {candidate.resumeUrl ? (
@@ -838,6 +854,12 @@ export const ApplicationPipelinePage: React.FC = () => {
                             <span className="text-[10.5px] font-mono text-muted-foreground bg-muted px-1.5 py-0.5 rounded border border-border/60">
                               R{candidate.currentRoundNumber || 1}
                             </span>
+                            {candidate.isInterviewSchedulingPending && (
+                              <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold px-1.5 py-0.5 rounded-md bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/25 shrink-0">
+                                <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
+                                Scheduling Pending
+                              </span>
+                            )}
                           </div>
                         </td>
 

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useOrgStore } from '../../store/orgStore';
 import { useAuthStore } from '../../store/authStore';
 import { orgApi } from '../../api/org.api';
@@ -40,6 +41,16 @@ import {
 import { ConfirmDialog } from '../../components/ui/confirm-dialog';
 
 export const OrgSettingsPage: React.FC = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tabParam = searchParams.get('tab');
+  const [activeTab, setActiveTab] = useState<string>(tabParam || 'general');
+
+  useEffect(() => {
+    if (tabParam && ['general', 'members', 'workspaces', 'danger'].includes(tabParam)) {
+      setActiveTab(tabParam);
+    }
+  }, [tabParam]);
+
   const { currentOrg, organizations, setCurrentOrg, setOrganizations, updateCurrentOrg } =
     useOrgStore();
   const { user } = useAuthStore();
@@ -80,6 +91,7 @@ export const OrgSettingsPage: React.FC = () => {
 
   // Delete Workspace Modal state
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const [orgToDelete, setOrgToDelete] = useState<Organization | null>(null);
   const [deleteConfirmName, setDeleteConfirmName] = useState('');
   const [deletingOrg, setDeletingOrg] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -308,11 +320,12 @@ export const OrgSettingsPage: React.FC = () => {
   // Delete organization (DELETE /orgs/:id)
   const handleDeleteOrg = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!currentOrg?.id) return;
+    const target = orgToDelete || currentOrg;
+    if (!target?.id) return;
 
-    const currentName = currentOrg.companyName || currentOrg.name || '';
-    if (deleteConfirmName.trim().toLowerCase() !== currentName.toLowerCase()) {
-      setDeleteError(`Please type "${currentName}" exactly to confirm deletion.`);
+    const targetName = target.companyName || target.name || '';
+    if (deleteConfirmName.trim().toLowerCase() !== targetName.toLowerCase()) {
+      setDeleteError(`Please type "${targetName}" exactly to confirm deletion.`);
       return;
     }
 
@@ -320,20 +333,34 @@ export const OrgSettingsPage: React.FC = () => {
       setDeletingOrg(true);
       setDeleteError(null);
 
-      await orgApi.deleteOrg(currentOrg.id);
+      await orgApi.deleteOrg(target.id);
 
-      // Remove deleted org from list and switch to another
-      const remaining = organizations.filter((o) => o.id !== currentOrg.id);
+      // Remove deleted org from list and switch to another if needed
+      const remaining = organizations.filter((o) => o.id !== target.id);
       setOrganizations(remaining);
 
-      if (remaining.length > 0) {
-        setCurrentOrg(remaining[0]);
-      } else {
-        // No remaining orgs
-        window.location.reload();
+      if (target.id === currentOrg?.id) {
+        if (remaining.length > 0) {
+          setCurrentOrg(remaining[0]);
+        } else {
+          // If no remaining workspaces, automatically create a fresh default workspace
+          try {
+            const defaultName = `${user?.email?.split('@')[0] || 'My'}'s Workspace`;
+            const res = await orgApi.createOrg({ companyName: defaultName, name: defaultName });
+            const created = (res.data as any)?.org || res.data;
+            if (created) {
+              setOrganizations([created]);
+              setCurrentOrg(created);
+            }
+          } catch (createErr) {
+            console.error('Failed to auto-create fallback workspace', createErr);
+            window.location.reload();
+          }
+        }
       }
 
       setIsDeleteOpen(false);
+      setOrgToDelete(null);
       setDeleteConfirmName('');
     } catch (err: any) {
       console.error('Failed to delete organization', err);
@@ -405,7 +432,14 @@ export const OrgSettingsPage: React.FC = () => {
       </div>
 
       {/* Tabs */}
-      <Tabs defaultValue="general" className="w-full">
+      <Tabs
+        value={activeTab}
+        onValueChange={(val) => {
+          setActiveTab(val);
+          setSearchParams({ tab: val });
+        }}
+        className="w-full"
+      >
         <TabsList className="h-9">
           <TabsTrigger value="general" className="gap-1.5 text-xs">
             <Settings className="w-3.5 h-3.5" />
@@ -599,6 +633,24 @@ export const OrgSettingsPage: React.FC = () => {
                     <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                   </div>
                 </div>
+
+                {(currentOrg?.role === 'owner' || currentOrg?.role === 'admin') && (
+                  <div className="pt-3 border-t border-border/60">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOrgToDelete(currentOrg);
+                        setDeleteConfirmName('');
+                        setDeleteError(null);
+                        setIsDeleteOpen(true);
+                      }}
+                      className="w-full text-left text-xs font-medium text-destructive hover:text-destructive/80 flex items-center gap-1.5 transition-colors"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      Delete This Workspace
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -753,28 +805,47 @@ export const OrgSettingsPage: React.FC = () => {
                             {name}
                           </h4>
                           <span className="text-[11px] text-muted-foreground block">
-                            ID: {org.id} • {org.plan || 'free'} tier
+                            ID: {org.id} • {org.plan || 'free'} tier • Role: <span className="capitalize font-medium text-foreground">{org.role || 'member'}</span>
                           </span>
                         </div>
                       </div>
 
-                      {isActive ? (
-                        <span className="text-[11px] font-medium text-primary bg-primary/10 px-2 py-0.5 rounded flex items-center gap-1 shrink-0">
-                          <Check className="w-3 h-3" />
-                          Active
-                        </span>
-                      ) : (
-                        <Button
-                          variant="outline"
-                          size="xs"
-                          onClick={() => {
-                            setCurrentOrg(org);
-                          }}
-                          className="text-xs h-7"
-                        >
-                          Switch
-                        </Button>
-                      )}
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {isActive ? (
+                          <span className="text-[11px] font-medium text-primary bg-primary/10 px-2 py-0.5 rounded flex items-center gap-1">
+                            <Check className="w-3 h-3" />
+                            Active
+                          </span>
+                        ) : (
+                          <Button
+                            variant="outline"
+                            size="xs"
+                            onClick={() => {
+                              setCurrentOrg(org);
+                            }}
+                            className="text-xs h-7"
+                          >
+                            Switch
+                          </Button>
+                        )}
+
+                        {(org.role === 'owner' || org.role === 'admin') && (
+                          <Button
+                            variant="ghost"
+                            size="xs"
+                            onClick={() => {
+                              setOrgToDelete(org);
+                              setDeleteConfirmName('');
+                              setDeleteError(null);
+                              setIsDeleteOpen(true);
+                            }}
+                            title={`Delete ${name}`}
+                            className="text-muted-foreground hover:text-destructive hover:bg-destructive/10 h-7 w-7 p-0"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </Button>
+                        )}
+                      </div>
                     </div>
                   </div>
                 );
@@ -801,6 +872,7 @@ export const OrgSettingsPage: React.FC = () => {
                 variant="destructive"
                 size="sm"
                 onClick={() => {
+                  setOrgToDelete(currentOrg);
                   setDeleteConfirmName('');
                   setDeleteError(null);
                   setIsDeleteOpen(true);
@@ -1000,7 +1072,17 @@ export const OrgSettingsPage: React.FC = () => {
       </Dialog>
 
       {/* Delete Workspace Dialog */}
-      <Dialog open={isDeleteOpen} onOpenChange={setIsDeleteOpen}>
+      <Dialog
+        open={isDeleteOpen}
+        onOpenChange={(open) => {
+          setIsDeleteOpen(open);
+          if (!open) {
+            setOrgToDelete(null);
+            setDeleteConfirmName('');
+            setDeleteError(null);
+          }
+        }}
+      >
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="text-destructive flex items-center gap-2">
@@ -1008,7 +1090,7 @@ export const OrgSettingsPage: React.FC = () => {
               Confirm Workspace Deletion
             </DialogTitle>
             <p className="text-xs text-muted-foreground">
-              This action cannot be undone. All positions, candidates, and rounds will be permanently removed.
+              This action cannot be undone. All positions, candidates, interview schedules, and member data will be permanently removed.
             </p>
           </DialogHeader>
 
@@ -1021,15 +1103,16 @@ export const OrgSettingsPage: React.FC = () => {
 
           <form onSubmit={handleDeleteOrg} className="space-y-3.5 pt-1">
             <p className="text-xs text-foreground">
-              Please type <strong className="text-destructive font-mono">{orgName}</strong> to confirm:
+              Please type <strong className="text-destructive font-mono">{orgToDelete?.companyName || orgToDelete?.name || orgName}</strong> to confirm:
             </p>
 
             <Input
-              placeholder={orgName}
+              placeholder={orgToDelete?.companyName || orgToDelete?.name || orgName}
               value={deleteConfirmName}
               onChange={(e) => setDeleteConfirmName(e.target.value)}
               required
               className="text-xs"
+              autoFocus
             />
 
             <DialogFooter>
@@ -1037,7 +1120,12 @@ export const OrgSettingsPage: React.FC = () => {
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => setIsDeleteOpen(false)}
+                onClick={() => {
+                  setIsDeleteOpen(false);
+                  setOrgToDelete(null);
+                  setDeleteConfirmName('');
+                  setDeleteError(null);
+                }}
               >
                 Cancel
               </Button>
@@ -1045,7 +1133,11 @@ export const OrgSettingsPage: React.FC = () => {
                 type="submit"
                 variant="destructive"
                 size="sm"
-                disabled={deletingOrg || deleteConfirmName.trim().toLowerCase() !== orgName.toLowerCase()}
+                disabled={
+                  deletingOrg ||
+                  deleteConfirmName.trim().toLowerCase() !==
+                    (orgToDelete?.companyName || orgToDelete?.name || orgName).toLowerCase()
+                }
               >
                 {deletingOrg ? 'Deleting...' : 'Delete Workspace'}
               </Button>

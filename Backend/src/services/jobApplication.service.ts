@@ -147,6 +147,8 @@ export const createJobApplication = async (input: CreateJobApplicationInput) => 
         salary: jobPosts.salary,
         location: jobPosts.location,
         employmentType: jobPosts.employmentType,
+        status: jobPosts.status,
+        applicationDeadline: jobPosts.applicationDeadline,
       })
       .from(jobPosts)
       .where(eq(jobPosts.id, input.jobPostId))
@@ -154,6 +156,38 @@ export const createJobApplication = async (input: CreateJobApplicationInput) => 
 
     if (!jobPost) {
       throw new Error(`Job post with ID ${input.jobPostId} does not exist`);
+    }
+
+    // 1a. Validate job status and application deadline
+    if (jobPost.status === 'closed') {
+      const error: any = new Error('This job position is closed and no longer accepting applications');
+      error.statusCode = 400;
+      error.code = 'JOB_CLOSED';
+      throw error;
+    }
+
+    if (jobPost.status === 'draft') {
+      const error: any = new Error('This job position is not published yet');
+      error.statusCode = 400;
+      error.code = 'JOB_NOT_PUBLISHED';
+      throw error;
+    }
+
+    if (jobPost.applicationDeadline) {
+      const deadline = new Date(jobPost.applicationDeadline);
+      if (!isNaN(deadline.getTime())) {
+        const deadlineEnd = new Date(deadline);
+        // If stored timestamp is at midnight UTC (00:00:00), allow through end of that calendar day UTC
+        if (deadline.getUTCHours() === 0 && deadline.getUTCMinutes() === 0 && deadline.getUTCSeconds() === 0) {
+          deadlineEnd.setUTCHours(23, 59, 59, 999);
+        }
+        if (new Date() > deadlineEnd) {
+          const error: any = new Error('The application deadline for this job position has passed');
+          error.statusCode = 400;
+          error.code = 'DEADLINE_PASSED';
+          throw error;
+        }
+      }
     }
 
     const normalizedEmail = input.email.trim().toLowerCase();
@@ -384,6 +418,40 @@ export const getAllJobApplications = async (
         AND ${jobApplications.decidedAt} IS NULL
         AND ${jobApplications.status} NOT IN ('offered', 'hired', 'rejected', 'ai_rejected')
       )`.as('all_rounds_passed'),
+      isInterviewSchedulingPending: sql<boolean>`(
+        ${jobApplications.status} IN ('interviewing', 'ai_accepted', 'accepted')
+        AND ${jobApplications.decidedAt} IS NULL
+        AND ${jobApplications.status} NOT IN ('offered', 'hired', 'rejected', 'ai_rejected', 'in_review')
+        AND NOT EXISTS (
+          SELECT 1 FROM application_interview_rounds fail_r
+          WHERE fail_r.application_id = ${jobApplications.id}
+            AND fail_r.result IN ('failed', 'rejected')
+        )
+        AND (
+          NOT EXISTS (
+            SELECT 1 FROM application_interview_rounds r
+            WHERE r.application_id = ${jobApplications.id}
+          )
+          OR EXISTS (
+            SELECT 1 FROM application_interview_rounds r
+            WHERE r.application_id = ${jobApplications.id}
+              AND r.result NOT IN ('passed', 'skipped')
+              AND NOT EXISTS (
+                SELECT 1 FROM application_interview_rounds earlier_r
+                WHERE earlier_r.application_id = ${jobApplications.id}
+                  AND earlier_r.round_number < r.round_number
+                  AND earlier_r.result NOT IN ('passed', 'skipped')
+              )
+              AND (r.status NOT IN ('scheduled', 'in_progress') OR r.scheduled_at IS NULL)
+              AND NOT EXISTS (
+                SELECT 1 FROM interviews inv
+                WHERE inv.application_id = ${jobApplications.id}
+                  AND (inv.application_round_id = r.id OR inv.round_number = r.round_number)
+                  AND inv.status IN ('scheduled', 'confirmed', 'in_progress')
+              )
+          )
+        )
+      )`.as('is_interview_scheduling_pending'),
       createdAt: jobApplications.createdAt,
       updatedAt: jobApplications.updatedAt,
     })
@@ -455,6 +523,40 @@ export const getJobApplicationById = async (id: number) => {
         AND ${jobApplications.decidedAt} IS NULL
         AND ${jobApplications.status} NOT IN ('offered', 'hired', 'rejected', 'ai_rejected')
       )`.as('all_rounds_passed'),
+      isInterviewSchedulingPending: sql<boolean>`(
+        ${jobApplications.status} IN ('interviewing', 'ai_accepted', 'accepted')
+        AND ${jobApplications.decidedAt} IS NULL
+        AND ${jobApplications.status} NOT IN ('offered', 'hired', 'rejected', 'ai_rejected', 'in_review')
+        AND NOT EXISTS (
+          SELECT 1 FROM application_interview_rounds fail_r
+          WHERE fail_r.application_id = ${jobApplications.id}
+            AND fail_r.result IN ('failed', 'rejected')
+        )
+        AND (
+          NOT EXISTS (
+            SELECT 1 FROM application_interview_rounds r
+            WHERE r.application_id = ${jobApplications.id}
+          )
+          OR EXISTS (
+            SELECT 1 FROM application_interview_rounds r
+            WHERE r.application_id = ${jobApplications.id}
+              AND r.result NOT IN ('passed', 'skipped')
+              AND NOT EXISTS (
+                SELECT 1 FROM application_interview_rounds earlier_r
+                WHERE earlier_r.application_id = ${jobApplications.id}
+                  AND earlier_r.round_number < r.round_number
+                  AND earlier_r.result NOT IN ('passed', 'skipped')
+              )
+              AND (r.status NOT IN ('scheduled', 'in_progress') OR r.scheduled_at IS NULL)
+              AND NOT EXISTS (
+                SELECT 1 FROM interviews inv
+                WHERE inv.application_id = ${jobApplications.id}
+                  AND (inv.application_round_id = r.id OR inv.round_number = r.round_number)
+                  AND inv.status IN ('scheduled', 'confirmed', 'in_progress')
+              )
+          )
+        )
+      )`.as('is_interview_scheduling_pending'),
       createdAt: jobApplications.createdAt,
       updatedAt: jobApplications.updatedAt,
     })

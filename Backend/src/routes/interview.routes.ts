@@ -3,6 +3,7 @@ import {
   getAllInterviews,
   getInterviewById,
   submitInterviewFeedback,
+  cancelInterview,
 } from '../controllers/interviews';
 import {
   syncInterviewCalendar,
@@ -16,6 +17,8 @@ const router = Router();
 
 router.get('/', authenticateToken, requireOrgContext, getAllInterviews);
 router.get('/:id', authenticateToken, requireOrgContext, getInterviewById);
+router.post('/:id/cancel', authenticateToken, requireOrgContext, cancelInterview);
+router.delete('/:id', authenticateToken, requireOrgContext, cancelInterview);
 
 // Calendar integrations
 router.post('/:interviewId/sync-calendar', authenticateToken, requireOrgContext, syncInterviewCalendar);

@@ -219,7 +219,7 @@ export const EditJobPage: React.FC = () => {
         status: chosenStatus,
         minExperienceYears: Number(minExperienceYears) || 0,
         noticePeriod: noticePeriod.trim() || null,
-        applicationDeadline: applicationDeadline ? new Date(applicationDeadline).toISOString() : null,
+        applicationDeadline: applicationDeadline ? new Date(`${applicationDeadline}T23:59:59.999Z`).toISOString() : null,
         rounds,
         interviewRounds: rounds.length > 0 ? rounds.length : 1,
         interviewerIds: selectedInterviewerIds,

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { applicationApi } from '../../api/application.api';
 import { interviewerApi } from '../../api/interviewer.api';
 import {
@@ -77,6 +77,7 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
   const [interviewers, setInterviewers] = useState<Interviewer[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   // Edit Candidate Profile State
   const [isEditingProfile, setIsEditingProfile] = useState(false);
@@ -96,7 +97,7 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
   const [newRoundNumber, setNewRoundNumber] = useState<number>(1);
   const [newRoundName, setNewRoundName] = useState('');
   const [newInterviewerId, setNewInterviewerId] = useState<number | undefined>();
-  const [newRoundStatus, setNewRoundStatus] = useState<InterviewStatus>('pending');
+  const [newRoundStatus, setNewRoundStatus] = useState<InterviewStatus>('scheduled');
   const [newScheduledAt, setNewScheduledAt] = useState('');
   const [addingRound, setAddingRound] = useState(false);
 
@@ -126,6 +127,47 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
   const [deletingRoundId, setDeletingRoundId] = useState<number | null>(null);
   const [roundToDeleteId, setRoundToDeleteId] = useState<number | null>(null);
   const [isDeleteAppConfirmOpen, setIsDeleteAppConfirmOpen] = useState(false);
+
+  // Determine if next round is pending to be scheduled (should NOT appear if next round is scheduled, even if next-to-next round is not)
+  const isInterviewSchedulingPending = useMemo(() => {
+    if (!candidate) return false;
+    if (
+      ['offered', 'hired', 'rejected', 'ai_rejected', 'in_review'].includes(candidate.status) ||
+      candidate.decidedAt
+    ) {
+      return false;
+    }
+    if (!['interviewing', 'ai_accepted', 'accepted'].includes(candidate.status)) {
+      return false;
+    }
+
+    // If rounds have not been loaded or empty yet, fall back to candidate flag
+    if (!rounds || rounds.length === 0) {
+      return candidate.isInterviewSchedulingPending ?? true;
+    }
+
+    // If any round has failed or been rejected, interview pipeline is not pending scheduling
+    const hasFailedRound = rounds.some((r) => r.result === 'failed' || r.result === 'rejected');
+    if (hasFailedRound) {
+      return false;
+    }
+
+    // Find the next round: first round (by roundNumber ASC) where result is not 'passed' and not 'skipped'
+    const sortedRounds = [...rounds].sort((a, b) => a.roundNumber - b.roundNumber);
+    const nextRound = sortedRounds.find((r) => r.result !== 'passed' && r.result !== 'skipped');
+
+    // If all rounds are completed/passed/skipped, no round is pending to be scheduled
+    if (!nextRound) {
+      return false;
+    }
+
+    // The next round is pending to be scheduled if it is NOT scheduled
+    const isNextRoundScheduled =
+      (nextRound.status === 'scheduled' || nextRound.status === 'in_progress') &&
+      Boolean(nextRound.scheduledAt);
+
+    return !isNextRoundScheduled;
+  }, [candidate, rounds]);
 
   const fetchApplicationDetails = async (id: number) => {
     try {
@@ -229,12 +271,16 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
     if (!candidate) return;
     try {
       setLoading(true);
+      setError(null);
+      setSuccessMessage(null);
       await applicationApi.updateStatus(candidate.id, newStatus);
       await fetchApplicationDetails(candidate.id);
       onUpdated?.();
+      setSuccessMessage(`Status updated to ${newStatus.replace(/_/g, ' ')}.`);
+      setTimeout(() => setSuccessMessage(null), 3000);
     } catch (err: any) {
       console.error('Failed to change status', err);
-      alert(err.response?.data?.message || err.message || 'Failed to update status');
+      setError(err.response?.data?.message || err.message || 'Failed to update status');
     } finally {
       setLoading(false);
     }
@@ -244,6 +290,10 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
   const handleAddRound = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!candidate) return;
+    if (!newScheduledAt || !newScheduledAt.trim()) {
+      setError('Scheduled Date & Time is mandatory.');
+      return;
+    }
     try {
       setAddingRound(true);
       setError(null);
@@ -252,11 +302,12 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
         name: newRoundName.trim() || `Round ${newRoundNumber}`,
         interviewerId: newInterviewerId ? Number(newInterviewerId) : null,
         status: newRoundStatus,
-        scheduledAt: newScheduledAt ? new Date(newScheduledAt).toISOString() : null,
+        scheduledAt: new Date(newScheduledAt).toISOString(),
       });
       setIsAddRoundOpen(false);
       setNewRoundName('');
       setNewScheduledAt('');
+      setNewRoundStatus('scheduled');
       await fetchApplicationDetails(candidate.id);
       onUpdated?.();
     } catch (err: any) {
@@ -272,13 +323,17 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
     setReschedulingRound(round);
     setRescheduleScheduledAt(formatToLocalDatetimeInput(round.scheduledAt));
     setRescheduleInterviewerId(round.interviewerId || undefined);
-    setRescheduleStatus(round.status === 'completed' ? 'scheduled' : (round.status || 'scheduled'));
+    setRescheduleStatus(round.status === 'cancelled' ? 'cancelled' : 'scheduled');
   };
 
   // Handle Save Reschedule (strictly updates scheduling details without modifying score or evaluation)
   const handleSaveReschedule = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!candidate || !reschedulingRound) return;
+    if (!rescheduleScheduledAt || !rescheduleScheduledAt.trim()) {
+      setError('Scheduled Date & Time is mandatory.');
+      return;
+    }
     try {
       setSavingReschedule(true);
       setError(null);
@@ -364,7 +419,7 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
       onUpdated?.();
     } catch (err: any) {
       console.error('Failed to delete round', err);
-      alert(err.response?.data?.message || err.message || 'Failed to delete interview round');
+      setError(err.response?.data?.message || err.message || 'Failed to delete interview round');
     } finally {
       setDeletingRoundId(null);
     }
@@ -376,6 +431,7 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
     try {
       setSubmittingDecision(true);
       setError(null);
+      setSuccessMessage(null);
       await applicationApi.finalizeDecision(candidate.id, {
         decision,
         notes: decisionNotes.trim() || undefined,
@@ -384,7 +440,8 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
       setDecisionNotes('');
       await fetchApplicationDetails(candidate.id);
       onUpdated?.();
-      alert(`Candidate decision (${decision}) finalized successfully!`);
+      setSuccessMessage(`Candidate decision (${decision}) finalized successfully.`);
+      setTimeout(() => setSuccessMessage(null), 4000);
     } catch (err: any) {
       console.error('Failed to finalize decision', err);
       setError(err.response?.data?.message || err.message || 'Failed to finalize candidate decision');
@@ -404,7 +461,7 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
       onUpdated?.();
     } catch (err: any) {
       console.error('Failed to delete application', err);
-      alert(err.response?.data?.message || err.message || 'Failed to delete application');
+      setError(err.response?.data?.message || err.message || 'Failed to delete application');
     } finally {
       setIsDeleting(false);
     }
@@ -436,8 +493,14 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
                     })}
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
                   <StatusBadge status={candidate.status} />
+                  {isInterviewSchedulingPending && (
+                    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/25">
+                      <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
+                      Interview Scheduling Pending
+                    </span>
+                  )}
                 </div>
               </div>
             </DialogHeader>
@@ -446,6 +509,13 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
               <div className="p-3 rounded-md bg-destructive/10 border border-destructive/30 flex items-start gap-2 text-xs text-destructive">
                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>{error}</span>
+              </div>
+            )}
+
+            {successMessage && (
+              <div className="p-3 rounded-md bg-emerald-500/10 border border-emerald-500/30 flex items-start gap-2 text-xs text-emerald-600 dark:text-emerald-400">
+                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>{successMessage}</span>
               </div>
             )}
 
@@ -1059,13 +1129,14 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
               </div>
 
               <div className="space-y-1">
-                <label className="text-[11px] font-medium text-foreground">Status</label>
+                <label className="text-[11px] font-medium text-foreground">
+                  Status <span className="text-destructive">*</span>
+                </label>
                 <select
                   value={newRoundStatus}
                   onChange={(e) => setNewRoundStatus(e.target.value as any)}
                   className="w-full h-8 text-xs rounded-md border border-input bg-card px-2 text-foreground"
                 >
-                  <option value="pending">Pending</option>
                   <option value="scheduled">Scheduled</option>
                   <option value="in_progress">In Progress</option>
                   <option value="completed">Completed</option>
@@ -1093,7 +1164,6 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
                 }
                 className="w-full h-8 text-xs rounded-md border border-input bg-card px-2 text-foreground"
               >
-                <option value="">Auto-assign or none...</option>
                 {interviewers.map((int) => (
                   <option key={int.id} value={int.id}>
                     {int.name} ({int.roles.join(', ')})
@@ -1103,12 +1173,15 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
             </div>
 
             <div className="space-y-1">
-              <label className="text-[11px] font-medium text-foreground">Scheduled Date & Time</label>
+              <label className="text-[11px] font-medium text-foreground">
+                Scheduled Date & Time <span className="text-destructive">*</span>
+              </label>
               <Input
                 type="datetime-local"
                 value={newScheduledAt}
                 onChange={(e) => setNewScheduledAt(e.target.value)}
                 className="h-8 text-xs"
+                required
               />
             </div>
 
@@ -1147,7 +1220,7 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
 
           <form onSubmit={handleSaveReschedule} className="space-y-3.5 text-xs pt-1">
             <p className="text-[11px] text-muted-foreground leading-relaxed">
-              Update the interview date, time, and assigned interviewer. Candidate score rating and evaluation results will not be modified.
+              Update the interview date, time, and assigned interviewer.
             </p>
 
             <div className="space-y-1">
@@ -1177,7 +1250,6 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
                 }
                 className="w-full h-8 text-xs rounded-md border border-input bg-card px-2 text-foreground"
               >
-                <option value="">Auto-assign or None...</option>
                 {interviewers.map((int) => (
                   <option key={int.id} value={int.id}>
                     {int.name} ({int.roles.join(', ')})
@@ -1187,14 +1259,15 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
             </div>
 
             <div className="space-y-1">
-              <label className="text-[11px] font-medium text-foreground">Round Schedule Status</label>
+              <label className="text-[11px] font-medium text-foreground">
+                Round Schedule Status <span className="text-destructive">*</span>
+              </label>
               <select
                 value={rescheduleStatus}
                 onChange={(e) => setRescheduleStatus(e.target.value as any)}
                 className="w-full h-8 text-xs rounded-md border border-input bg-card px-2 text-foreground"
               >
                 <option value="scheduled">Scheduled</option>
-                <option value="pending">Pending</option>
                 <option value="cancelled">Cancelled</option>
               </select>
             </div>
@@ -1252,7 +1325,6 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
                   onChange={(e) => setRoundResult(e.target.value as any)}
                   className="w-full h-8 text-xs rounded-md border border-input bg-card px-2 text-foreground"
                 >
-                  <option value="pending">Pending</option>
                   <option value="passed">Passed</option>
                   <option value="failed">Failed</option>
                   <option value="rejected">Rejected</option>
@@ -1359,6 +1431,6 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
         loading={isDeleting}
         onConfirm={handleConfirmDeleteApplication}
       />
-    </Dialog>
+    </Dialog >
   );
 };

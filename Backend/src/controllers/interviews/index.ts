@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import { z } from 'zod';
 import { eq, and, or } from 'drizzle-orm';
-import { db, interviewers } from '../../db_schemas';
+import { db, interviewers, interviews, applicationInterviewRounds, jobPosts } from '../../db_schemas';
 import { sendSuccess, sendError } from '../../utils/responseHandler';
 import {
   getAllInterviews as getAllInterviewsService,
@@ -9,6 +9,7 @@ import {
   getInterviewAuthContext,
   submitInterviewFeedback as submitInterviewFeedbackService,
 } from '../../services/interviewScheduling.service';
+import { cancelInterviewCalendarEvents } from '../../services/calendar.service';
 import { ROUND_RESULTS, ROUND_SCORES } from '../../services/jobApplication.service';
 import {
   verifyToken,
@@ -230,5 +231,87 @@ export const submitInterviewFeedback = async (req: Request, res: Response) => {
       return sendError(res, 404, error.message);
     }
     return sendError(res, 500, error.message || 'Failed to submit interview feedback', error);
+  }
+};
+
+export const cancelInterview = async (req: Request, res: Response) => {
+  try {
+    const id = parseInt(req.params.id as string, 10);
+    if (isNaN(id)) {
+      return sendError(res, 400, 'Invalid interview ID');
+    }
+
+    const orgId = req.orgId ?? (req.user?.orgId || undefined);
+    if (!orgId) {
+      return sendError(res, 400, 'Organization context is required');
+    }
+
+    // Role check: Only HR and admins (owners or admins) can cancel interviews
+    if (req.orgRole === 'member') {
+      return sendError(res, 403, 'Forbidden: Only HR and admins can cancel interviews');
+    }
+
+    const [row] = await db
+      .select({
+        interview: interviews,
+        orgId: jobPosts.orgId,
+      })
+      .from(interviews)
+      .innerJoin(jobPosts, eq(interviews.jobPostId, jobPosts.id))
+      .where(eq(interviews.id, id))
+      .limit(1);
+
+    if (!row) {
+      return sendError(res, 404, 'Interview not found');
+    }
+
+    if (row.orgId !== orgId) {
+      return sendError(res, 403, 'Forbidden: Interview does not belong to this organization');
+    }
+
+    if (row.interview.status === 'cancelled') {
+      return sendError(res, 400, 'Interview is already cancelled');
+    }
+
+    const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim() : undefined;
+    const cancelNote = reason ? `Cancelled: ${reason}` : 'Cancelled by HR/Admin';
+
+    // 1. Update interview status to cancelled
+    const [updatedInterview] = await db
+      .update(interviews)
+      .set({
+        status: 'cancelled',
+        calendarSyncStatus: 'none',
+        notes: row.interview.notes
+          ? `${row.interview.notes} | ${cancelNote}`
+          : cancelNote,
+        updatedAt: new Date(),
+      })
+      .where(eq(interviews.id, id))
+      .returning();
+
+    // 2. Update linked application round if present
+    if (row.interview.applicationRoundId) {
+      await db
+        .update(applicationInterviewRounds)
+        .set({
+          status: 'cancelled',
+          updatedAt: new Date(),
+        })
+        .where(eq(applicationInterviewRounds.id, row.interview.applicationRoundId));
+    }
+
+    // 3. Cancel calendar events if any were synced
+    try {
+      await cancelInterviewCalendarEvents(id);
+    } catch (calErr) {
+      console.warn('[cancelInterview] Calendar cancel warning:', calErr);
+    }
+
+    return sendSuccess(res, 200, 'Interview cancelled successfully', {
+      interview: updatedInterview,
+    });
+  } catch (error: any) {
+    return sendError(res, 500, error.message || 'Failed to cancel interview', error);
   }
 };

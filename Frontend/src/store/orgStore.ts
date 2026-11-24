@@ -51,7 +51,14 @@ export const useOrgStore = create<OrgState>((set, get) => {
         if (updatedCurrent) {
           localStorage.setItem('current_org', JSON.stringify(updatedCurrent));
           set({ currentOrg: updatedCurrent });
+        } else {
+          // If current org was deleted or lost access, switch to the first available org
+          localStorage.setItem('current_org', JSON.stringify(normalizedList[0]));
+          set({ currentOrg: normalizedList[0] });
         }
+      } else if (normalizedList.length === 0) {
+        localStorage.removeItem('current_org');
+        set({ currentOrg: null });
       }
     },
 

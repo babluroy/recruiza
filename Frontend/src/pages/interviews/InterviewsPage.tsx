@@ -10,7 +10,7 @@ import { useOrgStore } from '../../store/orgStore';
 import { useAuthStore } from '../../store/authStore';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
-import { extractArray } from '../../lib/utils';
+import { extractArray, cn } from '../../lib/utils';
 import { InterviewsListSkeleton } from '../../components/shared/SkeletonLoaders';
 import {
   CalendarCheck,
@@ -30,6 +30,8 @@ import {
   AlertCircle,
   ChevronLeft,
   ChevronRight,
+  XCircle,
+  AlertTriangle,
 } from 'lucide-react';
 import {
   Dialog,
@@ -45,6 +47,7 @@ export const InterviewsPage: React.FC = () => {
   const { currentOrg } = useOrgStore();
   const { user } = useAuthStore();
   const isInterviewer = currentOrg?.role === 'member';
+  const canCancel = currentOrg?.role === 'owner' || currentOrg?.role === 'admin';
   const [myInterviewer, setMyInterviewer] = useState<Interviewer | null>(null);
 
   const [interviews, setInterviews] = useState<Interview[]>([]);
@@ -52,8 +55,14 @@ export const InterviewsPage: React.FC = () => {
   const [syncingId, setSyncingId] = useState<number | null>(null);
   const [cancellingId, setCancellingId] = useState<number | null>(null);
   const [cancelCalendarId, setCancelCalendarId] = useState<number | null>(null);
+
+  // Cancel interview modal state (HR/Admins only)
+  const [interviewToCancel, setInterviewToCancel] = useState<Interview | null>(null);
+  const [cancelReason, setCancelReason] = useState('');
+  const [cancelling, setCancelling] = useState(false);
+  const [cancelError, setCancelError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'scheduled' | 'cancelled'>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'scheduled' | 'cancelled'>('scheduled');
 
   // Pagination State
   const [page, setPage] = useState<number>(1);
@@ -85,7 +94,7 @@ export const InterviewsPage: React.FC = () => {
           const data = (res.data as any)?.data || res.data;
           if (data) setMyInterviewer(data);
         })
-        .catch(() => {});
+        .catch(() => { });
     }
   }, [isInterviewer]);
 
@@ -159,6 +168,23 @@ export const InterviewsPage: React.FC = () => {
       alert(err.response?.data?.message || err.message || 'Failed to cancel calendar event');
     } finally {
       setCancellingId(null);
+    }
+  };
+
+  const handleConfirmCancelInterview = async () => {
+    if (!interviewToCancel) return;
+    try {
+      setCancelling(true);
+      setCancelError(null);
+      await interviewApi.cancelInterview(interviewToCancel.id, cancelReason.trim() || undefined);
+      setInterviewToCancel(null);
+      setCancelReason('');
+      await fetchInterviews();
+    } catch (err: any) {
+      console.error('Failed to cancel interview', err);
+      setCancelError(err.response?.data?.message || err.message || 'Failed to cancel interview');
+    } finally {
+      setCancelling(false);
     }
   };
 
@@ -280,16 +306,15 @@ export const InterviewsPage: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-1 bg-secondary/50 p-0.5 rounded-lg border border-border text-xs self-start sm:self-auto">
-          {(['all', 'scheduled', 'cancelled'] as const).map((filter) => (
+          {(['scheduled', 'all', 'cancelled'] as const).map((filter) => (
             <button
               key={filter}
               type="button"
               onClick={() => setStatusFilter(filter)}
-              className={`px-2.5 py-1 rounded-md text-xs font-medium capitalize transition-colors ${
-                statusFilter === filter
-                  ? 'bg-background text-foreground shadow-sm'
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
+              className={`px-2.5 py-1 rounded-md text-xs font-medium capitalize transition-colors ${statusFilter === filter
+                ? 'bg-background text-foreground shadow-sm'
+                : 'text-muted-foreground hover:text-foreground'
+                }`}
             >
               {filter}
             </button>
@@ -319,231 +344,230 @@ export const InterviewsPage: React.FC = () => {
       ) : (
         <div className="flex-1 min-h-0 rounded-lg border border-border bg-card overflow-hidden shadow-subtle flex flex-col">
           <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-border">
-          {filteredInterviews.map((interview) => (
-            <div
-              key={interview.id}
-              className="p-4 sm:px-5 sm:py-3.5 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-muted/30 transition-colors"
-            >
-              <div className="space-y-1.5 min-w-0 flex-1">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <button
-                    type="button"
-                    onClick={() => handleOpenCandidate(interview.applicationId, isInterviewer ? 'rounds' : 'profile')}
-                    className="text-[13.5px] font-semibold text-foreground hover:text-primary hover:underline transition-colors text-left flex items-center gap-1.5 group cursor-pointer"
-                    title="View candidate details, resume, and ATS pipeline"
-                  >
-                    <div className="w-5 h-5 rounded-full bg-primary/10 text-primary font-semibold flex items-center justify-center shrink-0 text-[10px]">
-                      {(interview.candidate?.name || interview.candidateName || 'C').charAt(0).toUpperCase()}
-                    </div>
-                    <span>
-                      {interview.candidate?.name ||
-                        interview.candidateName ||
-                        `Candidate #${interview.applicationId || interview.id}`}
-                    </span>
-                    <ExternalLink className="w-3 h-3 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
-                  </button>
-
-                  {(interview.candidate?.email || interview.candidateEmail) && (
-                    <span className="text-[11px] text-muted-foreground hidden sm:inline">
-                      {interview.candidate?.email || interview.candidateEmail}
-                    </span>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={() => handleOpenCandidate(interview.applicationId, 'rounds')}
-                    className="text-[11px] font-medium px-2 py-0.5 rounded-full border border-[#5E6AD2]/20 bg-[#5E6AD2]/10 text-[#5E6AD2] dark:text-[#818CF8] hover:bg-[#5E6AD2]/20 transition-colors cursor-pointer"
-                    title="View candidate interview rounds"
-                  >
-                    Round {interview.roundNumber}
-                  </button>
-
-                  {interview.status && (
-                    <span className="text-[10.5px] px-2 py-0.5 rounded-full font-medium border bg-secondary/60 text-secondary-foreground border-border capitalize">
-                      {interview.status}
-                    </span>
-                  )}
-
-                  <span
-                    className={`inline-flex items-center gap-1 text-[10.5px] px-2 py-0.5 rounded-full font-medium border ${
-                      interview.calendarSyncStatus === 'synced'
-                        ? 'border-emerald-500/20 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400'
-                        : interview.calendarSyncStatus === 'failed'
-                        ? 'border-red-500/20 bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-400'
-                        : 'border-amber-500/20 bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400'
-                    }`}
-                  >
-                    <span
-                      className={`w-1.5 h-1.5 rounded-full ${
-                        interview.calendarSyncStatus === 'synced'
-                          ? 'bg-emerald-500'
-                          : interview.calendarSyncStatus === 'failed'
-                          ? 'bg-red-500'
-                          : 'bg-amber-500'
-                      }`}
-                    />
-                    {interview.calendarSyncStatus === 'synced'
-                      ? 'Calendar Synced'
-                      : interview.calendarSyncStatus === 'failed'
-                      ? 'Sync Failed'
-                      : 'Sync Pending'}
-                  </span>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-                  <span className="flex items-center gap-1 text-[11.5px]">
-                    <Clock className="w-3 h-3 text-muted-foreground/70" />
-                    {new Date(interview.scheduledAt).toLocaleString(undefined, {
-                      month: 'short',
-                      day: 'numeric',
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })}{' '}
-                    ({interview.durationMinutes || 45}m)
-                  </span>
-                  <span className="text-muted-foreground/40">•</span>
-                  <span className="flex items-center gap-1 text-[11.5px]">
-                    <User className="w-3 h-3 text-muted-foreground/70" />
-                    {interview.interviewerName || `Interviewer #${interview.interviewerId}`}
-                  </span>
-                  {interview.jobTitle && (
-                    <>
-                      <span className="text-muted-foreground/40">•</span>
-                      <span className="text-[11.5px] text-foreground font-medium">
-                        {interview.jobTitle}
+            {filteredInterviews.map((interview) => (
+              <div
+                key={interview.id}
+                className="p-4 sm:px-5 sm:py-3.5 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-muted/30 transition-colors"
+              >
+                <div className="space-y-1.5 min-w-0 flex-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <button
+                      type="button"
+                      onClick={() => handleOpenCandidate(interview.applicationId, isInterviewer ? 'rounds' : 'profile')}
+                      className="text-[13.5px] font-semibold text-foreground hover:text-primary hover:underline transition-colors text-left flex items-center gap-1.5 group cursor-pointer"
+                      title="View candidate details, resume, and ATS pipeline"
+                    >
+                      <div className="w-5 h-5 rounded-full bg-primary/10 text-primary font-semibold flex items-center justify-center shrink-0 text-[10px]">
+                        {(interview.candidate?.name || interview.candidateName || 'C').charAt(0).toUpperCase()}
+                      </div>
+                      <span>
+                        {interview.candidate?.name ||
+                          interview.candidateName ||
+                          `Candidate #${interview.applicationId || interview.id}`}
                       </span>
-                    </>
+                      <ExternalLink className="w-3 h-3 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
+                    </button>
+
+                    {(interview.candidate?.email || interview.candidateEmail) && (
+                      <span className="text-[11px] text-muted-foreground hidden sm:inline">
+                        {interview.candidate?.email || interview.candidateEmail}
+                      </span>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => handleOpenCandidate(interview.applicationId, 'rounds')}
+                      className="text-[11px] font-medium px-2 py-0.5 rounded-full border border-[#5E6AD2]/20 bg-[#5E6AD2]/10 text-[#5E6AD2] dark:text-[#818CF8] hover:bg-[#5E6AD2]/20 transition-colors cursor-pointer"
+                      title="View candidate interview rounds"
+                    >
+                      Round {interview.roundNumber}
+                    </button>
+
+                    {interview.status && (
+                      <span
+                        className={cn(
+                          'text-[10.5px] px-2 py-0.5 rounded-full font-medium border capitalize',
+                          interview.status === 'cancelled'
+                            ? 'bg-destructive/10 text-destructive border-destructive/20'
+                            : 'bg-secondary/60 text-secondary-foreground border-border'
+                        )}
+                      >
+                        {interview.status}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+                    <span className="flex items-center gap-1 text-[11.5px]">
+                      <Clock className="w-3 h-3 text-muted-foreground/70" />
+                      {new Date(interview.scheduledAt).toLocaleString(undefined, {
+                        month: 'short',
+                        day: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}{' '}
+                      ({interview.durationMinutes || 45}m)
+                    </span>
+                    <span className="text-muted-foreground/40">•</span>
+                    <span className="flex items-center gap-1 text-[11.5px]">
+                      <User className="w-3 h-3 text-muted-foreground/70" />
+                      {interview.interviewerName || `Interviewer #${interview.interviewerId}`}
+                    </span>
+                    {interview.jobTitle && (
+                      <>
+                        <span className="text-muted-foreground/40">•</span>
+                        <span className="text-[11.5px] text-foreground font-medium">
+                          {interview.jobTitle}
+                        </span>
+                      </>
+                    )}
+                  </div>
+
+                  {interview.feedback && (
+                    <div className="text-[11.5px] text-muted-foreground bg-muted/40 p-2 rounded-md border border-border/50 max-w-xl">
+                      <span className="font-semibold text-foreground">Score ({interview.score}):</span>{' '}
+                      "{interview.feedback}"
+                    </div>
                   )}
                 </div>
 
-                {interview.feedback && (
-                  <div className="text-[11.5px] text-muted-foreground bg-muted/40 p-2 rounded-md border border-border/50 max-w-xl">
-                    <span className="font-semibold text-foreground">Score ({interview.score}):</span>{' '}
-                    "{interview.feedback}"
-                  </div>
-                )}
-              </div>
-
-              {/* Action Buttons */}
-              <div className="flex flex-wrap items-center gap-1.5 shrink-0 pt-1 md:pt-0">
-                {/* View Candidate Dedicated Button */}
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="text-xs h-7 gap-1 font-medium bg-background hover:bg-secondary border-border"
-                  onClick={() => handleOpenCandidate(interview.applicationId, 'profile')}
-                  title="Open candidate profile, resume, notes and round progression"
-                >
-                  <User className="w-3.5 h-3.5 text-primary" />
-                  <span>View Candidate</span>
-                </Button>
-
-                {/* Reschedule Round Shortcut */}
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="text-xs h-7 gap-1 font-medium bg-background hover:bg-secondary border-border"
-                  onClick={() => handleOpenCandidate(interview.applicationId, 'rounds')}
-                  title="Reschedule interview round in candidate assessment stages"
-                >
-                  <Calendar className="w-3.5 h-3.5 text-muted-foreground" />
-                  <span>Reschedule</span>
-                </Button>
-
-                {interview.meetingLink && (
-                  <a
-                    href={interview.meetingLink}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md bg-primary text-primary-foreground hover:bg-primary/90 transition-colors shadow-subtle h-7"
-                  >
-                    <Video className="w-3.5 h-3.5" />
-                    Join Call
-                  </a>
-                )}
-
-                {/* 1-Click Calendar Links Dialog Button */}
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="text-xs h-7 gap-1"
-                  disabled={loadingLinksId === interview.id}
-                  onClick={() => handleOpenCalendarLinks(interview.id)}
-                  title="View 1-click Google / Outlook calendar add links"
-                >
-                  {loadingLinksId === interview.id ? (
-                    <Loader2 className="w-3 h-3 animate-spin" />
-                  ) : (
-                    <Calendar className="w-3 h-3 text-muted-foreground" />
-                  )}
-                  Links
-                </Button>
-
-                {/* Sync Calendar Button */}
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="text-xs h-7 gap-1"
-                  disabled={syncingId === interview.id}
-                  onClick={() => handleSyncCalendar(interview.id)}
-                  title="Sync with connected Google / Outlook provider"
-                >
-                  <RefreshCw
-                    className={`w-3 h-3 ${
-                      syncingId === interview.id ? 'animate-spin' : ''
-                    }`}
-                  />
-                  Sync
-                </Button>
-
-                {/* Cancel Synced Event Button (if synced and not interviewer) */}
-                {!isInterviewer && interview.calendarSyncStatus === 'synced' && (
+                {/* Action Buttons */}
+                <div className="flex flex-wrap items-center gap-1.5 shrink-0 pt-1 md:pt-0">
+                  {/* View Candidate Dedicated Button */}
                   <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-7 w-7 text-muted-foreground hover:text-destructive"
-                    disabled={cancellingId === interview.id}
-                    onClick={() => setCancelCalendarId(interview.id)}
-                    title="Cancel synced calendar event"
+                    variant="outline"
+                    size="sm"
+                    className="text-xs h-7 gap-1 font-medium bg-background hover:bg-secondary border-border"
+                    onClick={() => handleOpenCandidate(interview.applicationId, 'profile')}
+                    title="Open candidate profile, resume, notes and round progression"
                   >
-                    {cancellingId === interview.id ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    ) : (
-                      <CalendarX className="w-3.5 h-3.5" />
-                    )}
+                    <User className="w-3.5 h-3.5 text-primary" />
+                    <span>View Candidate</span>
                   </Button>
-                )}
 
-                {/* Download ICS File with dynamic URL */}
-                <a
-                  href={interviewApi.getIcsExportUrl(interview.id)}
-                  download
-                  className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium border border-border rounded-md hover:bg-muted text-foreground transition-colors h-7"
-                  title="Download .ics iCalendar file"
-                >
-                  <Download className="w-3 h-3 text-muted-foreground" />
-                  ICS
-                </a>
-
-                {/* Scorecard / Feedback */}
-                {(!isInterviewer ||
-                  (myInterviewer && interview.interviewerId === myInterviewer.id) ||
-                  (user?.email &&
-                    interview.interviewer?.email &&
-                    interview.interviewer.email.toLowerCase() === user.email.toLowerCase())) && (
+                  {/* Reschedule Round Shortcut */}
                   <Button
-                    variant="secondary"
+                    variant="outline"
+                    size="sm"
+                    className="text-xs h-7 gap-1 font-medium bg-background hover:bg-secondary border-border"
+                    onClick={() => handleOpenCandidate(interview.applicationId, 'rounds')}
+                    title="Reschedule interview round in candidate assessment stages"
+                  >
+                    <Calendar className="w-3.5 h-3.5 text-muted-foreground" />
+                    <span>Reschedule</span>
+                  </Button>
+
+                  {/* Cancel Interview (HR and Admins only) */}
+                  {canCancel && interview.status !== 'cancelled' && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="text-xs h-7 gap-1 font-medium text-destructive hover:text-destructive hover:bg-destructive/10 border-destructive/20"
+                      onClick={() => {
+                        setInterviewToCancel(interview);
+                        setCancelReason('');
+                        setCancelError(null);
+                      }}
+                      title="Cancel this scheduled interview (HR & Admins only)"
+                    >
+                      <XCircle className="w-3.5 h-3.5" />
+                      <span>Cancel</span>
+                    </Button>
+                  )}
+
+                  {interview.meetingLink && (
+                    <a
+                      href={interview.meetingLink}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md bg-primary text-primary-foreground hover:bg-primary/90 transition-colors shadow-subtle h-7"
+                    >
+                      <Video className="w-3.5 h-3.5" />
+                      Join Call
+                    </a>
+                  )}
+
+                  {/* 1-Click Calendar Links Dialog Button */}
+                  <Button
+                    variant="outline"
                     size="sm"
                     className="text-xs h-7 gap-1"
-                    onClick={() => handleOpenFeedback(interview)}
+                    disabled={loadingLinksId === interview.id}
+                    onClick={() => handleOpenCalendarLinks(interview.id)}
+                    title="View 1-click Google / Outlook calendar add links"
                   >
-                    <MessageSquare className="w-3 h-3" />
-                    {interview.score ? 'Edit Score' : 'Scorecard'}
+                    {loadingLinksId === interview.id ? (
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                    ) : (
+                      <Calendar className="w-3 h-3 text-muted-foreground" />
+                    )}
+                    Links
                   </Button>
-                )}
+
+                  {/* Sync Calendar Button */}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="text-xs h-7 gap-1"
+                    disabled={syncingId === interview.id}
+                    onClick={() => handleSyncCalendar(interview.id)}
+                    title="Sync with connected Google / Outlook provider"
+                  >
+                    <RefreshCw
+                      className={`w-3 h-3 ${syncingId === interview.id ? 'animate-spin' : ''
+                        }`}
+                    />
+                    Sync
+                  </Button>
+
+                  {/* Cancel Synced Event Button (if synced and not interviewer) */}
+                  {!isInterviewer && interview.calendarSyncStatus === 'synced' && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                      disabled={cancellingId === interview.id}
+                      onClick={() => setCancelCalendarId(interview.id)}
+                      title="Cancel synced calendar event"
+                    >
+                      {cancellingId === interview.id ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <CalendarX className="w-3.5 h-3.5" />
+                      )}
+                    </Button>
+                  )}
+
+                  {/* Download ICS File with dynamic URL */}
+                  <a
+                    href={interviewApi.getIcsExportUrl(interview.id)}
+                    download
+                    className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium border border-border rounded-md hover:bg-muted text-foreground transition-colors h-7"
+                    title="Download .ics iCalendar file"
+                  >
+                    <Download className="w-3 h-3 text-muted-foreground" />
+                    ICS
+                  </a>
+
+                  {/* Scorecard / Feedback */}
+                  {(!isInterviewer ||
+                    (myInterviewer && interview.interviewerId === myInterviewer.id) ||
+                    (user?.email &&
+                      interview.interviewer?.email &&
+                      interview.interviewer.email.toLowerCase() === user.email.toLowerCase())) && (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        className="text-xs h-7 gap-1"
+                        onClick={() => handleOpenFeedback(interview)}
+                      >
+                        <MessageSquare className="w-3 h-3" />
+                        {interview.score ? 'Edit Score' : 'Scorecard'}
+                      </Button>
+                    )}
+                </div>
               </div>
-            </div>
-          ))}
+            ))}
           </div>
         </div>
       )}
@@ -602,11 +626,10 @@ export const InterviewsPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setPage(p)}
-                        className={`w-7 h-7 rounded text-xs font-medium transition-colors ${
-                          p === page
-                            ? 'bg-primary text-primary-foreground font-semibold'
-                            : 'text-muted-foreground hover:text-foreground hover:bg-muted'
-                        }`}
+                        className={`w-7 h-7 rounded text-xs font-medium transition-colors ${p === page
+                          ? 'bg-primary text-primary-foreground font-semibold'
+                          : 'text-muted-foreground hover:text-foreground hover:bg-muted'
+                          }`}
                       >
                         {p}
                       </button>
@@ -867,6 +890,120 @@ export const InterviewsPage: React.FC = () => {
         loading={cancellingId !== null}
         onConfirm={handleConfirmCancelCalendar}
       />
+
+      {/* Cancel Interview Confirmation Dialog (HR & Admins only) */}
+      <Dialog
+        open={!!interviewToCancel}
+        onOpenChange={(open) => {
+          if (!open) {
+            setInterviewToCancel(null);
+            setCancelReason('');
+            setCancelError(null);
+          }
+        }}
+      >
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-destructive flex items-center gap-2 text-base">
+              <AlertTriangle className="w-4 h-4" />
+              Cancel Interview
+            </DialogTitle>
+            <p className="text-xs text-muted-foreground">
+              Are you sure you want to cancel this interview? This will mark the round as cancelled and remove any synced calendar appointments.
+            </p>
+          </DialogHeader>
+
+          {cancelError && (
+            <div className="p-3 rounded-md bg-destructive/10 border border-destructive/20 text-destructive text-xs flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+              <span>{cancelError}</span>
+            </div>
+          )}
+
+          {interviewToCancel && (
+            <div className="p-3 rounded-lg bg-muted/40 border border-border/60 space-y-2 text-xs">
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Candidate:</span>
+                <span className="font-medium text-foreground">
+                  {interviewToCancel.candidate?.name || interviewToCancel.candidateName || `Candidate #${interviewToCancel.applicationId}`}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Round:</span>
+                <span className="font-medium text-foreground">
+                  Round {interviewToCancel.roundNumber} {interviewToCancel.jobTitle ? `• ${interviewToCancel.jobTitle}` : ''}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Scheduled Time:</span>
+                <span className="font-medium text-foreground">
+                  {new Date(interviewToCancel.scheduledAt).toLocaleString(undefined, {
+                    month: 'short',
+                    day: 'numeric',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Interviewer:</span>
+                <span className="font-medium text-foreground">
+                  {interviewToCancel.interviewerName || `Interviewer #${interviewToCancel.interviewerId}`}
+                </span>
+              </div>
+            </div>
+          )}
+
+          <div className="space-y-1.5 pt-1">
+            <label className="text-xs font-medium text-foreground block">
+              Cancellation Reason (Optional)
+            </label>
+            <Input
+              placeholder="e.g. Candidate requested reschedule, Position closed..."
+              value={cancelReason}
+              onChange={(e) => setCancelReason(e.target.value)}
+              className="text-xs"
+            />
+          </div>
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setInterviewToCancel(null);
+                setCancelReason('');
+                setCancelError(null);
+              }}
+              disabled={cancelling}
+            >
+              Keep Interview
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              disabled={cancelling}
+              onClick={handleConfirmCancelInterview}
+              className="gap-1.5"
+            >
+              {cancelling ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <span>Cancelling...</span>
+                </>
+              ) : (
+                <>
+                  <XCircle className="w-3.5 h-3.5" />
+                  <span>Cancel Interview</span>
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Candidate Profile, Rounds & Evaluation Drawer/Modal */}
       <CandidateDetailDialog

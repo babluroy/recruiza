@@ -204,6 +204,21 @@ export const PublicJobApplyPage: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
+  // Check if job deadline is crossed
+  const isDeadlinePassed = useMemo(() => {
+    if (!job?.applicationDeadline) return false;
+    const deadline = new Date(job.applicationDeadline);
+    if (isNaN(deadline.getTime())) return false;
+    const deadlineEnd = new Date(deadline);
+    // If deadline time is midnight UTC (00:00:00), allow until end of that calendar day UTC
+    if (deadline.getUTCHours() === 0 && deadline.getUTCMinutes() === 0 && deadline.getUTCSeconds() === 0) {
+      deadlineEnd.setUTCHours(23, 59, 59, 999);
+    }
+    return new Date() > deadlineEnd;
+  }, [job?.applicationDeadline]);
+
+  const isClosed = Boolean(job?.status === 'closed' || isDeadlinePassed);
+
   useEffect(() => {
     const fetchJob = async () => {
       if (!id) return;
@@ -545,6 +560,8 @@ export const PublicJobApplyPage: React.FC = () => {
   };
 
   const handleToggleSlot = (isoString: string) => {
+    if (isClosed) return;
+
     // Check if slot is filled in calendarDays
     const allSlots = calendarDays.days.flatMap((d) => d.slots);
     const target = allSlots.find((s) => s.isoString === isoString);
@@ -579,8 +596,12 @@ export const PublicJobApplyPage: React.FC = () => {
     e.preventDefault();
     if (!job) return;
 
-    if (job.status === 'closed') {
-      setFormError('This job posting is closed and no longer accepting applications.');
+    if (isClosed) {
+      setFormError(
+        isDeadlinePassed
+          ? 'The application deadline for this job position has passed.'
+          : 'This job posting is closed and no longer accepting applications.'
+      );
       return;
     }
 
@@ -714,8 +735,6 @@ export const PublicJobApplyPage: React.FC = () => {
       </div>
     );
   }
-
-  const isClosed = job.status === 'closed';
 
   // Helper values for location, salary range, deadline, experience, etc.
   const isHideSalary = Boolean(job.hideSalary || job.hide_salary);
@@ -853,10 +872,18 @@ export const PublicJobApplyPage: React.FC = () => {
                 </div>
 
                 {/* Application Deadline Badge */}
-                <div className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-card border border-border shadow-2xs text-xs max-w-full">
-                  <Calendar className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                  <span className="text-muted-foreground font-medium shrink-0">Deadline:</span>
-                  <span className="font-semibold text-foreground truncate">{deadlineText}</span>
+                <div className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl border shadow-2xs text-xs max-w-full ${
+                  isDeadlinePassed
+                    ? 'bg-destructive/10 border-destructive/30 text-destructive'
+                    : 'bg-card border-border text-foreground'
+                }`}>
+                  <Calendar className={`w-3.5 h-3.5 shrink-0 ${isDeadlinePassed ? 'text-destructive' : 'text-amber-500'}`} />
+                  <span className={`font-medium shrink-0 ${isDeadlinePassed ? 'text-destructive' : 'text-muted-foreground'}`}>
+                    Deadline:
+                  </span>
+                  <span className={`font-semibold truncate ${isDeadlinePassed ? 'text-destructive font-bold' : 'text-foreground'}`}>
+                    {deadlineText} {isDeadlinePassed && '(Expired)'}
+                  </span>
                 </div>
 
                 {/* Experience Badge */}
@@ -886,13 +913,17 @@ export const PublicJobApplyPage: React.FC = () => {
 
       {/* Main Content Area - Full Width Container */}
       <main className="w-full max-w-[1400px] mx-auto px-3 sm:px-6 lg:px-10 py-6 sm:py-8 flex-1">
-        {/* Closed Banner */}
+        {/* Closed / Expired Banner */}
         {isClosed && (
           <div className="p-4 mb-6 rounded-2xl border border-destructive/30 bg-destructive/10 text-destructive flex items-center gap-3 text-sm">
             <AlertCircle className="w-5 h-5 shrink-0" />
             <div>
-              <span className="font-semibold">This position is closed.</span> We are no longer
-              accepting candidate applications for this role.
+              <span className="font-semibold">
+                {isDeadlinePassed ? 'Application Deadline Passed.' : 'This position is closed.'}
+              </span>{' '}
+              {isDeadlinePassed
+                ? `The application deadline for this position was ${deadlineText}. We are no longer accepting new submissions for this role.`
+                : 'We are no longer accepting candidate applications for this role.'}
             </div>
           </div>
         )}
@@ -1061,11 +1092,19 @@ export const PublicJobApplyPage: React.FC = () => {
               <div className="bg-card border border-border rounded-2xl p-4 sm:p-8 lg:p-9 shadow-sm space-y-6 sm:space-y-7">
                 <div>
                   <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-                    Apply for this Position
+                    {isClosed ? 'Applications Closed' : 'Apply for this Position'}
                   </h2>
                   <p className="text-xs text-muted-foreground mt-1">
-                    Complete the application form below. All fields marked with{' '}
-                    <span className="text-destructive">*</span> are required.
+                    {isClosed
+                      ? isDeadlinePassed
+                        ? 'The application deadline has passed. Submissions are no longer accepted for this role.'
+                        : 'This position is currently closed and not accepting submissions.'
+                      : (
+                        <>
+                          Complete the application form below. All fields marked with{' '}
+                          <span className="text-destructive">*</span> are required.
+                        </>
+                      )}
                   </p>
                 </div>
 
@@ -1400,11 +1439,11 @@ export const PublicJobApplyPage: React.FC = () => {
                                 <button
                                   key={slot.isoString}
                                   type="button"
-                                  disabled={isFilled}
+                                  disabled={isClosed || isFilled}
                                   onClick={() => handleToggleSlot(slot.isoString)}
-                                  title={isFilled ? 'This slot is already booked' : undefined}
+                                  title={isClosed ? 'Applications closed' : isFilled ? 'This slot is already booked' : undefined}
                                   className={`py-2 px-2 sm:px-3 rounded-xl text-xs font-medium border text-center transition-all flex items-center justify-center gap-1.5 whitespace-nowrap ${
-                                    isFilled
+                                    isClosed || isFilled
                                       ? 'bg-muted/40 border-border/40 text-muted-foreground/45 cursor-not-allowed opacity-60 line-through select-none'
                                       : isSelected
                                       ? 'bg-primary text-primary-foreground border-primary shadow-sm ring-1 ring-primary font-bold cursor-pointer'
@@ -1532,13 +1571,15 @@ export const PublicJobApplyPage: React.FC = () => {
                     <Button
                       type="submit"
                       disabled={isClosed || submitting}
-                      className="w-full h-11 rounded-xl text-sm font-semibold bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm hover:shadow transition-all flex items-center justify-center gap-2 cursor-pointer"
+                      className="w-full h-11 rounded-xl text-sm font-semibold bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm hover:shadow transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       {submitting ? (
                         <>
                           <Loader2 className="w-4 h-4 animate-spin" />
-                          <span>Submitting Application</span>
+                          <span>Submitting Application...</span>
                         </>
+                      ) : isClosed ? (
+                        <span>{isDeadlinePassed ? 'Application Deadline Passed' : 'Position Closed'}</span>
                       ) : (
                         <>
                           <span>Submit Application</span>
@@ -1547,7 +1588,9 @@ export const PublicJobApplyPage: React.FC = () => {
                       )}
                     </Button>
                     <p className="text-[11px] text-muted-foreground text-center mt-2.5">
-                      By submitting, you agree to allow the recruitment team to evaluate your profile for this job opportunity.
+                      {isClosed
+                        ? 'Applications for this role are currently inactive.'
+                        : 'By submitting, you agree to allow the recruitment team to evaluate your profile for this job opportunity.'}
                     </p>
                   </div>
                 </form>

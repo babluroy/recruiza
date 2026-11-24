@@ -397,12 +397,25 @@ export const JobListPage: React.FC = () => {
                       </span>
                     )}
 
-                    {job.applicationDeadline && (
-                      <span className="flex items-center gap-1 ml-1 text-muted-foreground">
-                        <Calendar className="w-3 h-3 text-muted-foreground/70" />
-                        Deadline: {new Date(job.applicationDeadline).toLocaleDateString()}
-                      </span>
-                    )}
+                    {job.applicationDeadline && (() => {
+                      const d = new Date(job.applicationDeadline);
+                      const isExpired = !isNaN(d.getTime()) && (
+                        d.getUTCHours() === 0 && d.getUTCMinutes() === 0 && d.getUTCSeconds() === 0
+                          ? new Date() > new Date(new Date(d).setUTCHours(23, 59, 59, 999))
+                          : new Date() > d
+                      );
+                      return (
+                        <span className={`flex items-center gap-1 ml-1 ${isExpired ? 'text-destructive font-medium' : 'text-muted-foreground'}`}>
+                          <Calendar className={`w-3 h-3 ${isExpired ? 'text-destructive' : 'text-muted-foreground/70'}`} />
+                          Deadline: {d.toLocaleDateString()}
+                          {isExpired && (
+                            <span className="text-[10px] px-1 py-0.2 rounded bg-destructive/10 text-destructive font-semibold">
+                              Expired
+                            </span>
+                          )}
+                        </span>
+                      );
+                    })()}
                   </div>
 
                   {/* Public Application Link Bar & Social Sharing */}

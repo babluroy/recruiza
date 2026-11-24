@@ -156,7 +156,7 @@ export const CreateJobPage: React.FC = () => {
         status: chosenStatus,
         minExperienceYears: Number(minExperienceYears) || 0,
         noticePeriod: noticePeriod.trim() || undefined,
-        applicationDeadline: applicationDeadline ? new Date(applicationDeadline).toISOString() : undefined,
+        applicationDeadline: applicationDeadline ? new Date(`${applicationDeadline}T23:59:59.999Z`).toISOString() : undefined,
         interviewerIds: selectedInterviewerIds,
       };
 

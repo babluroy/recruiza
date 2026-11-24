@@ -141,6 +141,7 @@ export interface JobApplication {
   decidedAt?: string;
   allRoundsPassed?: boolean;
   pendingFinalDecision?: boolean;
+  isInterviewSchedulingPending?: boolean;
   createdAt: string;
   updatedAt: string;
 }

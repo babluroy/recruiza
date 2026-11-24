@@ -96,6 +96,14 @@ export const interviewApi = {
     );
   },
 
+  // Cancel scheduled interview (Admins and HR only)
+  cancelInterview: async (interviewId: number, reason?: string) => {
+    return api.post<any, ApiResponse<{ message: string; interview: Interview }>>(
+      `/interviews/${interviewId}/cancel`,
+      { reason }
+    );
+  },
+
   // Cancel synchronized calendar events
   cancelCalendar: async (interviewId: number) => {
     return api.delete<any, ApiResponse<{ message: string }>>(

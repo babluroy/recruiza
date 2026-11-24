@@ -82,6 +82,14 @@ export const createJobApplication = async (req: Request, res: Response) => {
     ) {
       return sendError(res, 409, error.message || 'Candidate has already applied for this job position');
     }
+    if (
+      error.statusCode === 400 ||
+      error.code === 'DEADLINE_PASSED' ||
+      error.code === 'JOB_CLOSED' ||
+      error.code === 'JOB_NOT_PUBLISHED'
+    ) {
+      return sendError(res, 400, error.message);
+    }
     if (error.message?.includes('does not exist')) {
       return sendError(res, 404, error.message);
     }
