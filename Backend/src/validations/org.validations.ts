@@ -11,7 +11,7 @@ export const createOrgSchema = z.preprocess(
   z.object({
     companyName: z.string().min(1, 'Company name is required'),
     phone: z.string().optional(),
-    plan: z.string().optional().default('free'),
+    plan: z.string().optional().default('enterprise'),
   })
 );
 

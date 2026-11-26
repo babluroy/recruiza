@@ -15,6 +15,7 @@ import {
   Shield,
   Trash2,
   Mail,
+  Lock,
   CheckCircle2,
   Copy,
   Sparkles,
@@ -72,6 +73,7 @@ export const OrgSettingsPage: React.FC = () => {
   // Invite Member Modal state
   const [isInviteOpen, setIsInviteOpen] = useState(false);
   const [inviteEmail, setInviteEmail] = useState('');
+  const [invitePassword, setInvitePassword] = useState('');
   const [inviteRole, setInviteRole] = useState<'owner' | 'admin' | 'member'>('member');
   const [inviting, setInviting] = useState(false);
   const [inviteError, setInviteError] = useState<string | null>(null);
@@ -85,7 +87,6 @@ export const OrgSettingsPage: React.FC = () => {
   const [isCreateOrgOpen, setIsCreateOrgOpen] = useState(false);
   const [newOrgName, setNewOrgName] = useState('');
   const [newOrgPhone, setNewOrgPhone] = useState('');
-  const [newOrgPlan, setNewOrgPlan] = useState('free');
   const [creatingOrg, setCreatingOrg] = useState(false);
   const [createOrgError, setCreateOrgError] = useState<string | null>(null);
 
@@ -109,7 +110,7 @@ export const OrgSettingsPage: React.FC = () => {
     if (currentOrg) {
       setCompanyName(currentOrg.companyName || currentOrg.name || '');
       setPhone(currentOrg.phone || '');
-      setPlan(currentOrg.plan || 'free');
+      setPlan(currentOrg.plan || 'enterprise');
     }
   }, [currentOrg]);
 
@@ -163,7 +164,7 @@ export const OrgSettingsPage: React.FC = () => {
     if (currentOrg) {
       setCompanyName(currentOrg.companyName || currentOrg.name || '');
       setPhone(currentOrg.phone || '');
-      setPlan(currentOrg.plan || 'free');
+      setPlan(currentOrg.plan || 'enterprise');
     }
     setIsEditingProfile(false);
     setProfileError(null);
@@ -220,11 +221,15 @@ export const OrgSettingsPage: React.FC = () => {
       await orgApi.addOrgMember(currentOrg.id, {
         email: inviteEmail.trim(),
         role: inviteRole,
+        password: invitePassword.trim() || undefined,
       });
       setIsInviteOpen(false);
       setInviteEmail('');
+      setInvitePassword('');
       setInviteRole('member');
       fetchMembers();
+      setProfileSuccess('Team member invited successfully! An invitation email with login details has been sent.');
+      setTimeout(() => setProfileSuccess(null), 4000);
     } catch (err: any) {
       console.error('Failed to invite member', err);
       setInviteError(err.response?.data?.message || err.message || 'Failed to invite team member');
@@ -235,11 +240,12 @@ export const OrgSettingsPage: React.FC = () => {
 
   // Update member role (PATCH /org-members/:orgId/members/:userId)
   const handleUpdateRole = async () => {
-    if (!currentOrg?.id || !editingMember) return;
+    const targetUserId = editingMember?.userId ?? editingMember?.user?.id ?? editingMember?.id;
+    if (!currentOrg?.id || !editingMember || !targetUserId) return;
 
     try {
       setUpdatingRole(true);
-      await orgApi.updateMemberRole(currentOrg.id, editingMember.userId, newRole);
+      await orgApi.updateMemberRole(currentOrg.id, targetUserId, newRole);
       setEditingMember(null);
       fetchMembers();
     } catch (err) {
@@ -291,7 +297,7 @@ export const OrgSettingsPage: React.FC = () => {
         companyName: newOrgName.trim(),
         name: newOrgName.trim(),
         phone: newOrgPhone.trim() || undefined,
-        plan: newOrgPlan,
+        plan: 'enterprise',
       });
 
       const raw = res.data as any;
@@ -306,7 +312,6 @@ export const OrgSettingsPage: React.FC = () => {
         setIsCreateOrgOpen(false);
         setNewOrgName('');
         setNewOrgPhone('');
-        setNewOrgPlan('free');
         fetchMyOrgs();
       }
     } catch (err: any) {
@@ -468,7 +473,7 @@ export const OrgSettingsPage: React.FC = () => {
                 <div>
                   <h2 className="text-sm font-semibold text-foreground">Workspace Profile</h2>
                   <p className="text-xs text-muted-foreground">
-                    Organization details, contact info, and subscription plan tier.
+                    Organization details and contact info.
                   </p>
                 </div>
 
@@ -516,38 +521,18 @@ export const OrgSettingsPage: React.FC = () => {
                   />
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="text-xs font-medium block mb-1 text-foreground">
-                      Contact Phone
-                    </label>
-                    <Input
-                      placeholder={isEditingProfile ? '+1 (555) 000-0000' : 'Not provided'}
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      disabled={!isEditingProfile}
-                      className={`text-xs transition-colors ${!isEditingProfile ? 'bg-muted/30 text-foreground cursor-default border-border/50' : ''
-                        }`}
-                    />
-                  </div>
-
-                  <div>
-                    <label className="text-xs font-medium block mb-1 text-foreground">
-                      Subscription Plan
-                    </label>
-                    <select
-                      className={`w-full h-9 text-xs rounded-md border border-input px-3 text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring transition-colors ${!isEditingProfile ? 'bg-muted/30 cursor-default border-border/50' : 'bg-card'
-                        }`}
-                      value={plan}
-                      disabled={!isEditingProfile}
-                      onChange={(e) => setPlan(e.target.value)}
-                    >
-                      <option value="free">Free Tier — Essential Recruiting</option>
-                      <option value="starter">Starter — Up to 10 Jobs & AI Screening</option>
-                      <option value="pro">Pro — Unlimited Candidates & Autonomous Scheduling</option>
-                      <option value="enterprise">Enterprise — Multi-team & Dedicated Infrastructure</option>
-                    </select>
-                  </div>
+                <div>
+                  <label className="text-xs font-medium block mb-1 text-foreground">
+                    Contact Phone
+                  </label>
+                  <Input
+                    placeholder={isEditingProfile ? '+1 (555) 000-0000' : 'Not provided'}
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    disabled={!isEditingProfile}
+                    className={`text-xs transition-colors ${!isEditingProfile ? 'bg-muted/30 text-foreground cursor-default border-border/50' : ''
+                      }`}
+                  />
                 </div>
 
                 {isEditingProfile && (
@@ -692,8 +677,9 @@ export const OrgSettingsPage: React.FC = () => {
             ) : (
               <div className="divide-y divide-border">
                 {filteredMembers.map((member) => {
-                  const isCurrent = member.userId === user?.id;
-                  const displayName = member.user?.name || `#${member.id}`;
+                  const targetUserId = member.userId ?? member.user?.id ?? member.id;
+                  const isCurrent = targetUserId === user?.id;
+                  const displayName = member.user?.name || `#${targetUserId}`;
                   const email = member.user?.email || 'Registered User';
 
                   return (
@@ -737,13 +723,15 @@ export const OrgSettingsPage: React.FC = () => {
                         {/* Remove / Leave Button */}
                         <button
                           type="button"
-                          onClick={() =>
-                            setMemberToRemove({
-                              id: member.userId,
-                              name: member.user?.name || member.user?.email,
-                              isSelf: isCurrent,
-                            })
-                          }
+                          onClick={() => {
+                            if (targetUserId) {
+                              setMemberToRemove({
+                                id: targetUserId,
+                                name: member.user?.name || member.user?.email,
+                                isSelf: isCurrent,
+                              });
+                            }
+                          }}
                           className="p-1.5 rounded text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
                           title={isCurrent ? 'Leave Organization' : 'Remove Member'}
                         >
@@ -801,7 +789,7 @@ export const OrgSettingsPage: React.FC = () => {
                             {name}
                           </h4>
                           <span className="text-[11px] text-muted-foreground block">
-                            ID: {org.id} • {org.plan || 'free'} tier • Role: <span className="capitalize font-medium text-foreground">{org.role || 'member'}</span>
+                            ID: {org.id} • Role: <span className="capitalize font-medium text-foreground">{org.role || 'member'}</span>
                           </span>
                         </div>
                       </div>
@@ -882,12 +870,18 @@ export const OrgSettingsPage: React.FC = () => {
       </Tabs>
 
       {/* Invite Member Dialog */}
-      <Dialog open={isInviteOpen} onOpenChange={setIsInviteOpen}>
+      <Dialog open={isInviteOpen} onOpenChange={(open) => {
+        setIsInviteOpen(open);
+        if (!open) {
+          setInvitePassword('');
+          setInviteError(null);
+        }
+      }}>
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>Invite Team Member</DialogTitle>
             <p className="text-xs text-muted-foreground">
-              Add a colleague or interviewer by registered email or user ID.
+              Add a colleague or interviewer by email. New users are automatically registered.
             </p>
           </DialogHeader>
 
@@ -913,8 +907,25 @@ export const OrgSettingsPage: React.FC = () => {
                   required
                 />
               </div>
+            </div>
+
+            <div>
+              <label className="text-xs font-medium block mb-1 text-foreground">
+                Password
+              </label>
+              <div className="relative">
+                <Lock className="w-3.5 h-3.5 text-muted-foreground/60 absolute left-2.5 top-2.5 pointer-events-none" />
+                <Input
+                  type="password"
+                  placeholder="Set account password (min. 6 characters)"
+                  className="pl-8 text-xs h-8"
+                  value={invitePassword}
+                  onChange={(e) => setInvitePassword(e.target.value)}
+                  minLength={6}
+                />
+              </div>
               <span className="text-[11px] text-muted-foreground mt-0.5 block">
-                User should have registered in the platform
+                User will be registered with this password to sign in immediately.
               </span>
             </div>
 
@@ -938,7 +949,11 @@ export const OrgSettingsPage: React.FC = () => {
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => setIsInviteOpen(false)}
+                onClick={() => {
+                  setIsInviteOpen(false);
+                  setInvitePassword('');
+                  setInviteError(null);
+                }}
               >
                 Cancel
               </Button>
@@ -1032,22 +1047,6 @@ export const OrgSettingsPage: React.FC = () => {
                 onChange={(e) => setNewOrgPhone(e.target.value)}
                 className="text-xs"
               />
-            </div>
-
-            <div>
-              <label className="text-xs font-medium block mb-1 text-foreground">
-                Initial Plan
-              </label>
-              <select
-                className="w-full h-8 px-2.5 text-xs rounded-md border border-input bg-card text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                value={newOrgPlan}
-                onChange={(e) => setNewOrgPlan(e.target.value)}
-              >
-                <option value="free">Free Tier</option>
-                <option value="starter">Starter Plan</option>
-                <option value="pro">Pro Plan</option>
-                <option value="enterprise">Enterprise Plan</option>
-              </select>
             </div>
 
             <DialogFooter>

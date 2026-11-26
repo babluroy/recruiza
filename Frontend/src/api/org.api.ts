@@ -19,6 +19,7 @@ export interface AddOrgMemberPayload {
   userId?: number;
   email?: string;
   role?: 'owner' | 'admin' | 'member';
+  password?: string;
 }
 
 export const orgApi = {

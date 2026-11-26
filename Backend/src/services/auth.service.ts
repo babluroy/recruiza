@@ -26,7 +26,7 @@ export const createDefaultOrg = async (companyName: string = 'My Organization'):
     .insert(orgs)
     .values({
       companyName,
-      plan: 'free',
+      plan: 'enterprise',
     })
     .returning();
   return newOrg.id;
@@ -358,7 +358,7 @@ export const registerWithOrg = async (
     .values({
       companyName: input.companyName,
       phone: input.phone,
-      plan: input.plan || 'free',
+      plan: input.plan || 'enterprise',
     })
     .returning();
 

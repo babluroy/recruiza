@@ -18,7 +18,7 @@ export const orgs = pgTable("orgs", {
 
     plan: varchar("plan", {
         length: 255,
-    }).default("free"),
+    }).default("enterprise"),
 
     createdAt: timestamp("created_at")
         .defaultNow()

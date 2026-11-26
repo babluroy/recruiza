@@ -37,5 +37,5 @@ export const registerWithOrgSchema = z.object({
   password: z.string().min(6, 'Password must be at least 6 characters long'),
   companyName: z.string().min(1, 'Company name is required'),
   phone: z.string().optional(),
-  plan: z.string().optional(),
+  plan: z.string().optional().default('enterprise'),
 });

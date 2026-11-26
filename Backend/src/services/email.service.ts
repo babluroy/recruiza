@@ -475,3 +475,89 @@ export const sendCandidateDecisionEmail = async (
   });
 };
 
+export interface TeamMemberInvitationEmailPayload {
+  toEmail: string;
+  orgName: string;
+  role: string;
+  inviterEmail?: string;
+  password?: string;
+  loginUrl?: string;
+}
+
+export const sendTeamMemberInvitationEmail = async (
+  payload: TeamMemberInvitationEmailPayload
+): Promise<SendEmailResult> => {
+  const loginUrl = payload.loginUrl || `${config.frontendUrl}/login`;
+  const subject = `You've been invited to join ${payload.orgName} on AI HR Recruiter`;
+
+  const credentialsText = payload.password
+    ? `\nYour Login Credentials:\nEmail: ${payload.toEmail}\nPassword: ${payload.password}\n`
+    : `\nYou can sign in using your existing account with email: ${payload.toEmail}\n`;
+
+  const text = [
+    `Hello,`,
+    '',
+    `You have been invited${payload.inviterEmail ? ` by ${payload.inviterEmail}` : ''} to join "${payload.orgName}" as a ${payload.role} on AI HR Recruiter.`,
+    credentialsText,
+    `Log in here: ${loginUrl}`,
+    '',
+    `Best regards,`,
+    `AI HR Recruiter Team`,
+  ].join('\n');
+
+  const credentialsHtml = payload.password
+    ? `
+      <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-left: 4px solid #5E6AD2; padding: 14px 18px; margin: 18px 0; border-radius: 6px;">
+        <p style="margin: 0 0 8px 0; font-size: 13px; font-weight: 600; color: #0f172a;">Your Login Credentials:</p>
+        <p style="margin: 0 0 6px 0; font-size: 13px; color: #334155;"><strong>Login URL:</strong> <a href="${loginUrl}" style="color: #5E6AD2; text-decoration: underline;">${loginUrl}</a></p>
+        <p style="margin: 0 0 6px 0; font-size: 13px; color: #334155;"><strong>Email:</strong> ${payload.toEmail}</p>
+        <p style="margin: 0; font-size: 13px; color: #334155;"><strong>Password:</strong> <code style="background: #e2e8f0; padding: 2px 8px; border-radius: 4px; font-family: monospace; font-size: 13px; font-weight: 600; color: #1e293b;">${payload.password}</code></p>
+      </div>
+    `
+    : `
+      <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-left: 4px solid #5E6AD2; padding: 14px 18px; margin: 18px 0; border-radius: 6px;">
+        <p style="margin: 0 0 6px 0; font-size: 13px; color: #334155;">You can sign in with your existing account at <a href="${loginUrl}" style="color: #5E6AD2; text-decoration: underline;">${loginUrl}</a> using <strong>${payload.toEmail}</strong>.</p>
+      </div>
+    `;
+
+  const html = `
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; color: #1e293b; max-width: 580px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 8px;">
+      <h2 style="color: #0f172a; margin-top: 0; font-size: 20px;">Workspace Invitation</h2>
+      <p style="font-size: 14px;">Hello,</p>
+      <p style="font-size: 14px;">
+        You have been invited${payload.inviterEmail ? ` by <strong>${payload.inviterEmail}</strong>` : ''} to join and collaborate on <strong>${payload.orgName}</strong> on the AI HR Recruiter platform.
+      </p>
+      <table style="width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 13px;">
+        <tr>
+          <td style="padding: 6px 0; color: #64748b; width: 120px;">Workspace:</td>
+          <td style="padding: 6px 0; font-weight: 600; color: #0f172a;">${payload.orgName}</td>
+        </tr>
+        <tr>
+          <td style="padding: 6px 0; color: #64748b;">Assigned Role:</td>
+          <td style="padding: 6px 0; font-weight: 600; color: #0f172a; text-transform: capitalize;">${payload.role}</td>
+        </tr>
+      </table>
+
+      ${credentialsHtml}
+
+      <div style="margin: 24px 0;">
+        <a href="${loginUrl}" style="background-color: #5E6AD2; color: #ffffff; padding: 11px 22px; text-decoration: none; border-radius: 6px; font-size: 13px; font-weight: 600; display: inline-block;">
+          Sign In to Workspace
+        </a>
+      </div>
+
+      <p style="font-size: 12px; color: #94a3b8; margin-top: 24px; border-top: 1px solid #f1f5f9; padding-top: 12px;">
+        If you did not expect this invitation or believe this was sent in error, you can safely ignore this email.
+      </p>
+      <p style="font-size: 13px; color: #64748b; margin-bottom: 0;">Best regards,<br/>AI HR Recruiter Team</p>
+    </div>
+  `.trim();
+
+  return sendEmail({
+    to: payload.toEmail,
+    subject,
+    text,
+    html,
+  });
+};
+

@@ -19,7 +19,7 @@ export const createOrg = async (input: CreateOrgInput, userId?: number) => {
     .values({
       companyName: input.companyName,
       phone: input.phone,
-      plan: input.plan || 'free',
+      plan: input.plan || 'enterprise',
     })
     .returning();
 

@@ -63,6 +63,8 @@ export const getOrgMembers = async (orgId: number) => {
   return db
     .select({
       id: orgMembers.id,
+      userId: orgMembers.userId,
+      orgId: orgMembers.orgId,
       role: orgMembers.role,
       createdAt: orgMembers.createdAt,
       updatedAt: orgMembers.updatedAt,
