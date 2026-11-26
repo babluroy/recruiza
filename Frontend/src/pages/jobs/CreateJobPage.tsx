@@ -164,15 +164,6 @@ export const CreateJobPage: React.FC = () => {
       rounds.flatMap((r) => (r.interviewers || []).map((i) => i.interviewerId || (i as any).id)).filter(Boolean)
     ));
 
-    const allRoundsAreAi = rounds.length > 0 && rounds.every(
-      (r) => r.type === 'ai_interview' || r.title === 'ai_interview' || r.title === 'screening' || (r.name && r.name.toLowerCase().includes('screening'))
-    );
-
-    if (allAssignedIds.length === 0 && !allRoundsAreAi && rounds.length > 0) {
-      setError('Please assign an interviewer to at least one interview round');
-      return;
-    }
-
     try {
       setSubmitting(true);
       setError(null);
@@ -617,13 +608,9 @@ export const CreateJobPage: React.FC = () => {
                         <label className="text-[11px] font-semibold text-foreground flex items-center gap-1.5">
                           <Users className="w-3.5 h-3.5 text-primary" />
                           Round Interviewer(s)
-                          {round.title === 'ai_interview' || round.type === 'ai_interview' || round.title === 'screening' ? (
-                            <span className="text-[10px] font-normal text-muted-foreground ml-1">
-                              (Automated qualification — human interviewer optional)
-                            </span>
-                          ) : (
-                            <span className="text-destructive">*</span>
-                          )}
+                          <span className="text-[10px] font-normal text-muted-foreground ml-1">
+                            (Optional)
+                          </span>
                         </label>
 
                         {round.interviewers && round.interviewers.length > 0 && (
@@ -705,9 +692,8 @@ export const CreateJobPage: React.FC = () => {
                           </div>
 
                           {(!round.interviewers || round.interviewers.length === 0) && (
-                            <p className="text-[10.5px] text-amber-600 dark:text-amber-400 flex items-center gap-1 pt-0.5">
-                              <AlertCircle className="w-3 h-3 shrink-0" />
-                              Please select at least one interviewer for this round.
+                            <p className="text-[10.5px] text-muted-foreground flex items-center gap-1 pt-0.5">
+                              No interviewer assigned (Optional — can be assigned later)
                             </p>
                           )}
                         </div>

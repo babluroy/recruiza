@@ -101,10 +101,7 @@ const validateAndFetchInterviewers = async (
 ) => {
   const uniqueIds = Array.from(new Set(interviewerIds));
   if (uniqueIds.length === 0) {
-    if (allRoundsAreAiScreening) {
-      return [];
-    }
-    throw new Error('At least one interviewer must be selected or assigned to interview rounds');
+    return [];
   }
 
   const found = await tx

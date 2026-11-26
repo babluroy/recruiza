@@ -592,12 +592,34 @@ export const PublicJobApplyPage: React.FC = () => {
     }
   };
 
+  const scrollToError = () => {
+    setTimeout(() => {
+      const errorEl = document.getElementById('apply-form-error') || document.getElementById('apply-form-section');
+      if (errorEl) {
+        errorEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }, 50);
+  };
+
+  const reportFormError = (msg: string) => {
+    setFormError(msg);
+    scrollToError();
+  };
+
+  useEffect(() => {
+    if (formError) {
+      scrollToError();
+    }
+  }, [formError]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!job) return;
 
     if (isClosed) {
-      setFormError(
+      reportFormError(
         isDeadlinePassed
           ? 'The application deadline for this job position has passed.'
           : 'This job posting is closed and no longer accepting applications.'
@@ -606,22 +628,22 @@ export const PublicJobApplyPage: React.FC = () => {
     }
 
     if (!name.trim()) {
-      setFormError('Please enter your full name.');
+      reportFormError('Please enter your full name.');
       return;
     }
 
     if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      setFormError('Please enter a valid email address.');
+      reportFormError('Please enter a valid email address.');
       return;
     }
 
     if (resumeMode === 'file' && !resumeFile && !resumeUrl) {
-      setFormError('Please upload your resume file (PDF or DOCX).');
+      reportFormError('Please upload your resume file (PDF or DOCX).');
       return;
     }
 
     if (resumeMode === 'url' && !resumeUrl.trim()) {
-      setFormError('Please provide a valid resume link URL.');
+      reportFormError('Please provide a valid resume link URL.');
       return;
     }
 
@@ -633,7 +655,7 @@ export const PublicJobApplyPage: React.FC = () => {
     });
 
     if (validChosenSlots.length === 0) {
-      setFormError('Please select an available preferred interview time slot.');
+      reportFormError('Please select an available preferred interview time slot.');
       return;
     }
 
@@ -679,7 +701,7 @@ export const PublicJobApplyPage: React.FC = () => {
         err.response?.data?.message ||
         err.message ||
         'Failed to submit your application. Please check your inputs and try again.';
-      setFormError(msg);
+      reportFormError(msg);
     } finally {
       setSubmitting(false);
     }
@@ -1109,13 +1131,16 @@ export const PublicJobApplyPage: React.FC = () => {
                 </div>
 
                 {formError && (
-                  <div className="p-4 rounded-xl border border-destructive/30 bg-destructive/10 text-destructive text-xs flex items-start gap-3">
+                  <div
+                    id="apply-form-error"
+                    className="p-4 rounded-xl border border-destructive/30 bg-destructive/10 text-destructive text-xs flex items-start gap-3 scroll-mt-24 shadow-sm"
+                  >
                     <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                     <div className="flex-1 font-medium">{formError}</div>
                   </div>
                 )}
 
-                <form onSubmit={handleSubmit} className="space-y-6">
+                <form noValidate onSubmit={handleSubmit} className="space-y-6">
                   {/* Personal Information */}
                   <div className="space-y-4">
                     <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2">

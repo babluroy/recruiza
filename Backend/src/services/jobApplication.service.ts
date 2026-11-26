@@ -1437,15 +1437,6 @@ export const updateApplicationInterviewRound = async (
           .limit(1);
         if (jobInterviewer) {
           assignedInterviewerId = jobInterviewer.interviewerId;
-        } else {
-          const [anyInterviewer] = await tx
-            .select({ id: interviewers.id })
-            .from(interviewers)
-            .where(eq(interviewers.isActive, true))
-            .limit(1);
-          if (anyInterviewer) {
-            assignedInterviewerId = anyInterviewer.id;
-          }
         }
       }
 

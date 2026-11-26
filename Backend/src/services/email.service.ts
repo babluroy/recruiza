@@ -280,7 +280,9 @@ export const sendInterviewConfirmationEmails = async (
     `- Round: Round ${payload.roundNumber} - ${payload.roundName}`,
     `- Date & Time (UTC): ${readable} (${iso})`,
     `- Duration: ${payload.durationMinutes} minutes`,
-    `- Interviewer: ${payload.interviewerName} (${payload.interviewerEmail})`,
+    ...(payload.interviewerName || payload.interviewerEmail
+      ? [`- Interviewer: ${payload.interviewerName || ''} ${payload.interviewerEmail ? `(${payload.interviewerEmail})` : ''}`]
+      : []),
     `- Status: ${payload.status}`,
     meetingLineText,
     ...(calendarLinksText ? ['', 'Add to your calendar:', calendarLinksText] : []),
@@ -290,6 +292,10 @@ export const sendInterviewConfirmationEmails = async (
     `Best regards,`,
     `AI HR Recruiter Team`,
   ].join('\n');
+
+  const interviewerLineHtml = payload.interviewerName || payload.interviewerEmail
+    ? `<li><strong>Interviewer:</strong> ${payload.interviewerName || ''} ${payload.interviewerEmail ? `(${payload.interviewerEmail})` : ''}</li>`
+    : '';
 
   const candidateHtml = `
     <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #222; max-width: 600px;">
@@ -301,7 +307,7 @@ export const sendInterviewConfirmationEmails = async (
         <li><strong>Round:</strong> Round ${payload.roundNumber} - ${payload.roundName}</li>
         <li><strong>Date &amp; Time (UTC):</strong> ${readable} (${iso})</li>
         <li><strong>Duration:</strong> ${payload.durationMinutes} minutes</li>
-        <li><strong>Interviewer:</strong> ${payload.interviewerName} (${payload.interviewerEmail})</li>
+        ${interviewerLineHtml}
         <li><strong>Status:</strong> ${payload.status}</li>
         ${meetingLineHtml}
       </ul>
@@ -374,22 +380,25 @@ export const sendInterviewConfirmationEmails = async (
       }
     : undefined;
 
-  const [candidate, interviewer] = await Promise.all([
-    sendEmail({
-      to: payload.candidateEmail,
-      subject: candidateSubject,
-      text: candidateText,
-      html: candidateHtml,
-      icalEvent,
-    }),
-    sendEmail({
-      to: payload.interviewerEmail,
-      subject: interviewerSubject,
-      text: interviewerText,
-      html: interviewerHtml,
-      icalEvent,
-    }),
-  ]);
+  const candidatePromise = sendEmail({
+    to: payload.candidateEmail,
+    subject: candidateSubject,
+    text: candidateText,
+    html: candidateHtml,
+    icalEvent,
+  });
+
+  const interviewerPromise = payload.interviewerEmail
+    ? sendEmail({
+        to: payload.interviewerEmail,
+        subject: interviewerSubject,
+        text: interviewerText,
+        html: interviewerHtml,
+        icalEvent,
+      })
+    : Promise.resolve({ sent: false, mode: 'console' as const, to: '', subject: interviewerSubject });
+
+  const [candidate, interviewer] = await Promise.all([candidatePromise, interviewerPromise]);
 
   return { candidate, interviewer };
 };
