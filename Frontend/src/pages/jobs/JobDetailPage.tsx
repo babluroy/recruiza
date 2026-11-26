@@ -38,6 +38,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from '../../components/ui/dialog';
+import { Input } from '../../components/ui/input';
 import { AddCandidateDialog } from '../../components/applications/AddCandidateDialog';
 import { CandidateDetailDialog } from '../../components/applications/CandidateDetailDialog';
 import { ShareJobModal } from '../../components/jobs/ShareJobModal';
@@ -65,6 +66,33 @@ export const JobDetailPage: React.FC = () => {
   const [copiedLink, setCopiedLink] = useState(false);
   const { currentOrg } = useOrgStore();
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
+
+  // Application Limit Direct Reset State
+  const [resettingLimit, setResettingLimit] = useState(false);
+  const [limitResetSuccess, setLimitResetSuccess] = useState(false);
+
+  const handleDirectResetLimit = async () => {
+    if (!job) return;
+    try {
+      setResettingLimit(true);
+      await jobPostApi.resetApplicationLimit(job.id, {
+        maxApplications: null,
+        resetCounter: true,
+      });
+      setJob({
+        ...job,
+        maxApplications: null,
+        applicationsCount: 0,
+        isApplicationLimitReached: false,
+      });
+      setLimitResetSuccess(true);
+      setTimeout(() => setLimitResetSuccess(false), 3000);
+    } catch (err: any) {
+      console.error('Failed to reset application limit', err);
+    } finally {
+      setResettingLimit(false);
+    }
+  };
 
   const handleCopyLink = () => {
     if (!job) return;
@@ -255,6 +283,26 @@ export const JobDetailPage: React.FC = () => {
                 : 'Publish Position'}
           </Button>
 
+          {job.maxApplications ? (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleDirectResetLimit}
+              disabled={resettingLimit}
+              className={`text-xs gap-1.5 ${job.isApplicationLimitReached ? 'border-destructive/40 text-destructive hover:bg-destructive/10' : ''}`}
+              title="Reset application limit and counter"
+            >
+              <Users className="w-3.5 h-3.5" />
+              <span>
+                {limitResetSuccess
+                  ? '✓ Limit Reset'
+                  : resettingLimit
+                    ? 'Resetting...'
+                    : 'Reset Limit'}
+              </span>
+            </Button>
+          ) : null}
+
           <Button
             variant="outline"
             size="sm"
@@ -278,7 +326,38 @@ export const JobDetailPage: React.FC = () => {
       </div>
 
       {/* Metric Cards Row */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
+        <div className="p-3 rounded-lg border border-border bg-card space-y-1">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] text-muted-foreground flex items-center gap-1">
+              <Users className="w-3.5 h-3.5 text-muted-foreground/70" />
+              Applications
+            </span>
+            {job.maxApplications ? (
+              <span className={`text-[10px] font-bold px-1.5 py-0.2 rounded ${job.isApplicationLimitReached ? 'bg-destructive/15 text-destructive' : 'bg-primary/10 text-primary'}`}>
+                {job.isApplicationLimitReached ? 'Limit Reached' : 'Limit Set'}
+              </span>
+            ) : null}
+          </div>
+          <p className="text-xs font-semibold text-foreground truncate flex items-center justify-between">
+            <span>
+              {job.applicationsCount ?? applications.length}
+              {job.maxApplications ? ` / ${job.maxApplications}` : ' (All)'}
+            </span>
+            {job.maxApplications ? (
+              <button
+                type="button"
+                onClick={handleDirectResetLimit}
+                disabled={resettingLimit}
+                className="text-[10px] text-primary hover:underline font-normal cursor-pointer ml-1 shrink-0"
+                title="Reset application limit and counter"
+              >
+                {limitResetSuccess ? '✓ Reset' : resettingLimit ? '...' : 'Reset'}
+              </button>
+            ) : null}
+          </p>
+        </div>
+
         <div className="p-3 rounded-lg border border-border bg-card space-y-1">
           <span className="text-[11px] text-muted-foreground flex items-center gap-1">
             <Briefcase className="w-3.5 h-3.5 text-muted-foreground/70" />

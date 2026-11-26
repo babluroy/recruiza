@@ -37,4 +37,8 @@ export const jobPostApi = {
   delete: async (id: number) => {
     return api.delete<any, ApiResponse<{ message: string }>>(`/job-posts/${id}`);
   },
+
+  resetApplicationLimit: async (id: number, data?: { maxApplications?: number | null; resetCounter?: boolean }) => {
+    return api.post<any, ApiResponse<JobPost>>(`/job-posts/${id}/reset-application-limit`, data ?? {});
+  },
 };

@@ -59,6 +59,10 @@ export const jobPosts = pgTable("job_posts", {
 
     applicationDeadline: timestamp("application_deadline"),
 
+    maxApplications: integer("max_applications"),
+
+    applicationLimitResetAt: timestamp("application_limit_reset_at"),
+
     publishedAt: timestamp("published_at"),
 
     closedAt: timestamp("closed_at"),

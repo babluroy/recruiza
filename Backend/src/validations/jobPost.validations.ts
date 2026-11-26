@@ -60,6 +60,7 @@ export const createJobPostSchema = z.preprocess(
     interviewRounds: z.coerce.number().int().min(1).optional(),
     hideSalary: z.boolean().optional().default(false),
     applicationDeadline: z.coerce.date().optional().nullable(),
+    maxApplications: z.coerce.number().int().min(1).optional().nullable(),
     publishedAt: z.coerce.date().optional().nullable(),
     closedAt: z.coerce.date().optional().nullable(),
     rounds: z.array(interviewRoundSchema).optional(),
@@ -83,9 +84,16 @@ export const updateJobPostSchema = z.preprocess(
     interviewRounds: z.coerce.number().int().min(1).optional(),
     hideSalary: z.boolean().optional(),
     applicationDeadline: z.coerce.date().optional().nullable(),
+    maxApplications: z.coerce.number().int().min(1).optional().nullable(),
+    applicationLimitResetAt: z.coerce.date().optional().nullable(),
     publishedAt: z.coerce.date().optional().nullable(),
     closedAt: z.coerce.date().optional().nullable(),
     rounds: z.array(interviewRoundSchema).optional(),
     interviewerIds: interviewerIdsSchema.optional(),
   })
 );
+
+export const resetJobApplicationLimitSchema = z.object({
+  maxApplications: z.coerce.number().int().min(1).optional().nullable(),
+  resetCounter: z.boolean().optional().default(true),
+});

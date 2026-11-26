@@ -55,6 +55,7 @@ export const CreateJobPage: React.FC = () => {
   const [minExperienceYears, setMinExperienceYears] = useState<number | string>('');
   const [noticePeriod, setNoticePeriod] = useState('');
   const [applicationDeadline, setApplicationDeadline] = useState('');
+  const [maxApplications, setMaxApplications] = useState<number | string>('');
 
   // Interview Rounds: NO DEFAULT ROUNDS as requested
   const [rounds, setRounds] = useState<JobInterviewRound[]>([]);
@@ -180,6 +181,7 @@ export const CreateJobPage: React.FC = () => {
         minExperienceYears: minExperienceYears === '' ? 0 : Number(minExperienceYears),
         noticePeriod: noticePeriod.trim() || undefined,
         applicationDeadline: applicationDeadline ? new Date(`${applicationDeadline}T23:59:59.999Z`).toISOString() : undefined,
+        maxApplications: maxApplications !== '' && Number(maxApplications) > 0 ? Number(maxApplications) : undefined,
         interviewerIds: allAssignedIds.length > 0 ? allAssignedIds : undefined,
       };
 
@@ -395,7 +397,7 @@ export const CreateJobPage: React.FC = () => {
             <p className="text-xs text-muted-foreground">Experience requirements, notice expectations, deadline, and skills.</p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {/* Minimum Experience Years */}
             <div>
               <label className="text-xs font-medium block mb-1 text-foreground">
@@ -446,8 +448,25 @@ export const CreateJobPage: React.FC = () => {
               </span>
             </div>
 
+            {/* Application Limit */}
+            <div>
+              <label className="text-xs font-medium block mb-1 text-foreground">
+                Application Limit (Optional)
+              </label>
+              <Input
+                type="number"
+                min={1}
+                placeholder="e.g. 50 (Leave empty for unlimited)"
+                value={maxApplications}
+                onChange={(e) => setMaxApplications(e.target.value === '' ? '' : Math.max(1, parseInt(e.target.value, 10) || 1))}
+              />
+              <span className="text-[11px] text-muted-foreground mt-0.5 block">
+                Auto-closes when limit reached
+              </span>
+            </div>
+
             {/* Required Skills */}
-            <div className="sm:col-span-3">
+            <div className="col-span-full">
               <label className="text-xs font-medium block mb-1 text-foreground">
                 Required Skills & Tech Stack
               </label>

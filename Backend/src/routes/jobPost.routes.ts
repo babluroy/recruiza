@@ -6,6 +6,7 @@ import {
   getPublicJobPostById,
   updateJobPost,
   deleteJobPost,
+  resetJobApplicationLimit,
 } from '../controllers/jobPosts';
 import { authenticateToken, requireOrgContext } from '../middlewares/auth.middleware';
 
@@ -28,6 +29,8 @@ router.get('/:id', getJobPostById);
 router.put('/:id', updateJobPost);
 // update job post status
 router.patch('/:id', updateJobPost);
+// reset job application limit
+router.post('/:id/reset-application-limit', resetJobApplicationLimit);
 // delete job post
 router.delete('/:id', deleteJobPost);
 

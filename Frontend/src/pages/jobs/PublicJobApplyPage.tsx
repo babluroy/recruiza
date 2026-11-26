@@ -217,7 +217,8 @@ export const PublicJobApplyPage: React.FC = () => {
     return new Date() > deadlineEnd;
   }, [job?.applicationDeadline]);
 
-  const isClosed = Boolean(job?.status === 'closed' || isDeadlinePassed);
+  const isLimitReached = Boolean(job?.isApplicationLimitReached);
+  const isClosed = Boolean(job?.status === 'closed' || isDeadlinePassed || isLimitReached);
 
   useEffect(() => {
     const fetchJob = async () => {
@@ -935,17 +936,23 @@ export const PublicJobApplyPage: React.FC = () => {
 
       {/* Main Content Area - Full Width Container */}
       <main className="w-full max-w-[1400px] mx-auto px-3 sm:px-6 lg:px-10 py-6 sm:py-8 flex-1">
-        {/* Closed / Expired Banner */}
+        {/* Closed / Expired / Limit Reached Banner */}
         {isClosed && (
           <div className="p-4 mb-6 rounded-2xl border border-destructive/30 bg-destructive/10 text-destructive flex items-center gap-3 text-sm">
             <AlertCircle className="w-5 h-5 shrink-0" />
             <div>
               <span className="font-semibold">
-                {isDeadlinePassed ? 'Application Deadline Passed.' : 'This position is closed.'}
+                {isLimitReached
+                  ? 'Application Limit Reached.'
+                  : isDeadlinePassed
+                    ? 'Application Deadline Passed.'
+                    : 'This position is closed.'}
               </span>{' '}
-              {isDeadlinePassed
-                ? `The application deadline for this position was ${deadlineText}. We are no longer accepting new submissions for this role.`
-                : 'We are no longer accepting candidate applications for this role.'}
+              {isLimitReached
+                ? 'This job position has reached its maximum application limit and is no longer accepting new submissions.'
+                : isDeadlinePassed
+                  ? `The application deadline for this position was ${deadlineText}. We are no longer accepting new submissions for this role.`
+                  : 'We are no longer accepting candidate applications for this role.'}
             </div>
           </div>
         )}
@@ -1604,7 +1611,13 @@ export const PublicJobApplyPage: React.FC = () => {
                           <span>Submitting Application...</span>
                         </>
                       ) : isClosed ? (
-                        <span>{isDeadlinePassed ? 'Application Deadline Passed' : 'Position Closed'}</span>
+                        <span>
+                          {isLimitReached
+                            ? 'Application Limit Reached'
+                            : isDeadlinePassed
+                              ? 'Application Deadline Passed'
+                              : 'Position Closed'}
+                        </span>
                       ) : (
                         <>
                           <span>Submit Application</span>

@@ -511,9 +511,8 @@ export const OrgSettingsPage: React.FC = () => {
                     onChange={(e) => setCompanyName(e.target.value)}
                     required
                     disabled={!isEditingProfile}
-                    className={`text-xs transition-colors ${
-                      !isEditingProfile ? 'bg-muted/30 text-foreground cursor-default border-border/50' : ''
-                    }`}
+                    className={`text-xs transition-colors ${!isEditingProfile ? 'bg-muted/30 text-foreground cursor-default border-border/50' : ''
+                      }`}
                   />
                 </div>
 
@@ -527,9 +526,8 @@ export const OrgSettingsPage: React.FC = () => {
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       disabled={!isEditingProfile}
-                      className={`text-xs transition-colors ${
-                        !isEditingProfile ? 'bg-muted/30 text-foreground cursor-default border-border/50' : ''
-                      }`}
+                      className={`text-xs transition-colors ${!isEditingProfile ? 'bg-muted/30 text-foreground cursor-default border-border/50' : ''
+                        }`}
                     />
                   </div>
 
@@ -538,9 +536,8 @@ export const OrgSettingsPage: React.FC = () => {
                       Subscription Plan
                     </label>
                     <select
-                      className={`w-full h-9 text-xs rounded-md border border-input px-3 text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring transition-colors ${
-                        !isEditingProfile ? 'bg-muted/30 cursor-default border-border/50' : 'bg-card'
-                      }`}
+                      className={`w-full h-9 text-xs rounded-md border border-input px-3 text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring transition-colors ${!isEditingProfile ? 'bg-muted/30 cursor-default border-border/50' : 'bg-card'
+                        }`}
                       value={plan}
                       disabled={!isEditingProfile}
                       onChange={(e) => setPlan(e.target.value)}
@@ -606,10 +603,10 @@ export const OrgSettingsPage: React.FC = () => {
                   <div className="font-medium text-foreground">
                     {currentOrg?.createdAt
                       ? new Date(currentOrg.createdAt).toLocaleDateString(undefined, {
-                          year: 'numeric',
-                          month: 'long',
-                          day: 'numeric',
-                        })
+                        year: 'numeric',
+                        month: 'long',
+                        day: 'numeric',
+                      })
                       : 'Active'}
                   </div>
                 </div>
@@ -696,7 +693,7 @@ export const OrgSettingsPage: React.FC = () => {
               <div className="divide-y divide-border">
                 {filteredMembers.map((member) => {
                   const isCurrent = member.userId === user?.id;
-                  const displayName = member.user?.name || `User #${member.userId}`;
+                  const displayName = member.user?.name || `#${member.id}`;
                   const email = member.user?.email || 'Registered User';
 
                   return (
@@ -789,11 +786,10 @@ export const OrgSettingsPage: React.FC = () => {
                 return (
                   <div
                     key={org.id}
-                    className={`p-4 rounded-lg border transition-all ${
-                      isActive
-                        ? 'border-primary/50 bg-primary/5 shadow-subtle ring-1 ring-primary/20'
-                        : 'border-border bg-card hover:border-border/80 hover:bg-muted/30'
-                    }`}
+                    className={`p-4 rounded-lg border transition-all ${isActive
+                      ? 'border-primary/50 bg-primary/5 shadow-subtle ring-1 ring-primary/20'
+                      : 'border-border bg-card hover:border-border/80 hover:bg-muted/30'
+                      }`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-2.5 min-w-0">
@@ -1136,7 +1132,7 @@ export const OrgSettingsPage: React.FC = () => {
                 disabled={
                   deletingOrg ||
                   deleteConfirmName.trim().toLowerCase() !==
-                    (orgToDelete?.companyName || orgToDelete?.name || orgName).toLowerCase()
+                  (orgToDelete?.companyName || orgToDelete?.name || orgName).toLowerCase()
                 }
               >
                 {deletingOrg ? 'Deleting...' : 'Delete Workspace'}

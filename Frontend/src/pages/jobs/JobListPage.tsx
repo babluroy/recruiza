@@ -22,6 +22,7 @@ import {
   Calendar,
   Award,
   Layers,
+  Users,
   Pencil,
   Trash2,
   ChevronRight,
@@ -353,6 +354,12 @@ export const JobListPage: React.FC = () => {
                           ? `${job.interviewRounds} rounds`
                           : 'No rounds'}
                     </span>
+                    {job.maxApplications ? (
+                      <span className={`text-[11px] flex items-center gap-1 font-medium px-1.5 py-0.5 rounded border ${job.isApplicationLimitReached ? 'bg-destructive/10 text-destructive border-destructive/30 font-semibold' : 'bg-secondary text-secondary-foreground border-border/60'}`}>
+                        <Users className="w-3 h-3" />
+                        {job.isApplicationLimitReached ? 'Limit Reached' : `${job.applicationsCount ?? 0}/${job.maxApplications}`}
+                      </span>
+                    ) : null}
                   </div>
 
                   <p className="text-xs text-muted-foreground line-clamp-1 max-w-2xl">

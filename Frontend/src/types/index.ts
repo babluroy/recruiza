@@ -93,6 +93,11 @@ export interface JobPost {
   interviewRounds: number;
   hideSalary: boolean;
   applicationDeadline?: string;
+  maxApplications?: number | null;
+  applicationLimitResetAt?: string | null;
+  applicationsCount?: number;
+  totalApplicationsCount?: number;
+  isApplicationLimitReached?: boolean;
   publishedAt?: string;
   closedAt?: string;
   createdAt: string;

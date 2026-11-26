@@ -61,6 +61,11 @@ export const EditJobPage: React.FC = () => {
   const [minExperienceYears, setMinExperienceYears] = useState<number | string>('');
   const [noticePeriod, setNoticePeriod] = useState('');
   const [applicationDeadline, setApplicationDeadline] = useState('');
+  const [maxApplications, setMaxApplications] = useState<number | string>('');
+  const [applicationsCount, setApplicationsCount] = useState<number>(0);
+  const [isApplicationLimitReached, setIsApplicationLimitReached] = useState<boolean>(false);
+  const [resettingCounter, setResettingCounter] = useState(false);
+  const [counterResetSuccess, setCounterResetSuccess] = useState(false);
 
   // Interview Rounds
   const [rounds, setRounds] = useState<JobInterviewRound[]>([]);
@@ -103,6 +108,9 @@ export const EditJobPage: React.FC = () => {
             setStatus(job.status || 'published');
             setMinExperienceYears(job.minExperienceYears !== undefined && job.minExperienceYears !== null ? job.minExperienceYears : '');
             setNoticePeriod(job.noticePeriod || '');
+            setMaxApplications(job.maxApplications !== undefined && job.maxApplications !== null ? job.maxApplications : '');
+            setApplicationsCount(job.applicationsCount ?? 0);
+            setIsApplicationLimitReached(!!job.isApplicationLimitReached);
 
             if (job.applicationDeadline) {
               const d = new Date(job.applicationDeadline);
@@ -217,6 +225,27 @@ export const EditJobPage: React.FC = () => {
     setRounds(updated);
   };
 
+  const handleResetCounter = async () => {
+    if (!id) return;
+    try {
+      setResettingCounter(true);
+      await jobPostApi.resetApplicationLimit(Number(id), {
+        maxApplications: null,
+        resetCounter: true,
+      });
+      // Reset limit on the field and clear active count
+      setMaxApplications('');
+      setApplicationsCount(0);
+      setIsApplicationLimitReached(false);
+      setCounterResetSuccess(true);
+      setTimeout(() => setCounterResetSuccess(false), 3000);
+    } catch (err: any) {
+      console.error('Failed to reset application limit', err);
+    } finally {
+      setResettingCounter(false);
+    }
+  };
+
   const handleSubmit = async (submitStatus?: JobStatus) => {
     if (!id) return;
     const chosenStatus = submitStatus || status;
@@ -250,6 +279,7 @@ export const EditJobPage: React.FC = () => {
         minExperienceYears: minExperienceYears === '' ? 0 : Number(minExperienceYears),
         noticePeriod: noticePeriod.trim() || null,
         applicationDeadline: applicationDeadline ? new Date(`${applicationDeadline}T23:59:59.999Z`).toISOString() : null,
+        maxApplications: maxApplications !== '' && Number(maxApplications) > 0 ? Number(maxApplications) : null,
         rounds: rounds.map((r) => ({
           roundNumber: r.roundNumber,
           name: r.name,
@@ -468,7 +498,7 @@ export const EditJobPage: React.FC = () => {
             <p className="text-xs text-muted-foreground">Experience requirements, notice expectations, deadline, and skills.</p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {/* Minimum Experience Years */}
             <div>
               <label className="text-xs font-medium block mb-1 text-foreground">
@@ -519,8 +549,48 @@ export const EditJobPage: React.FC = () => {
               </span>
             </div>
 
+            {/* Application Limit */}
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <label className="text-xs font-medium block text-foreground">
+                  Application Limit (Optional)
+                </label>
+                {maxApplications !== '' && Number(maxApplications) > 0 && (
+                  <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${isApplicationLimitReached ? 'bg-destructive/15 text-destructive font-bold' : 'bg-primary/10 text-primary'}`}>
+                    {applicationsCount} / {maxApplications}
+                  </span>
+                )}
+              </div>
+              <Input
+                type="number"
+                min={1}
+                placeholder="e.g. 50 (Leave empty for unlimited)"
+                value={maxApplications}
+                onChange={(e) => setMaxApplications(e.target.value === '' ? '' : Math.max(1, parseInt(e.target.value, 10) || 1))}
+              />
+              <div className="flex items-center justify-between mt-1 text-[11px]">
+                <span className="text-muted-foreground">
+                  {isApplicationLimitReached ? (
+                    <span className="text-destructive font-medium">Limit reached! Submissions blocked.</span>
+                  ) : (
+                    'Auto-closes when limit reached'
+                  )}
+                </span>
+                {maxApplications !== '' && Number(maxApplications) > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleResetCounter}
+                    disabled={resettingCounter}
+                    className="text-primary hover:underline text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer shrink-0"
+                  >
+                    {counterResetSuccess ? '✓ Reset!' : resettingCounter ? 'Resetting...' : 'Reset Counter'}
+                  </button>
+                )}
+              </div>
+            </div>
+
             {/* Required Skills */}
-            <div className="sm:col-span-3">
+            <div className="col-span-full">
               <label className="text-xs font-medium block mb-1 text-foreground">
                 Required Skills & Tech Stack
               </label>

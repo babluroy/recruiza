@@ -7,11 +7,14 @@ import {
   getPublicJobPostById as getPublicJobPostByIdService,
   updateJobPost as updateJobPostService,
   deleteJobPost as deleteJobPostService,
+  resetJobApplicationLimit as resetJobApplicationLimitService,
 } from '../../services/jobPost.service';
 import {
   createJobPostSchema,
   updateJobPostSchema,
+  resetJobApplicationLimitSchema,
 } from '../../validations/jobPost.validations';
+import { isOrgAdmin } from '../../services/orgMember.service';
 
 export const createJobPost = async (req: Request, res: Response) => {
   try {
@@ -179,5 +182,47 @@ export const deleteJobPost = async (req: Request, res: Response) => {
     return sendSuccess(res, 200, 'Job post deleted successfully', deletedJobPost);
   } catch (error: any) {
     return sendError(res, 500, error.message || 'Failed to delete job post', error);
+  }
+};
+
+export const resetJobApplicationLimit = async (req: Request, res: Response) => {
+  try {
+    const id = parseInt(req.params.id as string, 10);
+    if (isNaN(id)) {
+      return sendError(res, 400, 'Invalid job post ID');
+    }
+
+    const userId = req.user?.userId;
+    const orgId = req.orgId ?? (req.user?.orgId || undefined);
+
+    if (!userId) {
+      return sendError(res, 401, 'Unauthorized');
+    }
+
+    const existingJobPost = await getJobPostByIdService(id);
+    if (!existingJobPost) {
+      return sendError(res, 404, 'Job post not found');
+    }
+
+    const effectiveOrgId = orgId || existingJobPost.orgId;
+    if (existingJobPost.orgId !== effectiveOrgId) {
+      return sendError(res, 403, 'Forbidden: You do not have access to this job post');
+    }
+
+    // Verify Admin or HR role
+    const hasAdminOrHrRole = await isOrgAdmin(userId, effectiveOrgId);
+    if (!hasAdminOrHrRole) {
+      return sendError(res, 403, 'Forbidden: Only Admin or HR members can reset or configure application limits');
+    }
+
+    const parseResult = resetJobApplicationLimitSchema.safeParse(req.body);
+    if (!parseResult.success) {
+      return sendError(res, 400, 'Validation Error', parseResult.error.flatten());
+    }
+
+    const updatedJobPost = await resetJobApplicationLimitService(id, parseResult.data);
+    return sendSuccess(res, 200, 'Application limit updated successfully', updatedJobPost);
+  } catch (error: any) {
+    return sendError(res, 500, error.message || 'Failed to reset application limit', error);
   }
 };

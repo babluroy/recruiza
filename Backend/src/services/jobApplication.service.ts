@@ -1,4 +1,4 @@
-import { eq, and, ilike, desc, count, sql, inArray } from 'drizzle-orm';
+import { eq, and, ilike, desc, count, sql, inArray, gte } from 'drizzle-orm';
 import {
   db,
   jobApplications,
@@ -151,6 +151,8 @@ export const createJobApplication = async (input: CreateJobApplicationInput) => 
         employmentType: jobPosts.employmentType,
         status: jobPosts.status,
         applicationDeadline: jobPosts.applicationDeadline,
+        maxApplications: jobPosts.maxApplications,
+        applicationLimitResetAt: jobPosts.applicationLimitResetAt,
       })
       .from(jobPosts)
       .where(eq(jobPosts.id, input.jobPostId))
@@ -160,7 +162,7 @@ export const createJobApplication = async (input: CreateJobApplicationInput) => 
       throw new Error(`Job post with ID ${input.jobPostId} does not exist`);
     }
 
-    // 1a. Validate job status and application deadline
+    // 1a. Validate job status, application deadline, and max applications limit
     if (jobPost.status === 'closed') {
       const error: any = new Error('This job position is closed and no longer accepting applications');
       error.statusCode = 400;
@@ -173,6 +175,28 @@ export const createJobApplication = async (input: CreateJobApplicationInput) => 
       error.statusCode = 400;
       error.code = 'JOB_NOT_PUBLISHED';
       throw error;
+    }
+
+    if (jobPost.maxApplications && jobPost.maxApplications > 0) {
+      const limitConditions = [eq(jobApplications.jobPostId, input.jobPostId)];
+      if (jobPost.applicationLimitResetAt) {
+        limitConditions.push(gte(jobApplications.createdAt, jobPost.applicationLimitResetAt));
+      }
+
+      const [countRow] = await tx
+        .select({ count: count() })
+        .from(jobApplications)
+        .where(and(...limitConditions));
+
+      const activeCount = countRow?.count ?? 0;
+      if (activeCount >= jobPost.maxApplications) {
+        const error: any = new Error(
+          'This job position has reached its maximum application limit and is no longer accepting submissions.'
+        );
+        error.statusCode = 400;
+        error.code = 'APPLICATION_LIMIT_REACHED';
+        throw error;
+      }
     }
 
     if (jobPost.applicationDeadline) {

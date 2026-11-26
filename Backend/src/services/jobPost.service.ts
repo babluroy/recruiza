@@ -1,4 +1,4 @@
-import { eq, and, ilike, desc, count, inArray, isNotNull } from 'drizzle-orm';
+import { eq, and, ilike, desc, count, inArray, isNotNull, gte } from 'drizzle-orm';
 import {
   db,
   jobPosts,
@@ -8,6 +8,7 @@ import {
   interviewers,
   interviews,
   applicationInterviewRounds,
+  jobApplications,
   users,
   orgs,
 } from '../db_schemas';
@@ -44,6 +45,8 @@ export interface CreateJobPostInput {
   interviewRounds?: number | null;
   hideSalary?: boolean | null;
   applicationDeadline?: Date | null;
+  maxApplications?: number | null;
+  applicationLimitResetAt?: Date | null;
   publishedAt?: Date | null;
   closedAt?: Date | null;
   rounds?: InterviewRoundInput[];
@@ -64,6 +67,8 @@ export interface UpdateJobPostInput {
   interviewRounds?: number | null;
   hideSalary?: boolean | null;
   applicationDeadline?: Date | null;
+  maxApplications?: number | null;
+  applicationLimitResetAt?: Date | null;
   publishedAt?: Date | null;
   closedAt?: Date | null;
   userId?: number | null;
@@ -308,6 +313,8 @@ export const createJobPost = async (input: CreateJobPostInput) => {
         interviewRounds: roundsCount,
         hideSalary: input.hideSalary ?? false,
         applicationDeadline: input.applicationDeadline,
+        maxApplications: input.maxApplications ?? null,
+        applicationLimitResetAt: input.applicationLimitResetAt ?? null,
         publishedAt: input.publishedAt,
         closedAt: input.closedAt,
       })
@@ -432,11 +439,43 @@ export const getAllJobPosts = async (filters: GetJobPostsFilter = {}): Promise<P
     }
   }
 
-  const enrichedItems = items.map((item) => ({
-    ...item,
-    interviewerIds: (assignedByJob[item.id] || []).map((i) => i.id),
-    interviewers: assignedByJob[item.id] || [],
-  }));
+  const applicationsByJob: Record<number, Array<{ createdAt: Date }>> = {};
+  if (jobPostIds.length > 0) {
+    const appRows = await db
+      .select({
+        jobPostId: jobApplications.jobPostId,
+        createdAt: jobApplications.createdAt,
+      })
+      .from(jobApplications)
+      .where(inArray(jobApplications.jobPostId, jobPostIds));
+
+    for (const app of appRows) {
+      if (!applicationsByJob[app.jobPostId]) {
+        applicationsByJob[app.jobPostId] = [];
+      }
+      applicationsByJob[app.jobPostId].push(app);
+    }
+  }
+
+  const enrichedItems = items.map((item) => {
+    const apps = applicationsByJob[item.id] || [];
+    const totalApplicationsCount = apps.length;
+    const resetAtTime = item.applicationLimitResetAt ? new Date(item.applicationLimitResetAt).getTime() : null;
+    const applicationsCount = resetAtTime
+      ? apps.filter((a) => new Date(a.createdAt).getTime() >= resetAtTime).length
+      : totalApplicationsCount;
+    const isLimitSet = typeof item.maxApplications === 'number' && item.maxApplications > 0;
+    const isApplicationLimitReached = isLimitSet ? applicationsCount >= item.maxApplications! : false;
+
+    return {
+      ...item,
+      applicationsCount,
+      totalApplicationsCount,
+      isApplicationLimitReached,
+      interviewerIds: (assignedByJob[item.id] || []).map((i) => i.id),
+      interviewers: assignedByJob[item.id] || [],
+    };
+  });
 
   const totalPages = Math.ceil(total / limit) || 1;
 
@@ -453,6 +492,41 @@ export const getAllJobPosts = async (filters: GetJobPostsFilter = {}): Promise<P
   };
 };
 
+export const getJobApplicationLimitInfo = async (
+  jobPostId: number,
+  maxApplications?: number | null,
+  applicationLimitResetAt?: Date | null
+) => {
+  const [totalCountResult] = await db
+    .select({ count: count() })
+    .from(jobApplications)
+    .where(eq(jobApplications.jobPostId, jobPostId));
+  const totalApplicationsCount = totalCountResult?.count ?? 0;
+
+  let applicationsCount = totalApplicationsCount;
+  if (applicationLimitResetAt) {
+    const [activeCountResult] = await db
+      .select({ count: count() })
+      .from(jobApplications)
+      .where(
+        and(
+          eq(jobApplications.jobPostId, jobPostId),
+          gte(jobApplications.createdAt, applicationLimitResetAt)
+        )
+      );
+    applicationsCount = activeCountResult?.count ?? 0;
+  }
+
+  const isLimitSet = typeof maxApplications === 'number' && maxApplications > 0;
+  const isApplicationLimitReached = isLimitSet ? applicationsCount >= maxApplications! : false;
+
+  return {
+    applicationsCount,
+    totalApplicationsCount,
+    isApplicationLimitReached,
+  };
+};
+
 export const getJobPostById = async (id: number) => {
   const [jobPost] = await db
     .select()
@@ -461,6 +535,12 @@ export const getJobPostById = async (id: number) => {
     .limit(1);
 
   if (!jobPost) return null;
+
+  const limitInfo = await getJobApplicationLimitInfo(
+    id,
+    jobPost.maxApplications,
+    jobPost.applicationLimitResetAt
+  );
 
   // Fetch all rounds for this job post
   const rounds = await db
@@ -520,6 +600,7 @@ export const getJobPostById = async (id: number) => {
 
   return {
     ...jobPost,
+    ...limitInfo,
     interviewerIds: assignedInterviewers.map((i) => i.id),
     interviewers: assignedInterviewers,
     rounds: roundsWithInterviewers,
@@ -543,6 +624,8 @@ export const getPublicJobPostById = async (id: number) => {
       interviewRounds: jobPosts.interviewRounds,
       hideSalary: jobPosts.hideSalary,
       applicationDeadline: jobPosts.applicationDeadline,
+      maxApplications: jobPosts.maxApplications,
+      applicationLimitResetAt: jobPosts.applicationLimitResetAt,
       createdAt: jobPosts.createdAt,
     })
     .from(jobPosts)
@@ -550,6 +633,12 @@ export const getPublicJobPostById = async (id: number) => {
     .limit(1);
 
   if (!jobPost) return null;
+
+  const limitInfo = await getJobApplicationLimitInfo(
+    id,
+    jobPost.maxApplications,
+    jobPost.applicationLimitResetAt
+  );
 
   // Fetch organization info
   const [org] = await db
@@ -638,6 +727,7 @@ export const getPublicJobPostById = async (id: number) => {
 
   return {
     ...jobPost,
+    ...limitInfo,
     companyName: org?.companyName || 'Hiring Organization',
     hideSalary: !!jobPost.hideSalary,
     hide_salary: !!jobPost.hideSalary,
@@ -671,6 +761,8 @@ export const updateJobPost = async (id: number, input: UpdateJobPostInput) => {
     if (input.status !== undefined) updateData.status = input.status;
     if (input.hideSalary !== undefined) updateData.hideSalary = input.hideSalary;
     if (input.applicationDeadline !== undefined) updateData.applicationDeadline = input.applicationDeadline;
+    if (input.maxApplications !== undefined) updateData.maxApplications = input.maxApplications;
+    if (input.applicationLimitResetAt !== undefined) updateData.applicationLimitResetAt = input.applicationLimitResetAt;
     if (input.publishedAt !== undefined) updateData.publishedAt = input.publishedAt;
     if (input.closedAt !== undefined) updateData.closedAt = input.closedAt;
     if (input.userId !== undefined) updateData.userId = input.userId;
@@ -826,5 +918,29 @@ export const deleteJobPost = async (id: number) => {
     .where(eq(jobPosts.id, id))
     .returning();
   return deletedJobPost || null;
+};
+
+export const resetJobApplicationLimit = async (
+  id: number,
+  input: { maxApplications?: number | null; resetCounter?: boolean }
+) => {
+  const updateData: Record<string, any> = {
+    updatedAt: new Date(),
+  };
+
+  if (input.resetCounter !== false) {
+    updateData.applicationLimitResetAt = new Date();
+  }
+
+  if (input.maxApplications !== undefined) {
+    updateData.maxApplications = input.maxApplications;
+  }
+
+  await db
+    .update(jobPosts)
+    .set(updateData)
+    .where(eq(jobPosts.id, id));
+
+  return await getJobPostById(id);
 };
 
