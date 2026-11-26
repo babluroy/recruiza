@@ -1438,9 +1438,23 @@ export const updateApplicationInterviewRound = async (
     }
 
     // 3. Intelligent ATS workflow progression
-    const newResult = input.result ?? currentRound.result;
+    let newResult = input.result ?? currentRound.result;
 
-    if (newResult === 'passed') {
+    if ((!newResult || newResult === 'pending') && (input.score || input.status === 'completed')) {
+      newResult = input.score === 'Poor' ? 'failed' : 'passed';
+      await tx
+        .update(applicationInterviewRounds)
+        .set({ result: newResult })
+        .where(eq(applicationInterviewRounds.id, roundId));
+      if (existingInterview) {
+        await tx
+          .update(interviews)
+          .set({ result: newResult })
+          .where(eq(interviews.id, existingInterview.id));
+      }
+    }
+
+    if (newResult === 'passed' || newResult === 'skipped') {
       // Find all rounds for this application to see if there's a next round
       const allRounds = await tx
         .select()

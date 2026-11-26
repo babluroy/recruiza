@@ -111,7 +111,7 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
   // Score & Evaluate Round Modal State
   const [scoringRound, setScoringRound] = useState<ApplicationInterviewRound | null>(null);
   const [roundScore, setRoundScore] = useState<InterviewScore | ''>('');
-  const [roundResult, setRoundResult] = useState<InterviewResult>('pending');
+  const [roundResult, setRoundResult] = useState<InterviewResult>('passed');
   const [roundStatus, setRoundStatus] = useState<InterviewStatus>('completed');
   const [roundFeedback, setRoundFeedback] = useState('');
   const [roundInterviewerId, setRoundInterviewerId] = useState<number | undefined>();
@@ -167,6 +167,17 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
       Boolean(nextRound.scheduledAt);
 
     return !isNextRoundScheduled;
+  }, [candidate, rounds]);
+
+  // Determine which round is pending scheduling
+  const pendingRoundNumber = useMemo(() => {
+    if (!candidate) return 1;
+    if (rounds && rounds.length > 0) {
+      const sortedRounds = [...rounds].sort((a, b) => a.roundNumber - b.roundNumber);
+      const nextRound = sortedRounds.find((r) => r.result !== 'passed' && r.result !== 'skipped');
+      if (nextRound) return nextRound.roundNumber;
+    }
+    return candidate.currentRoundNumber || 1;
   }, [candidate, rounds]);
 
   const fetchApplicationDetails = async (id: number) => {
@@ -363,7 +374,7 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
         const freshRound = (singleRes.data as any) || singleRes || round;
         setScoringRound(freshRound);
         setRoundScore((freshRound.score as InterviewScore) || '');
-        setRoundResult(freshRound.result || 'pending');
+        setRoundResult(freshRound.result && freshRound.result !== 'pending' ? freshRound.result : 'passed');
         setRoundStatus(freshRound.status === 'completed' ? 'completed' : 'completed');
         setRoundFeedback(freshRound.feedback || '');
         setRoundInterviewerId(freshRound.interviewerId || undefined);
@@ -374,7 +385,7 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
     }
     setScoringRound(round);
     setRoundScore((round.score as InterviewScore) || '');
-    setRoundResult(round.result || 'pending');
+    setRoundResult(round.result && round.result !== 'pending' ? round.result : 'passed');
     setRoundStatus(round.status || 'completed');
     setRoundFeedback(round.feedback || '');
     setRoundInterviewerId(round.interviewerId || undefined);
@@ -387,9 +398,10 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
     try {
       setSavingScore(true);
       setError(null);
+      const finalResult = (!roundResult || roundResult === 'pending') ? (roundScore === 'Poor' ? 'failed' : 'passed') : roundResult;
       await applicationApi.updateRound(candidate.id, scoringRound.id, {
         score: roundScore ? (roundScore as InterviewScore) : null,
-        result: roundResult,
+        result: finalResult,
         status: roundStatus,
         feedback: roundFeedback.trim() || null,
         ...(isInterviewer ? {} : { interviewerId: roundInterviewerId ? Number(roundInterviewerId) : null }),
@@ -493,12 +505,12 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
                     })}
                   </p>
                 </div>
-                <div className="flex items-center gap-2 flex-wrap">
+                <div className="flex items-center gap-2 flex-wrap mt-5">
                   <StatusBadge status={candidate.status} />
                   {isInterviewSchedulingPending && (
                     <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/25">
                       <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
-                      Interview Scheduling Pending
+                      Interview Scheduling Pending (R{pendingRoundNumber})
                     </span>
                   )}
                 </div>

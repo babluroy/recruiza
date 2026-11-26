@@ -617,11 +617,10 @@ export const ApplicationPipelinePage: React.FC = () => {
                           setSelectedCandidateId(candidate.id);
                           setCandidateModalTab(col.isDecisionPending ? 'decision' : 'profile');
                         }}
-                        className={`p-3 rounded-lg border ${
-                          candidate.isInterviewSchedulingPending
-                            ? 'border-red-500/40 bg-card hover:border-red-500/70 shadow-2xs'
-                            : 'border-border bg-card hover:border-zinc-400/80 dark:hover:border-zinc-600'
-                        } transition-all cursor-pointer space-y-2 select-none group shadow-sm hover:shadow relative overflow-hidden`}
+                        className={`p-3 rounded-lg border ${candidate.isInterviewSchedulingPending
+                          ? 'border-red-500/40 bg-card hover:border-red-500/70 shadow-2xs'
+                          : 'border-border bg-card hover:border-zinc-400/80 dark:hover:border-zinc-600'
+                          } transition-all cursor-pointer space-y-2 select-none group shadow-sm hover:shadow relative overflow-hidden`}
                       >
                         {candidate.isInterviewSchedulingPending && (
                           <div className="absolute top-0 left-0 right-0 h-0.5 bg-red-500" />
@@ -668,45 +667,47 @@ export const ApplicationPipelinePage: React.FC = () => {
                         </div>
 
                         {/* Highlighted Current Round & Instant Resume Button */}
-                        <div className="flex items-center justify-between gap-2 pt-2 border-t border-border/50">
-                          {col.isDecisionPending ? (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-md bg-secondary text-secondary-foreground border border-border shrink-0">
-                              <CheckCircle2 className="w-3 h-3 text-muted-foreground" />
-                              Rounds Passed
-                            </span>
-                          ) : (
-                            <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+                        <div className="pt-2 border-t border-border/50 space-y-1.5">
+                          <div className="flex items-center justify-between gap-2">
+                            {col.isDecisionPending ? (
+                              <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-md bg-secondary text-secondary-foreground border border-border shrink-0">
+                                <CheckCircle2 className="w-3 h-3 text-muted-foreground" />
+                                Rounds Passed
+                              </span>
+                            ) : (
                               <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-md bg-primary/10 text-primary border border-primary/25 shrink-0 shadow-subtle">
                                 <Clock className="w-3 h-3 text-primary" />
                                 Round {candidate.currentRoundNumber || 1}
                               </span>
+                            )}
 
-                              {candidate.isInterviewSchedulingPending && (
-                                <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold px-1.5 py-0.5 rounded-md bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/25 shrink-0 animate-in fade-in duration-200">
-                                  <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
-                                  Scheduling Pending
-                                </span>
-                              )}
+                            {candidate.resumeUrl ? (
+                              <a
+                                href={candidate.resumeUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                onClick={(e) => e.stopPropagation()}
+                                className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded border border-border/80 bg-secondary/80 hover:bg-secondary text-foreground hover:text-primary transition-colors shrink-0"
+                                title="Check resume instantly in a new tab"
+                              >
+                                <FileText className="w-3 h-3 text-primary" />
+                                <span>Resume</span>
+                                <ExternalLink className="w-2.5 h-2.5 text-muted-foreground" />
+                              </a>
+                            ) : (
+                              <span className="text-[10.5px] text-muted-foreground/60">
+                                No Resume
+                              </span>
+                            )}
+                          </div>
+
+                          {candidate.isInterviewSchedulingPending && !col.isDecisionPending && (
+                            <div className="flex items-center">
+                              <span className="inline-flex items-center gap-1.5 text-[10.5px] font-semibold px-2 py-0.5 rounded-md bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/25 shrink-0 animate-in fade-in duration-200">
+                                <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
+                                Scheduling Pending (R{candidate.currentRoundNumber || 1})
+                              </span>
                             </div>
-                          )}
-
-                          {candidate.resumeUrl ? (
-                            <a
-                              href={candidate.resumeUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              onClick={(e) => e.stopPropagation()}
-                              className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded border border-border/80 bg-secondary/80 hover:bg-secondary text-foreground hover:text-primary transition-colors shrink-0"
-                              title="Check resume instantly in a new tab"
-                            >
-                              <FileText className="w-3 h-3 text-primary" />
-                              <span>Resume</span>
-                              <ExternalLink className="w-2.5 h-2.5 text-muted-foreground" />
-                            </a>
-                          ) : (
-                            <span className="text-[10.5px] text-muted-foreground/60">
-                              No Resume
-                            </span>
                           )}
                         </div>
                       </div>
@@ -855,9 +856,9 @@ export const ApplicationPipelinePage: React.FC = () => {
                               R{candidate.currentRoundNumber || 1}
                             </span>
                             {candidate.isInterviewSchedulingPending && (
-                              <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold px-1.5 py-0.5 rounded-md bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/25 shrink-0">
+                              <span className="inline-flex items-center gap-1.5 text-[10.5px] font-semibold px-2 py-0.5 rounded-md bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/25 shrink-0">
                                 <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
-                                Scheduling Pending
+                                Scheduling Pending (R{candidate.currentRoundNumber || 1})
                               </span>
                             )}
                           </div>

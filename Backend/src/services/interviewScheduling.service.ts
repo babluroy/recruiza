@@ -940,11 +940,16 @@ export const submitInterviewFeedback = async (
 
     const completedAt = input.completedAt ?? new Date();
 
+    let effectiveResult = input.result;
+    if (!effectiveResult || effectiveResult === 'pending') {
+      effectiveResult = input.score === 'Poor' ? 'failed' : 'passed';
+    }
+
     const [updatedInterview] = await tx
       .update(interviews)
       .set({
         status: 'completed',
-        result: input.result,
+        result: effectiveResult,
         score: input.score ?? null,
         feedback: input.feedback,
         completedAt,
@@ -961,7 +966,7 @@ export const submitInterviewFeedback = async (
         .update(applicationInterviewRounds)
         .set({
           status: 'completed',
-          result: input.result,
+          result: effectiveResult,
           score: input.score ?? null,
           feedback: input.feedback,
           completedAt,
@@ -975,7 +980,7 @@ export const submitInterviewFeedback = async (
         .update(applicationInterviewRounds)
         .set({
           status: 'completed',
-          result: input.result,
+          result: effectiveResult,
           score: input.score ?? null,
           feedback: input.feedback,
           completedAt,
@@ -993,7 +998,7 @@ export const submitInterviewFeedback = async (
 
     // ATS workflow progression on job_applications
     let updatedApplication: any = null;
-    if (input.result === 'passed') {
+    if (effectiveResult === 'passed' || effectiveResult === 'skipped') {
       const allRounds = await tx
         .select()
         .from(applicationInterviewRounds)
@@ -1024,7 +1029,7 @@ export const submitInterviewFeedback = async (
           .returning();
         updatedApplication = appRow || null;
       }
-    } else if (input.result === 'failed' || input.result === 'rejected') {
+    } else if (effectiveResult === 'failed' || effectiveResult === 'rejected') {
       const [appRow] = await tx
         .update(jobApplications)
         .set({

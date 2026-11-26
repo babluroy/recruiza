@@ -16,9 +16,7 @@ import {
   CalendarCheck,
   RefreshCw,
   Video,
-  Download,
   Calendar,
-  CalendarX,
   MessageSquare,
   Clock,
   User,
@@ -40,7 +38,6 @@ import {
   DialogTitle,
   DialogFooter,
 } from '../../components/ui/dialog';
-import { ConfirmDialog } from '../../components/ui/confirm-dialog';
 import { CandidateDetailDialog } from '../../components/applications/CandidateDetailDialog';
 
 export const InterviewsPage: React.FC = () => {
@@ -52,9 +49,6 @@ export const InterviewsPage: React.FC = () => {
 
   const [interviews, setInterviews] = useState<Interview[]>([]);
   const [loading, setLoading] = useState(true);
-  const [syncingId, setSyncingId] = useState<number | null>(null);
-  const [cancellingId, setCancellingId] = useState<number | null>(null);
-  const [cancelCalendarId, setCancelCalendarId] = useState<number | null>(null);
 
   // Cancel interview modal state (HR/Admins only)
   const [interviewToCancel, setInterviewToCancel] = useState<Interview | null>(null);
@@ -143,34 +137,6 @@ export const InterviewsPage: React.FC = () => {
     fetchInterviews();
   }, [page, limit, statusFilter, currentOrg?.id]);
 
-  const handleSyncCalendar = async (id: number) => {
-    try {
-      setSyncingId(id);
-      await interviewApi.syncCalendar(id);
-      fetchInterviews();
-    } catch (err: any) {
-      console.error('Failed to sync calendar', err);
-      alert(err.response?.data?.message || err.message || 'Failed to sync calendar');
-    } finally {
-      setSyncingId(null);
-    }
-  };
-
-  const handleConfirmCancelCalendar = async () => {
-    if (!cancelCalendarId) return;
-    try {
-      setCancellingId(cancelCalendarId);
-      await interviewApi.cancelCalendar(cancelCalendarId);
-      setCancelCalendarId(null);
-      fetchInterviews();
-    } catch (err: any) {
-      console.error('Failed to cancel calendar event', err);
-      alert(err.response?.data?.message || err.message || 'Failed to cancel calendar event');
-    } finally {
-      setCancellingId(null);
-    }
-  };
-
   const handleConfirmCancelInterview = async () => {
     if (!interviewToCancel) return;
     try {
@@ -207,7 +173,7 @@ export const InterviewsPage: React.FC = () => {
     // Populate immediately with cached values
     setSelectedInterview(interview as InterviewDetail);
     setScore(interview.score || 'Good');
-    setResult(interview.result || 'passed');
+    setResult(interview.result && interview.result !== 'pending' ? interview.result : 'passed');
     setFeedback(interview.feedback || '');
 
     // Fetch fresh interview details (including feedbackToken/feedbackUrl if generated)
@@ -216,7 +182,11 @@ export const InterviewsPage: React.FC = () => {
       const fresh = (res.data as any)?.data || res.data || interview;
       setSelectedInterview(fresh);
       if (fresh.score) setScore(fresh.score);
-      if (fresh.result) setResult(fresh.result);
+      if (fresh.result && fresh.result !== 'pending') {
+        setResult(fresh.result);
+      } else {
+        setResult('passed');
+      }
       if (fresh.feedback) setFeedback(fresh.feedback);
     } catch (err) {
       console.warn('Could not load fresh interview details by ID', err);
@@ -228,9 +198,10 @@ export const InterviewsPage: React.FC = () => {
     if (!selectedInterview) return;
     try {
       setSubmittingFeedback(true);
+      const finalResult = (!result || result === 'pending') ? (score === 'Poor' ? 'failed' : 'passed') : result;
       await interviewApi.submitFeedback(selectedInterview.id, {
         score,
-        result,
+        result: finalResult,
         feedback,
       });
       setSelectedInterview(null);
@@ -275,10 +246,10 @@ export const InterviewsPage: React.FC = () => {
       <div className="shrink-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-2.5 border-b border-border/50">
         <div>
           <h1 className="text-xl font-semibold tracking-tight text-foreground">
-            Interview Schedules & Sync
+            Interview Schedules
           </h1>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Automated calendar synchronization, 1-click calendar links, video calls, and scorecards.
+            Scheduled interviews, 1-click calendar links, video calls, and scorecards.
           </p>
         </div>
 
@@ -445,6 +416,18 @@ export const InterviewsPage: React.FC = () => {
                     <span>View Candidate</span>
                   </Button>
 
+                  {interview.meetingLink && (
+                    <a
+                      href={interview.meetingLink}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md bg-primary text-primary-foreground hover:bg-primary/90 transition-colors shadow-subtle h-7"
+                    >
+                      <Video className="w-3.5 h-3.5" />
+                      Join Call
+                    </a>
+                  )}
+
                   {/* Reschedule Round Shortcut */}
                   <Button
                     variant="outline"
@@ -456,6 +439,40 @@ export const InterviewsPage: React.FC = () => {
                     <Calendar className="w-3.5 h-3.5 text-muted-foreground" />
                     <span>Reschedule</span>
                   </Button>
+
+                  {/* 1-Click Calendar Links Dialog Button */}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="text-xs h-7 gap-1"
+                    disabled={loadingLinksId === interview.id}
+                    onClick={() => handleOpenCalendarLinks(interview.id)}
+                    title="View 1-click Google / Outlook calendar add links"
+                  >
+                    {loadingLinksId === interview.id ? (
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                    ) : (
+                      <Calendar className="w-3 h-3 text-muted-foreground" />
+                    )}
+                    Links
+                  </Button>
+
+                  {/* Scorecard / Feedback */}
+                  {(!isInterviewer ||
+                    (myInterviewer && interview.interviewerId === myInterviewer.id) ||
+                    (user?.email &&
+                      interview.interviewer?.email &&
+                      interview.interviewer.email.toLowerCase() === user.email.toLowerCase())) && (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        className="text-xs h-7 gap-1"
+                        onClick={() => handleOpenFeedback(interview)}
+                      >
+                        <MessageSquare className="w-3 h-3" />
+                        {interview.score ? 'Edit Score' : 'Scorecard'}
+                      </Button>
+                    )}
 
                   {/* Cancel Interview (HR and Admins only) */}
                   {canCancel && interview.status !== 'cancelled' && (
@@ -475,96 +492,6 @@ export const InterviewsPage: React.FC = () => {
                     </Button>
                   )}
 
-                  {interview.meetingLink && (
-                    <a
-                      href={interview.meetingLink}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md bg-primary text-primary-foreground hover:bg-primary/90 transition-colors shadow-subtle h-7"
-                    >
-                      <Video className="w-3.5 h-3.5" />
-                      Join Call
-                    </a>
-                  )}
-
-                  {/* 1-Click Calendar Links Dialog Button */}
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="text-xs h-7 gap-1"
-                    disabled={loadingLinksId === interview.id}
-                    onClick={() => handleOpenCalendarLinks(interview.id)}
-                    title="View 1-click Google / Outlook calendar add links"
-                  >
-                    {loadingLinksId === interview.id ? (
-                      <Loader2 className="w-3 h-3 animate-spin" />
-                    ) : (
-                      <Calendar className="w-3 h-3 text-muted-foreground" />
-                    )}
-                    Links
-                  </Button>
-
-                  {/* Sync Calendar Button */}
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="text-xs h-7 gap-1"
-                    disabled={syncingId === interview.id}
-                    onClick={() => handleSyncCalendar(interview.id)}
-                    title="Sync with connected Google / Outlook provider"
-                  >
-                    <RefreshCw
-                      className={`w-3 h-3 ${syncingId === interview.id ? 'animate-spin' : ''
-                        }`}
-                    />
-                    Sync
-                  </Button>
-
-                  {/* Cancel Synced Event Button (if synced and not interviewer) */}
-                  {!isInterviewer && interview.calendarSyncStatus === 'synced' && (
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-7 w-7 text-muted-foreground hover:text-destructive"
-                      disabled={cancellingId === interview.id}
-                      onClick={() => setCancelCalendarId(interview.id)}
-                      title="Cancel synced calendar event"
-                    >
-                      {cancellingId === interview.id ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      ) : (
-                        <CalendarX className="w-3.5 h-3.5" />
-                      )}
-                    </Button>
-                  )}
-
-                  {/* Download ICS File with dynamic URL */}
-                  <a
-                    href={interviewApi.getIcsExportUrl(interview.id)}
-                    download
-                    className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium border border-border rounded-md hover:bg-muted text-foreground transition-colors h-7"
-                    title="Download .ics iCalendar file"
-                  >
-                    <Download className="w-3 h-3 text-muted-foreground" />
-                    ICS
-                  </a>
-
-                  {/* Scorecard / Feedback */}
-                  {(!isInterviewer ||
-                    (myInterviewer && interview.interviewerId === myInterviewer.id) ||
-                    (user?.email &&
-                      interview.interviewer?.email &&
-                      interview.interviewer.email.toLowerCase() === user.email.toLowerCase())) && (
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        className="text-xs h-7 gap-1"
-                        onClick={() => handleOpenFeedback(interview)}
-                      >
-                        <MessageSquare className="w-3 h-3" />
-                        {interview.score ? 'Edit Score' : 'Scorecard'}
-                      </Button>
-                    )}
                 </div>
               </div>
             ))}
@@ -750,18 +677,6 @@ export const InterviewsPage: React.FC = () => {
                     <ExternalLink className="w-3.5 h-3.5 text-muted-foreground" />
                   </a>
                 )}
-
-                <a
-                  href={interviewApi.getIcsExportUrl(calendarLinksData.interviewId)}
-                  download
-                  className="w-full flex items-center justify-between p-2.5 rounded-md border border-border bg-card hover:bg-muted/40 transition-colors text-xs font-medium text-foreground"
-                >
-                  <span className="flex items-center gap-2">
-                    <Download className="w-4 h-4 text-muted-foreground" />
-                    Download Apple Calendar / ICS file
-                  </span>
-                  <Download className="w-3.5 h-3.5 text-muted-foreground" />
-                </a>
               </div>
             </div>
           )}
@@ -879,18 +794,6 @@ export const InterviewsPage: React.FC = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Cancel Calendar Event Confirmation Dialog */}
-      <ConfirmDialog
-        open={!!cancelCalendarId}
-        onOpenChange={(open) => !open && setCancelCalendarId(null)}
-        title="Cancel Calendar Event"
-        description="Are you sure you want to cancel the synced calendar event for this interview? This will remove the event from Google Calendar / Outlook for all attendees."
-        confirmText="Cancel Event"
-        variant="danger"
-        loading={cancellingId !== null}
-        onConfirm={handleConfirmCancelCalendar}
-      />
-
       {/* Cancel Interview Confirmation Dialog (HR & Admins only) */}
       <Dialog
         open={!!interviewToCancel}
@@ -909,7 +812,7 @@ export const InterviewsPage: React.FC = () => {
               Cancel Interview
             </DialogTitle>
             <p className="text-xs text-muted-foreground">
-              Are you sure you want to cancel this interview? This will mark the round as cancelled and remove any synced calendar appointments.
+              Are you sure you want to cancel this interview? This will mark the round as cancelled.
             </p>
           </DialogHeader>
 
