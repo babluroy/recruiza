@@ -416,8 +416,8 @@ export const sendCandidateDecisionEmail = async (
     ? [
         `Hello ${payload.candidateName},`,
         '',
-        `Thank you for taking the time to interview for the "${payload.jobTitle}" position.`,
-        `After completing our interview process, we regret to inform you that we will not be moving forward with your application at this time.`,
+        `Thank you for taking the time to apply and interview for the "${payload.jobTitle}" position.`,
+        `After review of your application, we regret to inform you that we will not be moving forward with your application at this time.`,
         notesBlock,
         `We appreciate your interest and wish you the best in your career.`,
         '',
@@ -427,7 +427,7 @@ export const sendCandidateDecisionEmail = async (
     : [
         `Hello ${payload.candidateName},`,
         '',
-        `Congratulations! Following the completion of all interview rounds for "${payload.jobTitle}", we are pleased to inform you that you have been selected (${payload.decisionStatus}).`,
+        `Congratulations! Regarding your application for "${payload.jobTitle}", we are pleased to inform you that you have been selected (${payload.decisionStatus}).`,
         notesBlock,
         `Our team will follow up shortly with the next steps.`,
         '',
@@ -440,8 +440,8 @@ export const sendCandidateDecisionEmail = async (
       <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #222;">
         <h2>Application Update</h2>
         <p>Hello ${payload.candidateName},</p>
-        <p>Thank you for taking the time to interview for the <strong>${payload.jobTitle}</strong> position.</p>
-        <p>After completing our interview process, we regret to inform you that we will not be moving forward with your application at this time.</p>
+        <p>Thank you for taking the time to apply and interview for the <strong>${payload.jobTitle}</strong> position.</p>
+        <p>After review of your application, we regret to inform you that we will not be moving forward with your application at this time.</p>
         ${payload.notes ? `<p><strong>Notes:</strong> ${payload.notes}</p>` : ''}
         <p>We appreciate your interest and wish you the best in your career.</p>
         <p>Best regards,<br/>AI HR Recruiter Team</p>
@@ -451,7 +451,7 @@ export const sendCandidateDecisionEmail = async (
       <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #222;">
         <h2>Congratulations!</h2>
         <p>Hello ${payload.candidateName},</p>
-        <p>Following the completion of all interview rounds for <strong>${payload.jobTitle}</strong>, we are pleased to inform you that you have been selected (<strong>${payload.decisionStatus}</strong>).</p>
+        <p>Regarding your application for <strong>${payload.jobTitle}</strong>, we are pleased to inform you that you have been selected (<strong>${payload.decisionStatus}</strong>).</p>
         ${payload.notes ? `<p><strong>Notes:</strong> ${payload.notes}</p>` : ''}
         <p>Our team will follow up shortly with the next steps.</p>
         <p>Best regards,<br/>AI HR Recruiter Team</p>

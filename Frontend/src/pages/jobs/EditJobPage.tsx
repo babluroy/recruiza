@@ -19,6 +19,8 @@ import {
   Users,
   Check,
   CheckCircle2,
+  X,
+  Sparkles,
 } from 'lucide-react';
 
 const EMPLOYMENT_TYPES: EmploymentType[] = [
@@ -56,25 +58,16 @@ export const EditJobPage: React.FC = () => {
   const [status, setStatus] = useState<JobStatus>('published');
 
   // Candidate Requirements & Timeline
-  const [minExperienceYears, setMinExperienceYears] = useState<number>(0);
+  const [minExperienceYears, setMinExperienceYears] = useState<number | string>('');
   const [noticePeriod, setNoticePeriod] = useState('');
   const [applicationDeadline, setApplicationDeadline] = useState('');
 
   // Interview Rounds
   const [rounds, setRounds] = useState<JobInterviewRound[]>([]);
 
-  // Interviewer Selection State
+  // Organization Interviewers
   const [interviewers, setInterviewers] = useState<Interviewer[]>([]);
-  const [selectedInterviewerIds, setSelectedInterviewerIds] = useState<number[]>([]);
   const [loadingInterviewers, setLoadingInterviewers] = useState(false);
-
-  const handleToggleInterviewer = (interviewerId: number) => {
-    setSelectedInterviewerIds((prev) =>
-      prev.includes(interviewerId)
-        ? prev.filter((id) => id !== interviewerId)
-        : [...prev, interviewerId]
-    );
-  };
 
   useEffect(() => {
     if (!id) return;
@@ -108,7 +101,7 @@ export const EditJobPage: React.FC = () => {
             setHideSalary(!!job.hideSalary);
             setEmploymentType(job.employmentType || 'Full Time');
             setStatus(job.status || 'published');
-            setMinExperienceYears(job.minExperienceYears ?? 0);
+            setMinExperienceYears(job.minExperienceYears !== undefined && job.minExperienceYears !== null ? job.minExperienceYears : '');
             setNoticePeriod(job.noticePeriod || '');
 
             if (job.applicationDeadline) {
@@ -125,18 +118,22 @@ export const EditJobPage: React.FC = () => {
                   roundNumber: r.roundNumber ?? idx + 1,
                   name: r.name || `Round ${idx + 1}`,
                   title: r.title || 'technical',
+                  type: (r as any).type || r.title || 'technical',
                   durationMinutes: r.durationMinutes || 45,
                   description: r.description || '',
+                  interviewers: Array.isArray(r.interviewers)
+                    ? r.interviewers.map((i: any) => ({
+                      id: i.id,
+                      roundId: i.roundId,
+                      interviewerEmail: i.interviewerEmail || i.email || i.user?.email,
+                      interviewerId: i.interviewerId || i.id,
+                      name: i.name || i.user?.name || (i.interviewerEmail || i.email || '').split('@')[0],
+                    }))
+                    : [],
                 }))
               );
             } else {
               setRounds([]);
-            }
-
-            if (Array.isArray(job.interviewerIds) && job.interviewerIds.length > 0) {
-              setSelectedInterviewerIds(job.interviewerIds);
-            } else if (Array.isArray(job.interviewers) && job.interviewers.length > 0) {
-              setSelectedInterviewerIds(job.interviewers.map((i: any) => i.id || i.interviewerId));
             }
           } else {
             setError('Job post not found');
@@ -164,8 +161,10 @@ export const EditJobPage: React.FC = () => {
         roundNumber: nextNumber,
         name: `Round ${nextNumber}: Technical Assessment`,
         title: 'technical',
+        type: 'technical',
         durationMinutes: 45,
         description: '',
+        interviewers: [],
       },
     ]);
   };
@@ -187,6 +186,37 @@ export const EditJobPage: React.FC = () => {
     setRounds(updated);
   };
 
+  const handleToggleInterviewerForRound = (roundIdx: number, interviewer: Interviewer) => {
+    const updated = [...rounds];
+    const currentRound = updated[roundIdx];
+    const currentInterviewers = currentRound.interviewers || [];
+    const exists = currentInterviewers.some(
+      (i) => i.interviewerId === interviewer.id || i.interviewerEmail?.toLowerCase() === interviewer.email.toLowerCase()
+    );
+
+    if (exists) {
+      updated[roundIdx] = {
+        ...currentRound,
+        interviewers: currentInterviewers.filter(
+          (i) => !(i.interviewerId === interviewer.id || i.interviewerEmail?.toLowerCase() === interviewer.email.toLowerCase())
+        ),
+      };
+    } else {
+      updated[roundIdx] = {
+        ...currentRound,
+        interviewers: [
+          ...currentInterviewers,
+          {
+            interviewerId: interviewer.id,
+            interviewerEmail: interviewer.email,
+            name: interviewer.name,
+          },
+        ],
+      };
+    }
+    setRounds(updated);
+  };
+
   const handleSubmit = async (submitStatus?: JobStatus) => {
     if (!id) return;
     const chosenStatus = submitStatus || status;
@@ -199,8 +229,17 @@ export const EditJobPage: React.FC = () => {
       setError('Job description is required');
       return;
     }
-    if (selectedInterviewerIds.length === 0) {
-      setError('Please select at least one interviewer for this job post');
+
+    const allAssignedIds = Array.from(new Set(
+      rounds.flatMap((r) => (r.interviewers || []).map((i) => i.interviewerId || (i as any).id)).filter(Boolean)
+    ));
+
+    const allRoundsAreAi = rounds.length > 0 && rounds.every(
+      (r) => r.type === 'ai_interview' || r.title === 'ai_interview' || r.title === 'screening' || (r.name && r.name.toLowerCase().includes('screening'))
+    );
+
+    if (allAssignedIds.length === 0 && !allRoundsAreAi && rounds.length > 0) {
+      setError('Please assign an interviewer to at least one interview round');
       return;
     }
 
@@ -217,12 +256,23 @@ export const EditJobPage: React.FC = () => {
         hideSalary,
         employmentType,
         status: chosenStatus,
-        minExperienceYears: Number(minExperienceYears) || 0,
+        minExperienceYears: minExperienceYears === '' ? 0 : Number(minExperienceYears),
         noticePeriod: noticePeriod.trim() || null,
         applicationDeadline: applicationDeadline ? new Date(`${applicationDeadline}T23:59:59.999Z`).toISOString() : null,
-        rounds,
+        rounds: rounds.map((r) => ({
+          roundNumber: r.roundNumber,
+          name: r.name,
+          title: r.title,
+          type: r.type || r.title,
+          description: r.description || null,
+          durationMinutes: r.durationMinutes || 45,
+          interviewers: (r.interviewers || []).map((i: any) => ({
+            interviewerEmail: i.interviewerEmail || i.email,
+            ...(i.interviewerId || i.id ? { interviewerId: i.interviewerId || i.id } : {}),
+          })),
+        })),
         interviewRounds: rounds.length > 0 ? rounds.length : 1,
-        interviewerIds: selectedInterviewerIds,
+        interviewerIds: allAssignedIds.length > 0 ? allAssignedIds : undefined,
       };
 
       await jobPostApi.update(Number(id), payload);
@@ -437,9 +487,11 @@ export const EditJobPage: React.FC = () => {
                 type="number"
                 min={0}
                 step={1}
-                placeholder="0"
+                placeholder="e.g. 2, 5"
                 value={minExperienceYears}
-                onChange={(e) => setMinExperienceYears(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                onChange={(e) =>
+                  setMinExperienceYears(e.target.value === '' ? '' : Math.max(0, parseInt(e.target.value, 10) || 0))
+                }
               />
               <span className="text-[11px] text-muted-foreground mt-0.5 block">
                 Minimum professional years required
@@ -583,13 +635,21 @@ export const EditJobPage: React.FC = () => {
                       </label>
                       <select
                         className="w-full h-8 text-xs rounded border border-input bg-card px-2 text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                        value={round.title}
-                        onChange={(e) => handleRoundChange(idx, 'title', e.target.value)}
+                        value={round.type || round.title}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          handleRoundChange(idx, 'title', val);
+                          handleRoundChange(idx, 'type', val);
+                        }}
                       >
-                        <option value="screening">Screening</option>
-                        <option value="technical">Technical</option>
-                        <option value="behavioral">Behavioral</option>
-                        <option value="executive">Executive</option>
+                        <option value="screening">Initial Screening (AI)</option>
+                        <option value="ai_interview">AI Interview / Qualification</option>
+                        <option value="technical">Technical Assessment</option>
+                        <option value="managerial">System Design / Managerial</option>
+                        <option value="behavioral">Behavioral & Leadership</option>
+                        <option value="coding_challenge">Coding Challenge</option>
+                        <option value="hr">HR & Cultural Fit</option>
+                        <option value="other">Other</option>
                       </select>
                     </div>
 
@@ -623,144 +683,112 @@ export const EditJobPage: React.FC = () => {
                         onChange={(e) => handleRoundChange(idx, 'description', e.target.value)}
                       />
                     </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
 
-        {/* Section 4: Assign Interviewers */}
-        <div className="rounded-lg border border-border bg-card p-5 space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border/60 pb-2">
-            <div>
-              <h2 className="text-sm font-semibold text-foreground flex items-center gap-2">
-                <Users className="w-4 h-4 text-primary" />
-                Assign Interviewers <span className="text-destructive">*</span>
-              </h2>
-              <p className="text-xs text-muted-foreground">
-                Select the team members who will conduct interviews for this position. Their schedule availability will be used for candidate booking.
-              </p>
-            </div>
+                    {/* Per-Round Interviewer Configuration */}
+                    <div className="sm:col-span-12 border-t border-border/50 pt-2.5 mt-1 space-y-2">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
+                        <label className="text-[11px] font-semibold text-foreground flex items-center gap-1.5">
+                          <Users className="w-3.5 h-3.5 text-primary" />
+                          Round Interviewer(s)
+                          {round.title === 'ai_interview' || round.type === 'ai_interview' || round.title === 'screening' ? (
+                            <span className="text-[10px] font-normal text-muted-foreground ml-1">
+                              (Automated qualification — human interviewer optional)
+                            </span>
+                          ) : (
+                            <span className="text-destructive">*</span>
+                          )}
+                        </label>
 
-            {interviewers.length > 0 && (
-              <div className="flex items-center gap-2">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="text-xs h-7 px-2"
-                  onClick={() => setSelectedInterviewerIds(interviewers.map((i) => i.id))}
-                >
-                  Select All
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="text-xs h-7 px-2 text-muted-foreground"
-                  onClick={() => setSelectedInterviewerIds([])}
-                >
-                  Clear
-                </Button>
-              </div>
-            )}
-          </div>
-
-          {loadingInterviewers ? (
-            <div className="py-8 text-center text-xs text-muted-foreground">
-              <Loader2 className="w-4 h-4 animate-spin inline-block mr-1.5" />
-              Loading organization interviewers...
-            </div>
-          ) : interviewers.length === 0 ? (
-            <div className="rounded-md border border-dashed border-border/80 p-8 text-center space-y-2 bg-muted/10">
-              <Users className="w-8 h-8 mx-auto text-muted-foreground/60" />
-              <h4 className="text-xs font-medium text-foreground">No interviewers configured</h4>
-              <p className="text-[11px] text-muted-foreground max-w-sm mx-auto">
-                No active interviewers were found in your organization. Please add interviewers in the Interviewers section to assign them here.
-              </p>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => navigate('/interviewers')}
-                className="text-xs mt-2"
-              >
-                Go to Interviewers Page
-              </Button>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {interviewers.map((intr) => {
-                const isSelected = selectedInterviewerIds.includes(intr.id);
-                const hasSchedule = Array.isArray(intr.availability) && intr.availability.length > 0;
-
-                return (
-                  <div
-                    key={intr.id}
-                    onClick={() => handleToggleInterviewer(intr.id)}
-                    className={`p-3.5 rounded-xl border text-left cursor-pointer transition-all flex items-start gap-3 select-none ${
-                      isSelected
-                        ? 'border-primary bg-primary/5 ring-1 ring-primary/30 shadow-2xs'
-                        : 'border-border bg-muted/20 hover:border-border/90 hover:bg-muted/40'
-                    }`}
-                  >
-                    <div
-                      className={`w-4 h-4 rounded mt-0.5 flex items-center justify-center border transition-all ${
-                        isSelected
-                          ? 'bg-primary border-primary text-primary-foreground'
-                          : 'border-border bg-card'
-                      }`}
-                    >
-                      {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
-                    </div>
-
-                    <div className="space-y-1 min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-1">
-                        <span className="text-xs font-semibold text-foreground truncate">
-                          {intr.name}
-                        </span>
-                        {hasSchedule ? (
-                          <span className="text-[10px] text-emerald-600 bg-emerald-500/10 px-1.5 py-0.2 rounded border border-emerald-500/20 font-medium shrink-0">
-                            Schedule Set
-                          </span>
-                        ) : (
-                          <span className="text-[10px] text-muted-foreground bg-muted px-1.5 py-0.2 rounded font-medium shrink-0">
-                            Open schedule
+                        {round.interviewers && round.interviewers.length > 0 && (
+                          <span className="text-[10.5px] font-medium text-primary bg-primary/10 px-2 py-0.5 rounded-full border border-primary/20">
+                            {round.interviewers.length} selected
                           </span>
                         )}
                       </div>
 
-                      <div className="text-[11px] text-muted-foreground truncate">{intr.email}</div>
+                      {/* Display AI banner or Checkbox options for interviewers */}
+                      {round.title === 'ai_interview' || round.type === 'ai_interview' ? (
+                        <div className="p-2.5 rounded-md bg-secondary/50 border border-border/80 text-[11px] text-muted-foreground flex items-center gap-2">
+                          <Sparkles className="w-3.5 h-3.5 text-primary shrink-0" />
+                          <span>
+                            <strong>AI Automated Screening:</strong> Handled by AI screening agent without requiring human interviewer schedules.
+                          </span>
+                        </div>
+                      ) : loadingInterviewers ? (
+                        <div className="py-3 text-center text-xs text-muted-foreground">
+                          <Loader2 className="w-3.5 h-3.5 animate-spin inline-block mr-1.5" />
+                          Loading interviewers...
+                        </div>
+                      ) : interviewers.length === 0 ? (
+                        <div className="p-2.5 rounded-md border border-dashed border-border bg-muted/20 text-xs text-muted-foreground flex items-center justify-between gap-2">
+                          <span>No interviewers found in your organization.</span>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => navigate('/interviewers')}
+                            className="text-xs h-7"
+                          >
+                            Add Interviewers
+                          </Button>
+                        </div>
+                      ) : (
+                        <div className="space-y-1.5">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                            {interviewers.map((intr) => {
+                              const isSelected = (round.interviewers || []).some(
+                                (i) =>
+                                  i.interviewerId === intr.id ||
+                                  i.interviewerEmail?.toLowerCase() === intr.email.toLowerCase()
+                              );
 
-                      {intr.roles && intr.roles.length > 0 && (
-                        <div className="flex flex-wrap gap-1 pt-1">
-                          {intr.roles.slice(0, 2).map((r, i) => (
-                            <span
-                              key={i}
-                              className="px-1.5 py-0.5 rounded text-[10px] bg-secondary text-secondary-foreground border border-border/50"
-                            >
-                              {r}
-                            </span>
-                          ))}
-                          {intr.roles.length > 2 && (
-                            <span className="text-[10px] text-muted-foreground">
-                              +{intr.roles.length - 2}
-                            </span>
+                              return (
+                                <label
+                                  key={intr.id}
+                                  className={`flex items-start gap-2.5 p-2 rounded-lg border text-xs cursor-pointer select-none transition-all ${
+                                    isSelected
+                                      ? 'border-primary/50 bg-primary/5 ring-1 ring-primary/25 text-foreground shadow-2xs'
+                                      : 'border-border/80 bg-card hover:bg-muted/40 hover:border-border text-muted-foreground hover:text-foreground'
+                                  }`}
+                                >
+                                  <input
+                                    type="checkbox"
+                                    className="mt-0.5 rounded border-border text-primary focus:ring-primary h-3.5 w-3.5 cursor-pointer shrink-0"
+                                    checked={isSelected}
+                                    onChange={() => handleToggleInterviewerForRound(idx, intr)}
+                                  />
+                                  <div className="min-w-0 flex-1 space-y-0.5">
+                                    <div className="flex items-center justify-between gap-1">
+                                      <span className="font-medium text-foreground truncate text-[11.5px]">
+                                        {intr.name}
+                                      </span>
+                                      {isSelected && (
+                                        <span className="text-[9.5px] font-semibold text-primary shrink-0">
+                                          ✓ Selected
+                                        </span>
+                                      )}
+                                    </div>
+                                    <div className="text-[10.5px] text-muted-foreground truncate font-mono">
+                                      {intr.email}
+                                    </div>
+                                  </div>
+                                </label>
+                              );
+                            })}
+                          </div>
+
+                          {(!round.interviewers || round.interviewers.length === 0) && (
+                            <p className="text-[10.5px] text-amber-600 dark:text-amber-400 flex items-center gap-1 pt-0.5">
+                              <AlertCircle className="w-3 h-3 shrink-0" />
+                              Please select at least one interviewer for this round.
+                            </p>
                           )}
                         </div>
                       )}
                     </div>
                   </div>
-                );
-              })}
-            </div>
-          )}
-
-          {selectedInterviewerIds.length > 0 && (
-            <div className="text-xs text-muted-foreground flex items-center gap-1.5 pt-1">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
-              <span>{selectedInterviewerIds.length} interviewer(s) assigned to this job post</span>
+                </div>
+              ))}
             </div>
           )}
         </div>

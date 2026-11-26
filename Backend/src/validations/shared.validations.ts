@@ -69,7 +69,7 @@ export const roundInterviewerSchema = z.preprocess(
   (val: any) => {
     if (typeof val === 'number') return { interviewerId: val };
     if (typeof val === 'string') {
-      if (val.includes('@')) return { interviewerEmail: val.trim() };
+      if (val.includes('@')) return { interviewerEmail: val.trim().toLowerCase() };
       const num = parseInt(val, 10);
       if (!isNaN(num)) return { interviewerId: num };
     }
@@ -78,7 +78,7 @@ export const roundInterviewerSchema = z.preprocess(
       const email = val.interviewerEmail ?? val.email;
       return {
         ...(id !== undefined ? { interviewerId: Number(id) } : {}),
-        ...(email !== undefined ? { interviewerEmail: String(email).trim() } : {}),
+        ...(email !== undefined ? { interviewerEmail: String(email).trim().toLowerCase() } : {}),
       };
     }
     return val;
@@ -96,22 +96,29 @@ export const roundInterviewerSchema = z.preprocess(
 export const interviewRoundSchema = z.preprocess(
   (val: any) => {
     if (!val || typeof val !== 'object') return val;
-    const roundInterviewers = Array.isArray(val.interviewers) ? [...val.interviewers] : [];
+    let rawInterviewers = val.interviewers ?? val[' '] ?? val.interviewer;
+    if (rawInterviewers && !Array.isArray(rawInterviewers)) {
+      rawInterviewers = [rawInterviewers];
+    }
+    const roundInterviewers = Array.isArray(rawInterviewers) ? [...rawInterviewers] : [];
     if (Array.isArray(val.interviewerIds)) {
       for (const id of val.interviewerIds) {
         roundInterviewers.push({ interviewerId: id });
       }
     }
-    return { ...val, interviewers: roundInterviewers };
+
+    let normalizedType = val.type;
+    if (typeof normalizedType === 'string') {
+      normalizedType = normalizedType.trim().toLowerCase().replace(/[\s-]+/g, '_');
+    }
+
+    return { ...val, type: normalizedType, interviewers: roundInterviewers };
   },
   z.object({
     roundNumber: z.coerce.number().int().positive('roundNumber must be a positive number'),
     name: z.string().min(1, 'Round name is required'),
     title: z.string().optional(),
-    type: z
-      .enum(['ai_interview', 'technical', 'coding_challenge', 'behavioral', 'managerial', 'hr', 'other'])
-      .default('technical')
-      .optional(),
+    type: z.string().optional().default('technical'),
     description: z.string().optional().nullable(),
     durationMinutes: z.coerce.number().int().positive().default(45).optional(),
     interviewers: z.array(roundInterviewerSchema).optional().default([]),

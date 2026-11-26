@@ -669,7 +669,16 @@ export const ApplicationPipelinePage: React.FC = () => {
                         {/* Highlighted Current Round & Instant Resume Button */}
                         <div className="pt-2 border-t border-border/50 space-y-1.5">
                           <div className="flex items-center justify-between gap-2">
-                            {col.isDecisionPending ? (
+                            {col.id === 'decided' ? (
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <StatusBadge status={candidate.status} />
+                                {candidate.rejectedAtRound && (
+                                  <span className="text-[10px] text-muted-foreground font-mono">
+                                    (R{candidate.rejectedAtRound})
+                                  </span>
+                                )}
+                              </div>
+                            ) : col.isDecisionPending ? (
                               <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-md bg-secondary text-secondary-foreground border border-border shrink-0">
                                 <CheckCircle2 className="w-3 h-3 text-muted-foreground" />
                                 Rounds Passed
@@ -701,7 +710,7 @@ export const ApplicationPipelinePage: React.FC = () => {
                             )}
                           </div>
 
-                          {candidate.isInterviewSchedulingPending && !col.isDecisionPending && (
+                          {candidate.isInterviewSchedulingPending && !col.isDecisionPending && col.id !== 'decided' && (
                             <div className="flex items-center">
                               <span className="inline-flex items-center gap-1.5 text-[10.5px] font-semibold px-2 py-0.5 rounded-md bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/25 shrink-0 animate-in fade-in duration-200">
                                 <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />

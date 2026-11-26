@@ -28,7 +28,8 @@ import {
   Copy,
   Check,
   Share2,
-  Banknote
+  Banknote,
+  Sparkles,
 } from 'lucide-react';
 import {
   Dialog,
@@ -417,34 +418,72 @@ export const JobDetailPage: React.FC = () => {
               </div>
             ) : (
               <div className="space-y-3">
-                {job.rounds?.map((round, idx) => (
-                  <div
-                    key={round.id || idx}
-                    className="p-3.5 rounded-md border border-border bg-muted/20 space-y-2 text-xs"
-                  >
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2.5">
-                        <span className="w-5 h-5 rounded bg-primary/10 text-primary font-semibold text-[11px] flex items-center justify-center">
-                          {round.roundNumber}
-                        </span>
-                        <span className="font-medium text-foreground text-xs">{round.name}</span>
-                        <span className="text-[10px] capitalize px-2 py-0.5 rounded-full border border-border bg-secondary text-secondary-foreground font-medium">
-                          {round.title}
+                {job.rounds?.map((round, idx) => {
+                  const isAiScreening =
+                    round.title === 'screening' ||
+                    round.title === 'ai_interview' ||
+                    (round as any).type === 'ai_interview' ||
+                    (round.name && round.name.toLowerCase().includes('screening'));
+
+                  const roundInterviewers = round.interviewers || [];
+
+                  return (
+                    <div
+                      key={round.id || idx}
+                      className="p-3.5 rounded-md border border-border bg-muted/20 space-y-2 text-xs"
+                    >
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2.5">
+                          <span className="w-5 h-5 rounded bg-primary/10 text-primary font-semibold text-[11px] flex items-center justify-center">
+                            {round.roundNumber}
+                          </span>
+                          <span className="font-medium text-foreground text-xs">{round.name}</span>
+                          <span className="text-[10px] capitalize px-2 py-0.5 rounded-full border border-border bg-secondary text-secondary-foreground font-medium">
+                            {round.title}
+                          </span>
+                        </div>
+                        <span className="text-[11px] text-muted-foreground flex items-center gap-1 font-mono">
+                          <Clock className="w-3 h-3" />
+                          {round.durationMinutes} min
                         </span>
                       </div>
-                      <span className="text-[11px] text-muted-foreground flex items-center gap-1 font-mono">
-                        <Clock className="w-3 h-3" />
-                        {round.durationMinutes} min
-                      </span>
-                    </div>
 
-                    {round.description && (
-                      <p className="text-[11px] text-muted-foreground pl-7">
-                        {round.description}
-                      </p>
-                    )}
-                  </div>
-                ))}
+                      {round.description && (
+                        <p className="text-[11px] text-muted-foreground pl-7">
+                          {round.description}
+                        </p>
+                      )}
+
+                      {/* Per-Round Assigned Interviewer(s) */}
+                      <div className="pt-1.5 pl-7 flex flex-wrap items-center gap-2">
+                        {isAiScreening ? (
+                          <span className="inline-flex items-center gap-1 text-[10.5px] font-medium text-primary bg-primary/10 px-2 py-0.5 rounded border border-primary/20">
+                            <Sparkles className="w-3 h-3" /> AI Screening Agent
+                          </span>
+                        ) : roundInterviewers.length > 0 ? (
+                          roundInterviewers.map((intr, iIdx) => (
+                            <span
+                              key={iIdx}
+                              className="inline-flex items-center gap-1.5 text-[10.5px] font-medium text-foreground bg-secondary px-2 py-0.5 rounded border border-border"
+                            >
+                              <Users className="w-3 h-3 text-primary" />
+                              {intr.name || intr.interviewerEmail || 'Interviewer'}
+                              {intr.interviewerEmail && (
+                                <span className="text-[10px] text-muted-foreground font-mono">
+                                  &lt;{intr.interviewerEmail}&gt;
+                                </span>
+                              )}
+                            </span>
+                          ))
+                        ) : (
+                          <span className="text-[10.5px] text-muted-foreground italic">
+                            No interviewer assigned
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>

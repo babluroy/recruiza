@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { eq, and, inArray } from 'drizzle-orm';
 import { config } from '../config/env';
 import {
   db,
@@ -404,9 +404,11 @@ export const syncInterviewCalendarEvents = async (
  * Cancels interview event in database.
  */
 export const cancelInterviewCalendarEvents = async (
-  interviewId: number
+  interviewId: number,
+  tx?: any
 ): Promise<{ cancelled: boolean }> => {
-  await db
+  const client = tx || db;
+  await client
     .update(interviews)
     .set({
       calendarSyncStatus: 'none',
@@ -416,4 +418,79 @@ export const cancelInterviewCalendarEvents = async (
     .where(eq(interviews.id, interviewId));
 
   return { cancelled: true };
+};
+
+/**
+ * Automatically cancels all scheduled or in-progress interviews for a candidate
+ * when they are rejected (or otherwise decided), and cancels any linked calendar events.
+ */
+export const autoCancelScheduledInterviewsForApplication = async (
+  applicationId: number,
+  reason: string = 'Candidate application rejected',
+  existingTx?: any
+): Promise<number[]> => {
+  const runner = async (tx: any) => {
+    // 1. Find all active/scheduled interviews for this candidate
+    const activeInterviews = await tx
+      .select({
+        id: interviews.id,
+        applicationRoundId: interviews.applicationRoundId,
+        notes: interviews.notes,
+      })
+      .from(interviews)
+      .where(
+        and(
+          eq(interviews.applicationId, applicationId),
+          inArray(interviews.status, ['scheduled', 'in_progress'])
+        )
+      );
+
+    const cancelledIds: number[] = [];
+
+    for (const interview of activeInterviews) {
+      const cancelNote = interview.notes
+        ? `${interview.notes} | Cancelled: ${reason}`
+        : `Cancelled: ${reason}`;
+
+      await tx
+        .update(interviews)
+        .set({
+          status: 'cancelled',
+          calendarSyncStatus: 'none',
+          notes: cancelNote,
+          updatedAt: new Date(),
+        })
+        .where(eq(interviews.id, interview.id));
+
+      if (interview.applicationRoundId) {
+        await tx
+          .update(applicationInterviewRounds)
+          .set({
+            status: 'cancelled',
+            updatedAt: new Date(),
+          })
+          .where(eq(applicationInterviewRounds.id, interview.applicationRoundId));
+      }
+
+      cancelledIds.push(interview.id);
+    }
+
+    // 2. Also cancel any application_interview_rounds for this application that are still marked 'scheduled'
+    await tx
+      .update(applicationInterviewRounds)
+      .set({
+        status: 'cancelled',
+        updatedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(applicationInterviewRounds.applicationId, applicationId),
+          eq(applicationInterviewRounds.status, 'scheduled')
+        )
+      );
+
+    return cancelledIds;
+  };
+
+  return existingTx ? await runner(existingTx) : await db.transaction(runner);
 };

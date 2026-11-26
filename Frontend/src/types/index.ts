@@ -51,14 +51,30 @@ export interface OrgMember {
 export type JobStatus = 'draft' | 'published' | 'closed';
 export type EmploymentType = 'Full Time' | 'Part Time' | 'Contract' | 'Temporary' | 'Internship' | 'Other';
 
+export interface RoundInterviewer {
+  id?: number;
+  roundId?: number;
+  interviewerEmail?: string;
+  interviewerId?: number;
+  name?: string;
+  user?: {
+    id: number;
+    email: string;
+    avatarUrl?: string | null;
+  };
+}
+
 export interface JobInterviewRound {
   id?: number;
   jobPostId?: number;
   roundNumber: number;
   name: string;
   title: string; // e.g. "technical", "screening", "cultural"
+  type?: string;
   description?: string;
   durationMinutes: number;
+  interviewers?: RoundInterviewer[];
+  interviewerIds?: number[];
 }
 
 export interface JobPost {

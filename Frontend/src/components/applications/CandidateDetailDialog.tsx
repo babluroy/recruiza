@@ -204,6 +204,16 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
         setEditExpSalary(appData.expectedSalary || '');
         setEditLinkedin(appData.linkedinUrl || '');
         setEditPortfolio(appData.portfolioUrl || '');
+
+        // Pre-fill existing final decision notes and decision status if available
+        setDecisionNotes(appData.finalDecisionNotes || '');
+        if (appData.status === 'hired') {
+          setDecision('hired');
+        } else if (appData.status === 'rejected' || appData.status === 'ai_rejected') {
+          setDecision('rejected');
+        } else if (appData.status === 'offered' || appData.status === 'accepted') {
+          setDecision('selected');
+        }
       } else {
         setError('Failed to load candidate application details');
       }
@@ -243,8 +253,29 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
       setActiveTab(isInterviewer ? 'rounds' : (initialTab || 'profile'));
       setIsEditingProfile(false);
       fetchApplicationDetails(applicationId);
+    } else if (!open) {
+      setCandidate(null);
+      setDecisionNotes('');
+      setDecision('selected');
+      setError(null);
+      setSuccessMessage(null);
     }
   }, [open, applicationId, initialTab, isInterviewer]);
+
+  useEffect(() => {
+    if (candidate) {
+      if (candidate.finalDecisionNotes) {
+        setDecisionNotes(candidate.finalDecisionNotes);
+      }
+      if (candidate.status === 'hired') {
+        setDecision('hired');
+      } else if (candidate.status === 'rejected' || candidate.status === 'ai_rejected') {
+        setDecision('rejected');
+      } else if (candidate.status === 'offered' || candidate.status === 'accepted') {
+        setDecision('selected');
+      }
+    }
+  }, [candidate?.id, candidate?.finalDecisionNotes, candidate?.status]);
 
   // Handle Candidate Details Update
   const handleSaveProfile = async (e: React.FormEvent) => {
@@ -450,10 +481,8 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
       });
 
       setDecisionNotes('');
-      await fetchApplicationDetails(candidate.id);
       onUpdated?.();
-      setSuccessMessage(`Candidate decision (${decision}) finalized successfully.`);
-      setTimeout(() => setSuccessMessage(null), 4000);
+      onOpenChange(false);
     } catch (err: any) {
       console.error('Failed to finalize decision', err);
       setError(err.response?.data?.message || err.message || 'Failed to finalize candidate decision');
@@ -1015,9 +1044,28 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
                       <Award className="w-3.5 h-3.5 text-primary" />
                       Finalize Candidate Decision
                     </h4>
-                    <p className="text-xs text-muted-foreground">
-                      Record formal candidate outcome and send notification email. Note: candidates must complete interview rounds before receiving an offer.
-                    </p>
+
+                    {candidate.decidedAt && (
+                      <div className="p-2.5 rounded-md bg-muted/30 border border-border/60 text-xs flex items-center justify-between">
+                        <div>
+                          <span className="text-muted-foreground">Current Status: </span>
+                          <span className="font-semibold capitalize text-foreground">{candidate.status}</span>
+                          {candidate.decidedBy && (
+                            <span className="text-muted-foreground text-[11px] block mt-0.5">
+                              Decided by {candidate.decidedBy} on {new Date(candidate.decidedAt).toLocaleDateString()}
+                            </span>
+                          )}
+                        </div>
+                        <StatusBadge status={candidate.status} />
+                      </div>
+                    )}
+
+                    {rounds.some((r) => r.status !== 'completed' || !r.score) && (
+                      <div className="p-2 rounded bg-amber-500/10 border border-amber-500/20 text-[11px] text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
+                        <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                        <span>Some interview rounds are unscheduled or unscored. Finalizing will record the decision immediately.</span>
+                      </div>
+                    )}
 
                     <div className="space-y-2 pt-1">
                       <label className="text-xs font-medium text-foreground block">

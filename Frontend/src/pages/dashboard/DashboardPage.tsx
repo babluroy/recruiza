@@ -91,9 +91,9 @@ export const DashboardPage: React.FC = () => {
   const avgMatchScore =
     scoredApps.length > 0
       ? Math.round(
-          scoredApps.reduce((acc, a) => acc + (a.aiMatchScore || 0), 0) /
-            scoredApps.length
-        )
+        scoredApps.reduce((acc, a) => acc + (a.aiMatchScore || 0), 0) /
+        scoredApps.length
+      )
       : 0;
 
   return (
@@ -181,8 +181,8 @@ export const DashboardPage: React.FC = () => {
               <span className="text-xs text-[#5E6AD2] font-medium">
                 {safeApplications.length > 0
                   ? `${Math.round(
-                      (shortlistedCandidates.length / safeApplications.length) * 100
-                    )}% rate`
+                    (shortlistedCandidates.length / safeApplications.length) * 100
+                  )}% rate`
                   : '0% rate'}
               </span>
             </div>
@@ -276,9 +276,9 @@ export const DashboardPage: React.FC = () => {
                       <span className="text-[11px] text-muted-foreground hidden sm:inline">
                         {app.createdAt
                           ? new Date(app.createdAt).toLocaleDateString(undefined, {
-                              month: 'short',
-                              day: 'numeric',
-                            })
+                            month: 'short',
+                            day: 'numeric',
+                          })
                           : 'Recent'}
                       </span>
                     </div>
@@ -335,11 +335,11 @@ export const DashboardPage: React.FC = () => {
                           <span>
                             {interview.scheduledAt
                               ? new Date(interview.scheduledAt).toLocaleString(undefined, {
-                                  month: 'short',
-                                  day: 'numeric',
-                                  hour: '2-digit',
-                                  minute: '2-digit',
-                                })
+                                month: 'short',
+                                day: 'numeric',
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })
                               : 'Scheduled'}
                           </span>
                         </div>
@@ -413,7 +413,7 @@ export const DashboardPage: React.FC = () => {
                   </span>
                 )}
               </div>
-              <div className="flex items-center justify-between py-1.5 border-b border-border/60">
+              <div className="flex items-center justify-between py-1.5 border-border/60">
                 <span className="text-muted-foreground">Pending Decisions</span>
                 {loading ? (
                   <Skeleton className="h-4 w-24" />
@@ -422,12 +422,6 @@ export const DashboardPage: React.FC = () => {
                     {safePending.length} awaiting review
                   </span>
                 )}
-              </div>
-              <div className="flex items-center justify-between py-1.5">
-                <span className="text-muted-foreground">Calendar Invites</span>
-                <span className="font-medium text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
-                  <CheckCircle2 className="w-3 h-3" /> iCalendar (.ics)
-                </span>
               </div>
             </div>
           </div>

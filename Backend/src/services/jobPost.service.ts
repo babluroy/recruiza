@@ -11,6 +11,7 @@ import {
   users,
   orgs,
 } from '../db_schemas';
+import { isAiScreeningRound } from './interviewScheduling.service';
 
 export interface InterviewRoundInterviewerInput {
   interviewerId?: number;
@@ -95,11 +96,15 @@ export interface PaginatedJobPosts {
 const validateAndFetchInterviewers = async (
   tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
   interviewerIds: number[],
-  orgId: number
+  orgId: number,
+  allRoundsAreAiScreening: boolean = false
 ) => {
   const uniqueIds = Array.from(new Set(interviewerIds));
   if (uniqueIds.length === 0) {
-    throw new Error('At least one interviewer must be selected or assigned to rounds');
+    if (allRoundsAreAiScreening) {
+      return [];
+    }
+    throw new Error('At least one interviewer must be selected or assigned to interview rounds');
   }
 
   const found = await tx
@@ -178,6 +183,36 @@ const resolveRoundInterviewersAndPool = async (
         fetchedInterviewers.push(item);
       }
     }
+
+    // Auto-create / link interviewers for any email not already registered in interviewers table
+    const existingEmails = new Set(fetchedInterviewers.map((i) => i.email.trim().toLowerCase()));
+    const missingEmails = allNeededEmails.filter((e) => !existingEmails.has(e.toLowerCase()));
+
+    for (const missingEmail of missingEmails) {
+      const normalizedEmail = missingEmail.trim().toLowerCase();
+      const [existingUser] = await tx
+        .select({ id: users.id, email: users.email })
+        .from(users)
+        .where(eq(users.email, normalizedEmail))
+        .limit(1);
+
+      const name = normalizedEmail.split('@')[0];
+      const userId = existingUser?.id ?? null;
+
+      const [newInterviewer] = await tx
+        .insert(interviewers)
+        .values({
+          orgId,
+          userId,
+          name,
+          email: normalizedEmail,
+          roles: ['Technical Interviewer'],
+          isActive: true,
+        })
+        .returning();
+
+      fetchedInterviewers.push(newInterviewer);
+    }
   }
 
   const idMap = new Map(fetchedInterviewers.map((i) => [i.id, i]));
@@ -230,22 +265,29 @@ const resolveRoundInterviewersAndPool = async (
     ])
   );
 
-  return { resolvedPoolIds, normalizedRounds };
+  const allRoundsAreAiScreening =
+    (rounds && rounds.length > 0)
+      ? rounds.every((r) => isAiScreeningRound({ name: r.name, title: r.title, type: r.type }))
+      : false;
+
+  return { resolvedPoolIds, normalizedRounds, allRoundsAreAiScreening };
 };
 
 export const createJobPost = async (input: CreateJobPostInput) => {
   return await db.transaction(async (tx) => {
-    const { resolvedPoolIds, normalizedRounds } = await resolveRoundInterviewersAndPool(
-      tx,
-      input.orgId,
-      input.rounds,
-      input.interviewerIds
-    );
+    const { resolvedPoolIds, normalizedRounds, allRoundsAreAiScreening } =
+      await resolveRoundInterviewersAndPool(
+        tx,
+        input.orgId,
+        input.rounds,
+        input.interviewerIds
+      );
 
     const validatedInterviewers = await validateAndFetchInterviewers(
       tx,
       resolvedPoolIds,
-      input.orgId
+      input.orgId,
+      allRoundsAreAiScreening
     );
 
     const roundsCount = normalizedRounds.length > 0
@@ -274,12 +316,14 @@ export const createJobPost = async (input: CreateJobPostInput) => {
       })
       .returning();
 
-    await tx.insert(jobPostInterviewers).values(
-      validatedInterviewers.map((interviewer) => ({
-        jobPostId: newJobPost.id,
-        interviewerId: interviewer.id,
-      }))
-    );
+    if (validatedInterviewers.length > 0) {
+      await tx.insert(jobPostInterviewers).values(
+        validatedInterviewers.map((interviewer) => ({
+          jobPostId: newJobPost.id,
+          interviewerId: interviewer.id,
+        }))
+      );
+    }
 
     const createdRounds: any[] = [];
 
@@ -307,12 +351,16 @@ export const createJobPost = async (input: CreateJobPostInput) => {
                 interviewerEmail: interviewer.interviewerEmail,
               })
               .returning();
-            createdInterviewers.push(newInterviewer);
+            createdInterviewers.push({
+              ...newInterviewer,
+              interviewerId: interviewer.interviewerId,
+            });
           }
         }
 
         createdRounds.push({
           ...newRound,
+          type: round.type ?? newRound.title,
           interviewers: createdInterviewers,
         });
       }
@@ -433,6 +481,8 @@ export const getJobPostById = async (id: number) => {
         id: jobRoundInterviewers.id,
         roundId: jobRoundInterviewers.roundId,
         interviewerEmail: jobRoundInterviewers.interviewerEmail,
+        interviewerId: interviewers.id,
+        name: interviewers.name,
         createdAt: jobRoundInterviewers.createdAt,
         user: {
           id: users.id,
@@ -441,6 +491,7 @@ export const getJobPostById = async (id: number) => {
         },
       })
       .from(jobRoundInterviewers)
+      .leftJoin(interviewers, eq(jobRoundInterviewers.interviewerEmail, interviewers.email))
       .leftJoin(users, eq(jobRoundInterviewers.interviewerEmail, users.email))
       .where(inArray(jobRoundInterviewers.roundId, roundIds));
 
@@ -646,21 +697,23 @@ export const updateJobPost = async (id: number, input: UpdateJobPostInput) => {
     let normalizedRoundsToInsert: any[] | undefined = undefined;
 
     if (input.rounds !== undefined || input.interviewerIds !== undefined) {
-      const { resolvedPoolIds, normalizedRounds } = await resolveRoundInterviewersAndPool(
-        tx,
-        updatedJobPost.orgId,
-        input.rounds,
-        input.interviewerIds
-      );
-
-      if (resolvedPoolIds.length > 0) {
-        const validatedInterviewers = await validateAndFetchInterviewers(
+      const { resolvedPoolIds, normalizedRounds, allRoundsAreAiScreening } =
+        await resolveRoundInterviewersAndPool(
           tx,
-          resolvedPoolIds,
-          updatedJobPost.orgId
+          updatedJobPost.orgId,
+          input.rounds,
+          input.interviewerIds
         );
 
-        await tx.delete(jobPostInterviewers).where(eq(jobPostInterviewers.jobPostId, id));
+      const validatedInterviewers = await validateAndFetchInterviewers(
+        tx,
+        resolvedPoolIds,
+        updatedJobPost.orgId,
+        allRoundsAreAiScreening
+      );
+
+      await tx.delete(jobPostInterviewers).where(eq(jobPostInterviewers.jobPostId, id));
+      if (validatedInterviewers.length > 0) {
         await tx.insert(jobPostInterviewers).values(
           validatedInterviewers.map((interviewer) => ({
             jobPostId: id,
@@ -721,6 +774,8 @@ export const updateJobPost = async (id: number, input: UpdateJobPostInput) => {
           id: jobRoundInterviewers.id,
           roundId: jobRoundInterviewers.roundId,
           interviewerEmail: jobRoundInterviewers.interviewerEmail,
+          interviewerId: interviewers.id,
+          name: interviewers.name,
           createdAt: jobRoundInterviewers.createdAt,
           user: {
             id: users.id,
@@ -729,6 +784,7 @@ export const updateJobPost = async (id: number, input: UpdateJobPostInput) => {
           },
         })
         .from(jobRoundInterviewers)
+        .leftJoin(interviewers, eq(jobRoundInterviewers.interviewerEmail, interviewers.email))
         .leftJoin(users, eq(jobRoundInterviewers.interviewerEmail, users.email))
         .where(inArray(jobRoundInterviewers.roundId, roundIds));
 

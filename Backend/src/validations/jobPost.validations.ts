@@ -15,6 +15,28 @@ export const normalizeInterviewerIds = (body: any) => {
     });
     return { ...body, interviewerIds: extracted };
   }
+  if (Array.isArray(body.rounds)) {
+    const extracted: (number | string)[] = [];
+    for (const r of body.rounds) {
+      const rInterviewers = r?.interviewers ?? r?.[' '] ?? r?.interviewer;
+      if (Array.isArray(rInterviewers)) {
+        for (const item of rInterviewers) {
+          if (typeof item === 'number') {
+            extracted.push(item);
+          } else if (item && typeof item === 'object') {
+            const id = item.interviewerId ?? item.id;
+            if (id !== undefined) extracted.push(id);
+          }
+        }
+      }
+      if (Array.isArray(r?.interviewerIds)) {
+        extracted.push(...r.interviewerIds);
+      }
+    }
+    if (extracted.length > 0) {
+      return { ...body, interviewerIds: extracted };
+    }
+  }
   return body;
 };
 

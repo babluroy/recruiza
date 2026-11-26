@@ -1,10 +1,11 @@
-import { eq, and, ilike, desc, count, sql } from 'drizzle-orm';
+import { eq, and, ilike, desc, count, sql, inArray } from 'drizzle-orm';
 import {
   db,
   jobApplications,
   applicationInterviewRounds,
   jobPosts,
   jobInterviewRounds,
+  jobRoundInterviewers,
   interviewers,
   interviews,
   jobPostInterviewers,
@@ -14,6 +15,7 @@ import { sendInterviewConfirmationEmails, sendCandidateDecisionEmail } from './e
 import {
   syncInterviewCalendarEvents,
   cancelInterviewCalendarEvents,
+  autoCancelScheduledInterviewsForApplication,
   sanitizeMeetingLink,
   getInterviewFullDetails,
 } from './calendar.service';
@@ -292,23 +294,55 @@ export const createJobApplication = async (input: CreateJobApplicationInput) => 
         )
       );
 
+    const roundInterviewersList = configuredRounds.length > 0
+      ? await tx
+          .select({
+            roundId: jobRoundInterviewers.roundId,
+            email: jobRoundInterviewers.interviewerEmail,
+            interviewerId: interviewers.id,
+          })
+          .from(jobRoundInterviewers)
+          .leftJoin(interviewers, eq(jobRoundInterviewers.interviewerEmail, interviewers.email))
+          .where(inArray(jobRoundInterviewers.roundId, configuredRounds.map((r) => r.id)))
+      : [];
+
+    const roundInterviewerMap = new Map<number, number>();
+    for (const rIntr of roundInterviewersList) {
+      if (rIntr.roundId && rIntr.interviewerId && !roundInterviewerMap.has(rIntr.roundId)) {
+        roundInterviewerMap.set(rIntr.roundId, rIntr.interviewerId);
+      }
+    }
+
     let initialRounds: (typeof applicationInterviewRounds.$inferSelect)[] = [];
 
     if (configuredRounds.length > 0) {
       initialRounds = await tx
         .insert(applicationInterviewRounds)
         .values(
-          configuredRounds.map((round, idx) => ({
-            applicationId: newApplication.id,
-            roundId: round.id,
-            roundNumber: round.roundNumber,
-            interviewerId:
-              assignedInterviewers.length > 0
-                ? assignedInterviewers[idx % assignedInterviewers.length].interviewerId
-                : null,
-            status: 'pending' as RoundStatus,
-            result: 'pending' as RoundResult,
-          }))
+          configuredRounds.map((round, idx) => {
+            const isAiScreening = isAiScreeningRound({
+              name: round.name,
+              title: round.title,
+            });
+
+            const specificInterviewerId = roundInterviewerMap.get(round.id);
+
+            const interviewerId = isAiScreening
+              ? null
+              : (specificInterviewerId ??
+                (assignedInterviewers.length > 0
+                  ? assignedInterviewers[idx % assignedInterviewers.length].interviewerId
+                  : null));
+
+            return {
+              applicationId: newApplication.id,
+              roundId: round.id,
+              roundNumber: round.roundNumber,
+              interviewerId,
+              status: 'pending' as RoundStatus,
+              result: 'pending' as RoundResult,
+            };
+          })
         )
         .returning();
     }
@@ -706,6 +740,13 @@ export const updateJobApplication = async (
     .where(eq(jobApplications.id, id))
     .returning();
 
+  if (input.status === 'rejected' || input.status === 'ai_rejected') {
+    await autoCancelScheduledInterviewsForApplication(
+      id,
+      `Candidate application status updated to ${input.status}`
+    );
+  }
+
   return updated;
 };
 
@@ -832,6 +873,15 @@ export const saveAiScreeningResult = async (input: SaveAiScreeningResultInput) =
           round: null,
           jobTitle: '',
         };
+
+    // If AI screening rejected candidate, auto-cancel any scheduled interviews
+    if (isRejected) {
+      await autoCancelScheduledInterviewsForApplication(
+        input.applicationId,
+        'AI Screening rejected',
+        tx
+      );
+    }
 
     return {
       application: updatedApplication,
@@ -1491,6 +1541,12 @@ export const updateApplicationInterviewRound = async (
           updatedAt: new Date(),
         })
         .where(eq(jobApplications.id, currentRound.applicationId));
+
+      await autoCancelScheduledInterviewsForApplication(
+        currentRound.applicationId,
+        `Interview round ${currentRound.roundNumber} resulted in ${newResult}`,
+        tx
+      );
     }
 
     return {
@@ -1635,39 +1691,15 @@ export const finalizeCandidateDecision = async (
       .where(eq(applicationInterviewRounds.applicationId, input.applicationId))
       .orderBy(applicationInterviewRounds.roundNumber);
 
-    const incompleteRounds = rounds.filter((r) => r.status !== 'completed');
-    const hasFailedRound = rounds.some(
-      (r) => r.result === 'failed' || r.result === 'rejected'
-    );
-
     const targetStatus: 'offered' | 'hired' | 'rejected' =
       input.decision === 'selected' ? 'offered' : input.decision;
 
-    if (targetStatus !== 'rejected') {
-      if (rounds.length === 0) {
-        throw new Error('Cannot select candidate: no interview rounds have been recorded');
-      }
-      if (incompleteRounds.length > 0) {
-        const list = incompleteRounds.map((r) => `Round ${r.roundNumber} (${r.status})`).join(', ');
-        throw new Error(
-          `Cannot select candidate until all interview rounds are completed. Incomplete: ${list}`
-        );
-      }
-      if (hasFailedRound) {
-        throw new Error(
-          'Cannot select candidate because one or more interview rounds have a failed or rejected result'
-        );
-      }
-    } else {
-      const alreadyRejected =
-        application.status === 'rejected' || application.status === 'ai_rejected';
-      if (incompleteRounds.length > 0 && !hasFailedRound && !alreadyRejected) {
-        const list = incompleteRounds.map((r) => `Round ${r.roundNumber} (${r.status})`).join(', ');
-        throw new Error(
-          `Cannot finalize rejection: interview rounds are still incomplete (${list})`
-        );
-      }
-    }
+    // Auto-cancel all scheduled interviews for candidate upon finalized decision
+    const cancelledInterviewIds = await autoCancelScheduledInterviewsForApplication(
+      input.applicationId,
+      `Candidate decision finalized as ${targetStatus}`,
+      tx
+    );
 
     const decidedAt = new Date();
 
@@ -1678,6 +1710,10 @@ export const finalizeCandidateDecision = async (
         finalDecisionNotes: input.notes ?? null,
         decidedBy: input.decidedByEmail.trim().toLowerCase(),
         decidedAt,
+        rejectedAtRound:
+          targetStatus === 'rejected'
+            ? application.rejectedAtRound ?? application.currentRoundNumber ?? null
+            : null,
         updatedAt: decidedAt,
       })
       .where(eq(jobApplications.id, input.applicationId))
@@ -1688,25 +1724,24 @@ export const finalizeCandidateDecision = async (
       jobTitle: jobPost.title,
       rounds,
       targetStatus,
+      cancelledInterviewIds,
     };
   });
 
-  let notification = null;
-  try {
-    notification = await sendCandidateDecisionEmail({
-      candidateName: txResult.application.name,
-      candidateEmail: txResult.application.email,
-      jobTitle: txResult.jobTitle,
-      decisionStatus: txResult.targetStatus,
-      notes: input.notes ?? null,
-    });
-  } catch (err) {
+  // Send candidate notification email asynchronously so slow SMTP does not delay the API response
+  sendCandidateDecisionEmail({
+    candidateName: txResult.application.name,
+    candidateEmail: txResult.application.email,
+    jobTitle: txResult.jobTitle,
+    decisionStatus: txResult.targetStatus,
+    notes: input.notes ?? null,
+  }).catch((err) => {
     console.error('[finalizeCandidateDecision] Failed to send decision email:', err);
-  }
+  });
 
   return {
     application: txResult.application,
     rounds: txResult.rounds,
-    notification,
+    notification: { queued: true },
   };
 };

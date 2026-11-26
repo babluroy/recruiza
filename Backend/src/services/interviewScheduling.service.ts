@@ -11,7 +11,7 @@ import {
   interviews,
   InterviewerAvailabilitySlot,
 } from '../db_schemas';
-import { sanitizeMeetingLink } from './calendar.service';
+import { sanitizeMeetingLink, autoCancelScheduledInterviewsForApplication } from './calendar.service';
 
 type DbTx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -1040,6 +1040,12 @@ export const submitInterviewFeedback = async (
         .where(eq(jobApplications.id, interview.applicationId))
         .returning();
       updatedApplication = appRow || null;
+
+      await autoCancelScheduledInterviewsForApplication(
+        interview.applicationId,
+        `Interview round ${interview.roundNumber} resulted in ${effectiveResult}`,
+        tx
+      );
     }
 
     if (!updatedApplication) {

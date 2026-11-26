@@ -129,5 +129,5 @@ export const removeOrgMember = async (userId: number, orgId: number) => {
 // Check if a user is an owner/admin of an org
 export const isOrgAdmin = async (userId: number, orgId: number): Promise<boolean> => {
   const member = await getOrgMember(userId, orgId);
-  return !!member && (member.role === 'owner' || member.role === 'admin');
+  return !!member && (member.role === 'owner' || member.role === 'admin' || member.role === 'hr');
 };
