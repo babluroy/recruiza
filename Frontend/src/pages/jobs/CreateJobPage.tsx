@@ -283,11 +283,6 @@ export const CreateJobPage: React.FC = () => {
       >
         {/* Section 1: Core Job Details */}
         <div className="rounded-lg border border-border bg-card p-5 space-y-4">
-          <div className="border-b border-border/60 pb-2">
-            <h2 className="text-sm font-semibold text-foreground">Core Role Information</h2>
-            <p className="text-xs text-muted-foreground">Title, employment type, visibility status, and scope.</p>
-          </div>
-
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {/* Title */}
             <div className="sm:col-span-2 lg:col-span-4">
@@ -491,7 +486,7 @@ export const CreateJobPage: React.FC = () => {
                 Interview Rounds Pipeline ({rounds.length})
               </h2>
               <p className="text-xs text-muted-foreground">
-                Custom interview rounds for AI screening or team assessment. No default rounds are created.
+                Custom interview rounds for Automated Scheduling.
               </p>
             </div>
             <Button
@@ -678,11 +673,10 @@ export const CreateJobPage: React.FC = () => {
                               return (
                                 <label
                                   key={intr.id}
-                                  className={`flex items-start gap-2.5 p-2 rounded-lg border text-xs cursor-pointer select-none transition-all ${
-                                    isSelected
-                                      ? 'border-primary/50 bg-primary/5 ring-1 ring-primary/25 text-foreground shadow-2xs'
-                                      : 'border-border/80 bg-card hover:bg-muted/40 hover:border-border text-muted-foreground hover:text-foreground'
-                                  }`}
+                                  className={`flex items-start gap-2.5 p-2 rounded-lg border text-xs cursor-pointer select-none transition-all ${isSelected
+                                    ? 'border-primary/50 bg-primary/5 ring-1 ring-primary/25 text-foreground shadow-2xs'
+                                    : 'border-border/80 bg-card hover:bg-muted/40 hover:border-border text-muted-foreground hover:text-foreground'
+                                    }`}
                                 >
                                   <input
                                     type="checkbox"

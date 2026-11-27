@@ -874,32 +874,27 @@ export const PublicJobApplyPage: React.FC = () => {
                 </div>
 
                 {/* Salary Range Badge */}
-                <div className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl border shadow-2xs text-xs max-w-full ${
-                  isHideSalary
-                    ? 'bg-card border-border'
-                    : 'bg-emerald-500/10 border-emerald-500/30'
-                }`}>
-                  <DollarSign className={`w-3.5 h-3.5 shrink-0 ${
-                    isHideSalary ? 'text-muted-foreground' : 'text-emerald-600 dark:text-emerald-400'
-                  }`} />
-                  <span className={`font-medium shrink-0 ${
-                    isHideSalary ? 'text-muted-foreground' : 'text-emerald-700 dark:text-emerald-300'
+                <div className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl border shadow-2xs text-xs max-w-full ${isHideSalary
+                  ? 'bg-card border-border'
+                  : 'bg-emerald-500/10 border-emerald-500/30'
                   }`}>
+                  <DollarSign className={`w-3.5 h-3.5 shrink-0 ${isHideSalary ? 'text-muted-foreground' : 'text-emerald-600 dark:text-emerald-400'
+                    }`} />
+                  <span className={`font-medium shrink-0 ${isHideSalary ? 'text-muted-foreground' : 'text-emerald-700 dark:text-emerald-300'
+                    }`}>
                     {isHideSalary ? 'Salary:' : 'Salary Range:'}
                   </span>
-                  <span className={`font-bold truncate ${
-                    isHideSalary ? 'text-foreground' : 'text-emerald-800 dark:text-emerald-200'
-                  }`}>
+                  <span className={`font-bold truncate ${isHideSalary ? 'text-foreground' : 'text-emerald-800 dark:text-emerald-200'
+                    }`}>
                     {salaryText}
                   </span>
                 </div>
 
                 {/* Application Deadline Badge */}
-                <div className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl border shadow-2xs text-xs max-w-full ${
-                  isDeadlinePassed
-                    ? 'bg-destructive/10 border-destructive/30 text-destructive'
-                    : 'bg-card border-border text-foreground'
-                }`}>
+                <div className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl border shadow-2xs text-xs max-w-full ${isDeadlinePassed
+                  ? 'bg-destructive/10 border-destructive/30 text-destructive'
+                  : 'bg-card border-border text-foreground'
+                  }`}>
                   <Calendar className={`w-3.5 h-3.5 shrink-0 ${isDeadlinePassed ? 'text-destructive' : 'text-amber-500'}`} />
                   <span className={`font-medium shrink-0 ${isDeadlinePassed ? 'text-destructive' : 'text-muted-foreground'}`}>
                     Deadline:
@@ -1018,24 +1013,20 @@ export const PublicJobApplyPage: React.FC = () => {
                   </div>
 
                   {/* Salary Range Card */}
-                  <div className={`p-3 sm:p-3.5 rounded-xl border space-y-1 overflow-hidden ${
-                    isHideSalary
-                      ? 'border-border/80 bg-muted/30'
-                      : 'border-emerald-500/30 bg-emerald-500/5'
-                  }`}>
+                  <div className={`p-3 sm:p-3.5 rounded-xl border space-y-1 overflow-hidden ${isHideSalary
+                    ? 'border-border/80 bg-muted/30'
+                    : 'border-emerald-500/30 bg-emerald-500/5'
+                    }`}>
                     <div className="flex items-center gap-1.5">
-                      <DollarSign className={`w-3.5 h-3.5 shrink-0 ${
-                        isHideSalary ? 'text-muted-foreground' : 'text-emerald-600 dark:text-emerald-400'
-                      }`} />
-                      <span className={`text-[10px] sm:text-[10.5px] font-semibold uppercase tracking-wider truncate ${
-                        isHideSalary ? 'text-muted-foreground' : 'text-emerald-600 dark:text-emerald-400'
-                      }`}>
+                      <DollarSign className={`w-3.5 h-3.5 shrink-0 ${isHideSalary ? 'text-muted-foreground' : 'text-emerald-600 dark:text-emerald-400'
+                        }`} />
+                      <span className={`text-[10px] sm:text-[10.5px] font-semibold uppercase tracking-wider truncate ${isHideSalary ? 'text-muted-foreground' : 'text-emerald-600 dark:text-emerald-400'
+                        }`}>
                         {isHideSalary ? 'Salary' : 'Salary Range'}
                       </span>
                     </div>
-                    <div className={`text-xs sm:text-[13px] font-bold truncate ${
-                      isHideSalary ? 'text-foreground' : 'text-emerald-700 dark:text-emerald-300'
-                    }`}>
+                    <div className={`text-xs sm:text-[13px] font-bold truncate ${isHideSalary ? 'text-foreground' : 'text-emerald-700 dark:text-emerald-300'
+                      }`}>
                       {salaryText}
                     </div>
                   </div>
@@ -1152,7 +1143,7 @@ export const PublicJobApplyPage: React.FC = () => {
                   <div className="space-y-4">
                     <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
                       <User className="w-4 h-4 text-primary shrink-0" />
-                      <span>1. Personal Information</span>
+                      <span>Personal Information</span>
                     </h3>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
@@ -1191,7 +1182,7 @@ export const PublicJobApplyPage: React.FC = () => {
                         </label>
                         <Input
                           type="tel"
-                          placeholder="e.g. +1 (555) 234-5678"
+                          placeholder="e.g. +91 (555) 234-5678"
                           value={phone}
                           onChange={(e) => setPhone(e.target.value)}
                           disabled={isClosed || submitting}
@@ -1218,7 +1209,7 @@ export const PublicJobApplyPage: React.FC = () => {
                   <div className="space-y-4 pt-4 border-t border-border/60">
                     <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
                       <Briefcase className="w-4 h-4 text-primary shrink-0" />
-                      <span>2. Experience & Compensation</span>
+                      <span>Experience & Compensation</span>
                     </h3>
 
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 sm:gap-4">
@@ -1243,7 +1234,7 @@ export const PublicJobApplyPage: React.FC = () => {
                           Current CTC
                         </label>
                         <Input
-                          placeholder="e.g. $95,000"
+                          placeholder="e.g. 15,00,000"
                           value={currentSalary}
                           onChange={(e) => setCurrentSalary(e.target.value)}
                           disabled={isClosed || submitting}
@@ -1256,7 +1247,7 @@ export const PublicJobApplyPage: React.FC = () => {
                           Expected CTC
                         </label>
                         <Input
-                          placeholder="e.g. $115,000"
+                          placeholder="e.g. 20,00,000"
                           value={expectedSalary}
                           onChange={(e) => setExpectedSalary(e.target.value)}
                           disabled={isClosed || submitting}
@@ -1283,7 +1274,7 @@ export const PublicJobApplyPage: React.FC = () => {
                       <div className="space-y-1.5">
                         <label className="text-xs font-medium text-foreground flex items-center gap-1.5">
                           <Globe className="w-3.5 h-3.5 text-primary shrink-0" />
-                          <span>Portfolio / GitHub URL</span>
+                          <span>Portfolio</span>
                         </label>
                         <Input
                           placeholder="https://github.com/username"
@@ -1301,7 +1292,7 @@ export const PublicJobApplyPage: React.FC = () => {
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-1">
                       <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
                         <Clock className="w-4 h-4 text-primary shrink-0" />
-                        <span>3. Preferred Interview Time (Select 1 Slot)</span>
+                        <span>Preferred Interview Time (Select 1 Slot)</span>
                       </h3>
                       {calendarDays.hasInterviewerSchedule ? (
                         <span className="self-start sm:self-auto text-[10.5px] sm:text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded-full border border-emerald-500/20">
@@ -1322,8 +1313,8 @@ export const PublicJobApplyPage: React.FC = () => {
                       {calendarDays.hasInterviewerSchedule
                         ? 'Select an available interview time slot that works best for you below:'
                         : calendarDays.allSlotsFilled
-                        ? 'All standard interviewer slots are currently booked. You can propose your preferred time slot over the next 5 business days below:'
-                        : 'Select your preferred time slot across any of the next 5 days below:'}
+                          ? 'All standard interviewer slots are currently booked. You can propose your preferred time slot over the next 5 business days below:'
+                          : 'Select your preferred time slot across any of the next 5 days below:'}
                     </p>
 
                     {calendarDays.allSlotsFilled && (
@@ -1414,13 +1405,12 @@ export const PublicJobApplyPage: React.FC = () => {
                                 type="button"
                                 disabled={!isAvailable}
                                 onClick={() => setSelectedDayIdx(idx)}
-                                className={`min-w-[76px] sm:min-w-0 flex-1 snap-start p-2 sm:p-2.5 rounded-xl text-center border transition-all cursor-pointer shrink-0 sm:shrink ${
-                                  isSelected
-                                    ? 'bg-primary text-primary-foreground border-primary shadow-sm ring-1 ring-primary font-semibold'
-                                    : isAvailable
+                                className={`min-w-[76px] sm:min-w-0 flex-1 snap-start p-2 sm:p-2.5 rounded-xl text-center border transition-all cursor-pointer shrink-0 sm:shrink ${isSelected
+                                  ? 'bg-primary text-primary-foreground border-primary shadow-sm ring-1 ring-primary font-semibold'
+                                  : isAvailable
                                     ? 'bg-card border-border text-muted-foreground hover:text-foreground hover:bg-muted/60'
                                     : 'bg-muted/40 border-border/40 text-muted-foreground/40 cursor-not-allowed opacity-50'
-                                }`}
+                                  }`}
                               >
                                 <div className="text-[10px] uppercase font-medium opacity-80 whitespace-nowrap">
                                   {day.labelDay}
@@ -1474,13 +1464,12 @@ export const PublicJobApplyPage: React.FC = () => {
                                   disabled={isClosed || isFilled}
                                   onClick={() => handleToggleSlot(slot.isoString)}
                                   title={isClosed ? 'Applications closed' : isFilled ? 'This slot is already booked' : undefined}
-                                  className={`py-2 px-2 sm:px-3 rounded-xl text-xs font-medium border text-center transition-all flex items-center justify-center gap-1.5 whitespace-nowrap ${
-                                    isClosed || isFilled
-                                      ? 'bg-muted/40 border-border/40 text-muted-foreground/45 cursor-not-allowed opacity-60 line-through select-none'
-                                      : isSelected
+                                  className={`py-2 px-2 sm:px-3 rounded-xl text-xs font-medium border text-center transition-all flex items-center justify-center gap-1.5 whitespace-nowrap ${isClosed || isFilled
+                                    ? 'bg-muted/40 border-border/40 text-muted-foreground/45 cursor-not-allowed opacity-60 line-through select-none'
+                                    : isSelected
                                       ? 'bg-primary text-primary-foreground border-primary shadow-sm ring-1 ring-primary font-bold cursor-pointer'
                                       : 'bg-card border-border text-foreground hover:border-primary/60 hover:bg-muted/50 cursor-pointer'
-                                  }`}
+                                    }`}
                                 >
                                   {isSelected && <Check className="w-3.5 h-3.5 shrink-0" />}
                                   <span className="truncate">{slot.label}</span>
@@ -1503,29 +1492,27 @@ export const PublicJobApplyPage: React.FC = () => {
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                       <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
                         <FileText className="w-4 h-4 text-primary shrink-0" />
-                        <span>4. Resume <span className="text-destructive">*</span></span>
+                        <span>Resume <span className="text-destructive">*</span></span>
                       </h3>
 
                       <div className="inline-flex self-start sm:self-auto rounded-xl border border-border p-0.5 bg-muted/60 text-xs">
                         <button
                           type="button"
                           onClick={() => setResumeMode('file')}
-                          className={`px-3 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer ${
-                            resumeMode === 'file'
-                              ? 'bg-card text-foreground shadow-sm font-semibold'
-                              : 'text-muted-foreground hover:text-foreground'
-                          }`}
+                          className={`px-3 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer ${resumeMode === 'file'
+                            ? 'bg-card text-foreground shadow-sm font-semibold'
+                            : 'text-muted-foreground hover:text-foreground'
+                            }`}
                         >
                           Upload File
                         </button>
                         <button
                           type="button"
                           onClick={() => setResumeMode('url')}
-                          className={`px-3 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer ${
-                            resumeMode === 'url'
-                              ? 'bg-card text-foreground shadow-sm font-semibold'
-                              : 'text-muted-foreground hover:text-foreground'
-                          }`}
+                          className={`px-3 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer ${resumeMode === 'url'
+                            ? 'bg-card text-foreground shadow-sm font-semibold'
+                            : 'text-muted-foreground hover:text-foreground'
+                            }`}
                         >
                           Paste URL
                         </button>
@@ -1536,11 +1523,10 @@ export const PublicJobApplyPage: React.FC = () => {
                       <div className="space-y-2">
                         <label
                           htmlFor="resume-file-input"
-                          className={`border-2 border-dashed rounded-2xl p-5 sm:p-8 flex flex-col items-center justify-center cursor-pointer transition-all ${
-                            resumeFile
-                              ? 'border-primary/60 bg-primary/5'
-                              : 'border-border/90 hover:border-primary/50 bg-muted/20 hover:bg-muted/40'
-                          }`}
+                          className={`border-2 border-dashed rounded-2xl p-5 sm:p-8 flex flex-col items-center justify-center cursor-pointer transition-all ${resumeFile
+                            ? 'border-primary/60 bg-primary/5'
+                            : 'border-border/90 hover:border-primary/50 bg-muted/20 hover:bg-muted/40'
+                            }`}
                         >
                           <input
                             id="resume-file-input"

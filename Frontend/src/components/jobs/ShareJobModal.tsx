@@ -48,18 +48,18 @@ export const generateJobShareCaption = (
   const salary = !job.hideSalary && job.salary ? job.salary : null;
   const skills = job.skills
     ? job.skills
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean)
-        .slice(0, 5)
-        .join(', ')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .slice(0, 5)
+      .join(', ')
     : '';
   const deadline = job.applicationDeadline
     ? new Date(job.applicationDeadline).toLocaleDateString(undefined, {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-      })
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    })
     : null;
 
   const tag = title.replace(/[^a-zA-Z0-9]/g, '');
@@ -169,9 +169,8 @@ export const ShareJobModal: React.FC<ShareJobModalProps> = ({
   };
 
   const handleShareTwitter = () => {
-    const tweetText = `🚀 We're hiring: ${job.title} at ${companyName || 'our team'}!\n📍 ${
-      job.location || 'Remote'
-    }\n\nApply directly:`;
+    const tweetText = `🚀 We're hiring: ${job.title} at ${companyName || 'our team'}!\n📍 ${job.location || 'Remote'
+      }\n\nApply directly:`;
     const twitterUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(
       tweetText
     )}&url=${encodeURIComponent(applyUrl)}`;
@@ -355,7 +354,7 @@ export const ShareJobModal: React.FC<ShareJobModalProps> = ({
         <div className="space-y-2 pt-2 border-t border-border/60">
           <div className="flex items-center justify-between">
             <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-              <span>Pre-Built HR Caption (with Available Data)</span>
+              <span>Pre-Built Caption</span>
             </label>
             <div className="flex items-center gap-1.5">
               <Button
