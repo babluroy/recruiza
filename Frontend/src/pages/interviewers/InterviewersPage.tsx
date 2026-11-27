@@ -80,6 +80,7 @@ export const InterviewersPage: React.FC = () => {
   const [newStartTime, setNewStartTime] = useState('09:00');
   const [newEndTime, setNewEndTime] = useState('17:00');
   const [savingAvailability, setSavingAvailability] = useState(false);
+  const [slotError, setSlotError] = useState<string | null>(null);
 
   const fetchInterviewers = async () => {
     try {
@@ -216,9 +217,31 @@ export const InterviewersPage: React.FC = () => {
   const handleOpenAvailability = (interviewer: Interviewer) => {
     setSelectedInterviewer(interviewer);
     setAvailabilitySlots(interviewer.availability || []);
+    setSlotError(null);
   };
 
   const handleAddSlot = () => {
+    setSlotError(null);
+    if (!newStartTime || !newEndTime) {
+      setSlotError('Please select both start and end time.');
+      return;
+    }
+    if (newStartTime >= newEndTime) {
+      setSlotError('End time must be after start time.');
+      return;
+    }
+
+    const isDuplicate = availabilitySlots.some(
+      (s) =>
+        Number(s.dayOfWeek) === Number(newDay) &&
+        s.startTime === newStartTime &&
+        s.endTime === newEndTime
+    );
+    if (isDuplicate) {
+      setSlotError('This availability slot has already been added.');
+      return;
+    }
+
     setAvailabilitySlots([
       ...availabilitySlots,
       {
@@ -682,9 +705,14 @@ export const InterviewersPage: React.FC = () => {
       {/* Availability Builder Modal */}
       <Dialog
         open={!!selectedInterviewer}
-        onOpenChange={(open) => !open && setSelectedInterviewer(null)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setSelectedInterviewer(null);
+            setSlotError(null);
+          }
+        }}
       >
-        <DialogContent className="max-w-lg">
+        <DialogContent className="sm:max-w-xl">
           <DialogHeader>
             <DialogTitle>Configure Weekly Availability</DialogTitle>
             <p className="text-xs text-muted-foreground">
@@ -693,9 +721,9 @@ export const InterviewersPage: React.FC = () => {
           </DialogHeader>
 
           <div className="space-y-3.5 pt-1">
-            <div className="p-3 rounded-md border border-border bg-muted/20 flex flex-wrap items-center gap-2 text-xs">
+            <div className="p-3 rounded-md border border-border bg-muted/20 flex flex-wrap sm:flex-nowrap items-center gap-2 text-xs">
               <select
-                className="h-8 px-2 text-xs rounded-md border border-input bg-card text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                className="h-8 px-2.5 text-xs rounded-md border border-input bg-card text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring shrink-0"
                 value={newDay}
                 onChange={(e) => setNewDay(parseInt(e.target.value, 10))}
               >
@@ -706,52 +734,71 @@ export const InterviewersPage: React.FC = () => {
                 ))}
               </select>
 
-              <Input
-                type="time"
-                className="h-8 w-24 text-xs"
-                value={newStartTime}
-                onChange={(e) => setNewStartTime(e.target.value)}
-              />
-              <span className="text-muted-foreground text-xs">to</span>
-              <Input
-                type="time"
-                className="h-8 w-24 text-xs"
-                value={newEndTime}
-                onChange={(e) => setNewEndTime(e.target.value)}
-              />
+              <div className="flex items-center gap-1.5 shrink-0">
+                <Input
+                  type="time"
+                  className="h-8 w-32 sm:w-36 px-2.5 text-xs"
+                  value={newStartTime}
+                  onChange={(e) => {
+                    setNewStartTime(e.target.value);
+                    if (slotError) setSlotError(null);
+                  }}
+                />
+                <span className="text-muted-foreground text-xs">to</span>
+                <Input
+                  type="time"
+                  className="h-8 w-32 sm:w-36 px-2.5 text-xs"
+                  value={newEndTime}
+                  onChange={(e) => {
+                    setNewEndTime(e.target.value);
+                    if (slotError) setSlotError(null);
+                  }}
+                />
+              </div>
 
               <Button
                 type="button"
                 variant="secondary"
                 size="sm"
                 onClick={handleAddSlot}
-                className="h-8 text-xs"
+                className="h-8 text-xs shrink-0 ml-auto sm:ml-0"
               >
                 Add Slot
               </Button>
             </div>
 
+            {slotError && (
+              <p className="text-[11.5px] text-destructive flex items-center gap-1 font-medium px-1">
+                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                {slotError}
+              </p>
+            )}
+
             <div className="space-y-1.5 max-h-56 overflow-y-auto pr-0.5">
-              {availabilitySlots.map((slot, i) => (
-                <div
-                  key={i}
-                  className="flex items-center justify-between p-2 rounded-md border border-border bg-card text-xs"
-                >
-                  <span className="font-medium text-foreground">
-                    {slot.dayOfWeek !== undefined
-                      ? DAYS_OF_WEEK[Number(slot.dayOfWeek)]
-                      : 'Slot'}
-                    : {slot.startTime} – {slot.endTime}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveSlot(i)}
-                    className="text-muted-foreground hover:text-destructive text-xs p-1"
+              {availabilitySlots.map((slot, i) => {
+                const dayLabel =
+                  slot.dayOfWeek !== undefined && slot.dayOfWeek !== null
+                    ? DAYS_OF_WEEK[Number(slot.dayOfWeek)] ?? String(slot.dayOfWeek)
+                    : slot.date || 'Slot';
+                return (
+                  <div
+                    key={i}
+                    className="flex items-center justify-between p-2 rounded-md border border-border bg-card text-xs"
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              ))}
+                    <span className="font-medium text-foreground">
+                      {dayLabel}: {slot.startTime} – {slot.endTime}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveSlot(i)}
+                      className="text-muted-foreground hover:text-destructive text-xs p-1 rounded hover:bg-muted/50 transition-colors"
+                      title="Remove slot"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                );
+              })}
 
               {availabilitySlots.length === 0 && (
                 <div className="py-6 text-center text-xs text-muted-foreground border border-dashed border-border rounded-md">
@@ -765,7 +812,10 @@ export const InterviewersPage: React.FC = () => {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => setSelectedInterviewer(null)}
+              onClick={() => {
+                setSelectedInterviewer(null);
+                setSlotError(null);
+              }}
             >
               Cancel
             </Button>
