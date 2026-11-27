@@ -145,7 +145,7 @@ export const submitInterviewFeedback = async (req: Request, res: Response) => {
       return sendError(res, 400, 'Invalid interview ID');
     }
 
-    // 1. Validate caller credentials (either signed feedback token OR JWT bearer token)
+    // Validate caller credentials (either signed feedback token OR JWT bearer token)
     const rawFeedbackToken =
       (req.headers['x-feedback-token'] as string | undefined) ||
       (req.query.token as string | undefined) ||

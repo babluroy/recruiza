@@ -1,15 +1,9 @@
 import { eq, and } from 'drizzle-orm';
 import { db, orgMembers, users, orgs } from '../db_schemas';
 
-export interface AddOrgMemberInput {
-  userId: number;
-  orgId: number;
-  role?: string;
-}
+import { AddOrgMemberInput, UpdateOrgMemberRoleInput } from '../types';
 
-export interface UpdateOrgMemberRoleInput {
-  role: string;
-}
+export type { AddOrgMemberInput, UpdateOrgMemberRoleInput };
 
 // Add a user to an org (or update role if already a member)
 export const addOrgMember = async (input: AddOrgMemberInput) => {

@@ -9,36 +9,19 @@ import {
   jobInterviewRounds,
   applicationInterviewRounds,
 } from '../db_schemas';
+import {
+  CalendarAttendee,
+  CreateCalendarEventParams,
+  CalendarSyncSummary,
+  InterviewFullDetails,
+} from '../types';
 
-export interface CalendarAttendee {
-  name: string;
-  email: string;
-}
-
-export interface CreateCalendarEventParams {
-  title: string;
-  description: string;
-  scheduledAt: Date;
-  durationMinutes: number;
-  candidate: CalendarAttendee;
-  interviewer: CalendarAttendee;
-  location?: string;
-  meetingLink?: string;
-  feedbackUrl?: string;
-}
-
-export interface CalendarSyncSummary {
-  interviewId: number;
-  scheduledAt: Date;
-  durationMinutes: number;
-  meetingLink?: string | null;
-  webLinks: {
-    googleAddUrl: string;
-    outlookAddUrl: string;
-    office365AddUrl: string;
-  };
-  icsData: string;
-}
+export type {
+  CalendarAttendee,
+  CreateCalendarEventParams,
+  CalendarSyncSummary,
+  InterviewFullDetails,
+};
 
 export const sanitizeMeetingLink = (
   link: string | null | undefined,
@@ -207,13 +190,7 @@ export const generateIcsCalendar = (params: {
   return lines.join('\r\n');
 };
 
-export interface InterviewFullDetails {
-  interview: typeof interviews.$inferSelect;
-  candidate: typeof jobApplications.$inferSelect;
-  interviewer: typeof interviewers.$inferSelect;
-  jobPost: typeof jobPosts.$inferSelect;
-  roundName: string;
-}
+
 
 export const getInterviewFullDetails = async (
   interviewId: number

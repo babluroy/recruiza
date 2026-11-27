@@ -12,6 +12,17 @@ import {
   InterviewerAvailabilitySlot,
 } from '../db_schemas';
 import { sanitizeMeetingLink, autoCancelScheduledInterviewsForApplication } from './calendar.service';
+import {
+  ScheduleFirstRoundResult,
+  GetInterviewsFilter,
+  SubmitInterviewFeedbackInput,
+} from '../types';
+
+export type {
+  ScheduleFirstRoundResult,
+  GetInterviewsFilter,
+  SubmitInterviewFeedbackInput,
+};
 
 type DbTx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -187,31 +198,7 @@ export const isAiScreeningRound = (round: {
   );
 };
 
-export interface ScheduleFirstRoundResult {
-  scheduled: boolean;
-  newlyScheduled: boolean;
-  status:
-    | 'scheduled'
-    | 'already_scheduled'
-    | 'no_interviewers_assigned'
-    | 'no_preferred_slots'
-    | 'no_available_slot';
-  message: string;
-  interview: any | null;
-  interviewer: {
-    id: number;
-    name: string;
-    email: string;
-    roles: string[];
-  } | null;
-  round: {
-    id: number;
-    roundNumber: number;
-    name: string;
-    durationMinutes: number;
-  } | null;
-  jobTitle: string;
-}
+
 
 export const scheduleFirstRoundInterview = async (
   tx: DbTx,
@@ -722,16 +709,7 @@ export const scheduleFirstRoundInterview = async (
   };
 };
 
-export interface GetInterviewsFilter {
-  orgId?: number;
-  jobPostId?: number;
-  applicationId?: number;
-  interviewerId?: number;
-  status?: string;
-  result?: string;
-  page?: number;
-  limit?: number;
-}
+
 
 export const getAllInterviews = async (filters: GetInterviewsFilter = {}) => {
   const page = Math.max(1, filters.page || 1);
@@ -911,13 +889,7 @@ export const getInterviewAuthContext = async (id: number) => {
   return row || null;
 };
 
-export interface SubmitInterviewFeedbackInput {
-  result: 'pending' | 'passed' | 'failed' | 'rejected' | 'skipped';
-  score?: 'Poor' | 'Average' | 'Good' | 'Excellent' | null;
-  feedback: string;
-  completedAt?: Date | null;
-  submittedBy: string;
-}
+
 
 export const submitInterviewFeedback = async (
   interviewId: number,

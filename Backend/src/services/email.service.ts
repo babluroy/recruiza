@@ -1,46 +1,21 @@
 import axios from 'axios';
 import nodemailer, { type Transporter, type SendMailOptions } from 'nodemailer';
 import { config } from '../config/env';
+import {
+  SendEmailInput,
+  SendEmailResult,
+  InterviewConfirmationEmailPayload,
+  CandidateDecisionEmailPayload,
+  TeamMemberInvitationEmailPayload,
+} from '../types';
 
-export interface SendEmailInput {
-  to: string;
-  subject: string;
-  html: string;
-  text: string;
-  icalEvent?: {
-    content: string;
-    filename?: string;
-    method?: 'REQUEST' | 'CANCEL';
-  };
-}
-
-export interface SendEmailResult {
-  sent: boolean;
-  mode: 'resend' | 'smtp' | 'console';
-  to: string;
-  subject: string;
-  error?: string;
-}
-
-export interface InterviewConfirmationEmailPayload {
-  candidateName: string;
-  candidateEmail: string;
-  interviewerName: string;
-  interviewerEmail: string;
-  jobTitle: string;
-  roundName: string;
-  roundNumber: number;
-  scheduledAt: Date;
-  durationMinutes: number;
-  status: string;
-  feedbackUrl?: string;
-  meetingLink?: string;
-  googleCalendarUrl?: string;
-  outlookCalendarUrl?: string;
-  office365CalendarUrl?: string;
-  icsData?: string;
-  isRescheduled?: boolean;
-}
+export type {
+  SendEmailInput,
+  SendEmailResult,
+  InterviewConfirmationEmailPayload,
+  CandidateDecisionEmailPayload,
+  TeamMemberInvitationEmailPayload,
+};
 
 const formatInterviewDateTime = (date: Date) => {
   const iso = date.toISOString();
@@ -403,13 +378,7 @@ export const sendInterviewConfirmationEmails = async (
   return { candidate, interviewer };
 };
 
-export interface CandidateDecisionEmailPayload {
-  candidateName: string;
-  candidateEmail: string;
-  jobTitle: string;
-  decisionStatus: 'offered' | 'hired' | 'rejected';
-  notes?: string | null;
-}
+
 
 export const sendCandidateDecisionEmail = async (
   payload: CandidateDecisionEmailPayload
@@ -475,14 +444,7 @@ export const sendCandidateDecisionEmail = async (
   });
 };
 
-export interface TeamMemberInvitationEmailPayload {
-  toEmail: string;
-  orgName: string;
-  role: string;
-  inviterEmail?: string;
-  password?: string;
-  loginUrl?: string;
-}
+
 
 export const sendTeamMemberInvitationEmail = async (
   payload: TeamMemberInvitationEmailPayload

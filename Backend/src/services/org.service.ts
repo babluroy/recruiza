@@ -1,17 +1,9 @@
 import { eq, and, count, inArray } from 'drizzle-orm';
 import { db, orgs, orgMembers } from '../db_schemas';
 
-export interface CreateOrgInput {
-  companyName: string;
-  phone?: string;
-  plan?: string;
-}
+import { CreateOrgInput, UpdateOrgInput } from '../types';
 
-export interface UpdateOrgInput {
-  companyName?: string;
-  phone?: string;
-  plan?: string;
-}
+export type { CreateOrgInput, UpdateOrgInput };
 
 export const createOrg = async (input: CreateOrgInput, userId?: number) => {
   const [newOrg] = await db

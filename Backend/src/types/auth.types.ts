@@ -15,3 +15,32 @@ export interface AuthTokenPayload {
   role?: string;
   orgId?: number | null;
 }
+
+export interface AuthResponseData {
+  user: AuthUser;
+  token: string;
+}
+
+export interface RegisterWithOrgInput {
+  email: string;
+  password: string;
+  companyName: string;
+  phone?: string;
+  plan?: string;
+}
+
+export interface RegisterWithOrgResponse extends AuthResponseData {
+  org: { id: number; companyName: string; plan: string | null };
+}
+
+export interface OAuthUserProfile {
+  id: string;
+  email: string;
+  name: string;
+  avatarUrl?: string;
+  emailVerified: boolean;
+  provider: 'google' | 'outlook';
+  accessToken?: string;
+  refreshToken?: string;
+  expiresIn?: number;
+}

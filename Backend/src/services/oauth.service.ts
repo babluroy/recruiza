@@ -3,18 +3,9 @@ import crypto from 'crypto';
 import { eq, and, gt } from 'drizzle-orm';
 import { config } from '../config/env';
 import { db, magicTokens } from '../db_schemas';
+import { OAuthUserProfile } from '../types';
 
-export interface OAuthUserProfile {
-  id: string;
-  email: string;
-  name: string;
-  avatarUrl?: string;
-  emailVerified: boolean;
-  provider: 'google' | 'outlook';
-  accessToken?: string;
-  refreshToken?: string;
-  expiresIn?: number;
-}
+export type { OAuthUserProfile };
 
 export const GOOGLE_AUTH_SCOPES = [
   'openid',

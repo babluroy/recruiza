@@ -1,15 +1,18 @@
 import bcrypt from 'bcryptjs';
 import { eq, sql, asc } from 'drizzle-orm';
 import { db, users, orgs, orgMembers, interviewers } from '../db_schemas';
-import { AuthUser, AuthTokenPayload } from '../types';
+import {
+  AuthUser,
+  AuthTokenPayload,
+  AuthResponseData,
+  RegisterWithOrgInput,
+  RegisterWithOrgResponse,
+  OAuthUserProfile,
+} from '../types';
 import { generateToken } from '../utils/jwt';
-import { OAuthUserProfile } from './oauth.service';
 import { addOrgMember, getOrgMember } from './orgMember.service';
 
-export interface AuthResponseData {
-  user: AuthUser;
-  token: string;
-}
+export type { AuthResponseData, RegisterWithOrgInput, RegisterWithOrgResponse };
 
 export const findUserByEmail = async (email: string) => {
   const result = await db.select().from(users).where(eq(users.email, email)).limit(1);
@@ -319,17 +322,7 @@ export const loginOrRegisterWithEmailId = async (email: string): Promise<AuthRes
   };
 };
 
-export interface RegisterWithOrgInput {
-  email: string;
-  password: string;
-  companyName: string;
-  phone?: string;
-  plan?: string;
-}
 
-export interface RegisterWithOrgResponse extends AuthResponseData {
-  org: { id: number; companyName: string; plan: string | null };
-}
 
 export const registerWithOrg = async (
   input: RegisterWithOrgInput

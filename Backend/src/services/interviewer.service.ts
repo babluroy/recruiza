@@ -9,32 +9,17 @@ import {
   InterviewerAvailabilitySlot,
 } from '../db_schemas';
 import { addOrgMember } from './orgMember.service';
+import {
+  CreateInterviewerInput,
+  UpdateInterviewerInput,
+  GetInterviewersFilter,
+} from '../types';
 
-export interface CreateInterviewerInput {
-  orgId?: number | null;
-  name: string;
-  email: string;
-  roles: string[];
-  availability?: InterviewerAvailabilitySlot[] | null;
-  isActive?: boolean;
-}
-
-export interface UpdateInterviewerInput {
-  name?: string;
-  email?: string;
-  roles?: string[];
-  availability?: InterviewerAvailabilitySlot[] | null;
-  isActive?: boolean;
-}
-
-export interface GetInterviewersFilter {
-  orgId?: number;
-  role?: string;
-  search?: string;
-  isActive?: boolean;
-  page?: number;
-  limit?: number;
-}
+export type {
+  CreateInterviewerInput,
+  UpdateInterviewerInput,
+  GetInterviewersFilter,
+};
 
 export const createInterviewer = async (input: CreateInterviewerInput) => {
   const normalizedEmail = input.email.trim().toLowerCase();

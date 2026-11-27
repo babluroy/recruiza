@@ -11,7 +11,7 @@ import { bullBoardAuth } from './middlewares/bullBoardAuth.middleware';
 
 const app: Application = express();
 
-// Security and utility middlewares
+// Security & utility middlewares
 app.use(
   helmet({
     contentSecurityPolicy: {
@@ -37,9 +37,8 @@ const allowedOrigins = [
 app.use(
   cors({
     origin: (origin, callback) => {
-      // Allow requests with no origin (e.g. mobile apps, curl, server-to-server)
+      // Allow requests with no origin 
       if (!origin) return callback(null, true);
-      // In development or if wildcard, allow any requesting origin dynamically to support credentials
       if (!config.isProduction || config.corsOrigin === '*' || allowedOrigins.includes(origin)) {
         return callback(null, true);
       }
@@ -55,10 +54,10 @@ app.use(morgan(config.isProduction ? 'combined' : 'dev'));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Root welcome route
+// Testing route
 app.get('/', (_req, res) => {
   res.json({
-    message: 'Welcome to AI HR Recruiter Agent API',
+    message: 'Welcome to AI HR Recruiter',
     status: 'online',
     docs: '/api/health',
   });

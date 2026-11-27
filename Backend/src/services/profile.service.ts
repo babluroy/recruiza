@@ -1,16 +1,9 @@
 import { eq } from 'drizzle-orm';
 import { db, profiles } from '../db_schemas';
 
-export interface CreateProfileInput {
-  userId: number;
-  name: string;
-  phone?: string;
-}
+import { CreateProfileInput, UpdateProfileInput } from '../types';
 
-export interface UpdateProfileInput {
-  name?: string;
-  phone?: string;
-}
+export type { CreateProfileInput, UpdateProfileInput };
 
 export const getProfileByUserId = async (userId: number) => {
   const [profile] = await db
