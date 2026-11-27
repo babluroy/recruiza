@@ -18,7 +18,6 @@ import {
   Lock,
   CheckCircle2,
   Copy,
-  Sparkles,
   Edit2,
   AlertTriangle,
   Check,
@@ -32,6 +31,7 @@ import {
   Save,
   X,
 } from 'lucide-react';
+import { UsersRoundCollaboration } from '@/components/icons';
 import {
   Dialog,
   DialogContent,
@@ -609,7 +609,7 @@ export const OrgSettingsPage: React.FC = () => {
                   </span>
                   <div className="p-2.5 rounded-md bg-muted/40 border border-border/60 flex items-center justify-between text-xs">
                     <span className="flex items-center gap-1.5 text-foreground font-medium text-[11.5px]">
-                      <Sparkles className="w-3.5 h-3.5 text-[#5E6AD2]" />
+                      <UsersRoundCollaboration className="w-3.5 h-3.5 text-[#5E6AD2]" />
                       Recruiter Pipeline Active
                     </span>
                     <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />

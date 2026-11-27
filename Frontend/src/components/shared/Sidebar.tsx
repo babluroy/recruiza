@@ -7,10 +7,10 @@ import {
   CalendarCheck,
   UserCheck,
   Settings,
-  Sparkles,
   PanelLeftClose,
   User,
 } from 'lucide-react';
+import { UsersRoundCollaboration } from '../icons/UsersRoundCollaboration';
 import { OrgSwitcher } from './OrgSwitcher';
 import { cn } from '../../lib/utils';
 import { useSidebarStore } from '../../store/sidebarStore';
@@ -190,7 +190,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onMobileClose, isMobile = fals
             <div className="relative flex items-center justify-center w-9 h-9 rounded-md bg-muted/40 border border-border/50 text-[#5E6AD2]">
               <span className="animate-ping absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-[#5E6AD2] opacity-75" />
               <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-[#5E6AD2]" />
-              <Sparkles className="w-4 h-4" />
+              <UsersRoundCollaboration className="w-4 h-4" />
             </div>
           </div>
         ) : (
@@ -209,7 +209,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onMobileClose, isMobile = fals
                 </div>
               </div>
             </div>
-            <Sparkles className="w-3.5 h-3.5 text-[#5E6AD2] shrink-0" />
+            <UsersRoundCollaboration className="w-3.5 h-3.5 text-[#5E6AD2] shrink-0" />
           </div>
         )}
       </div>

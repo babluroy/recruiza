@@ -10,7 +10,6 @@ import {
   Menu,
   X,
   Bell,
-  Sparkles,
   User,
   ChevronDown,
   Building2,

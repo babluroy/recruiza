@@ -21,7 +21,6 @@ import {
   User,
   Linkedin,
   Globe,
-  Sparkles,
   ArrowRight,
   Check,
   Share2,

@@ -18,9 +18,10 @@ import {
   Mail,
   MessageCircle,
   ExternalLink,
-  Sparkles,
   Edit3,
 } from 'lucide-react';
+
+import { UsersRoundCollaboration } from '@/components/icons';
 
 interface ShareJobModalProps {
   job: JobPost | null;
@@ -236,7 +237,7 @@ export const ShareJobModal: React.FC<ShareJobModalProps> = ({
         <div className="space-y-2 pt-1">
           <div className="flex items-center justify-between">
             <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-primary" />
+              <UsersRoundCollaboration className="w-3.5 h-3.5 text-primary" />
               <span>Share Directly to Platform</span>
             </label>
             {canNativeShare && (

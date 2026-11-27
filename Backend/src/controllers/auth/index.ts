@@ -6,6 +6,7 @@ import {
   upsertOAuthUser,
   loginOrRegisterWithEmailId,
   findUserById,
+  findUserByEmail,
   formatUserResponse,
   registerWithOrg,
 } from '../../services/auth.service';
@@ -183,6 +184,11 @@ export const sendMagicLink = async (req: Request, res: Response) => {
     }
 
     const { email } = parseResult.data;
+    const existingUser = await findUserByEmail(email.toLowerCase());
+    if (!existingUser) {
+      return sendError(res, 404, 'No account found with this email. Please sign up first.');
+    }
+
     const { token, expiresAt } = await createMagicToken(email);
 
     const verificationLink = `${config.frontendUrl}/auth/verify-magic-link?email=${encodeURIComponent(email)}&token=${token}`;

@@ -20,8 +20,9 @@ import {
   Check,
   CheckCircle2,
   X,
-  Sparkles,
 } from 'lucide-react';
+
+import { UsersRoundCollaboration } from '@/components/icons';
 
 const EMPLOYMENT_TYPES: EmploymentType[] = [
   'Full Time',
@@ -761,7 +762,7 @@ export const EditJobPage: React.FC = () => {
                       {/* Display AI banner or Checkbox options for interviewers */}
                       {round.title === 'ai_interview' || round.type === 'ai_interview' ? (
                         <div className="p-2.5 rounded-md bg-secondary/50 border border-border/80 text-[11px] text-muted-foreground flex items-center gap-2">
-                          <Sparkles className="w-3.5 h-3.5 text-primary shrink-0" />
+                          <UsersRoundCollaboration className="w-3.5 h-3.5 text-primary shrink-0" />
                           <span>
                             <strong>AI Automated Screening:</strong> Handled by AI screening agent without requiring human interviewer schedules.
                           </span>

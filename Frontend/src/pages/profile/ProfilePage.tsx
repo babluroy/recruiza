@@ -18,9 +18,10 @@ import {
   Save,
   Building2,
   Calendar,
-  Sparkles,
   X,
 } from 'lucide-react';
+
+import { UsersRoundCollaboration } from '@/components/icons';
 
 export const ProfilePage: React.FC = () => {
   const { user, setUser } = useAuthStore();
@@ -303,7 +304,7 @@ export const ProfilePage: React.FC = () => {
 
                   <div className="flex items-center justify-between">
                     <span className="text-[11px] text-muted-foreground flex items-center gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5 text-[#5E6AD2]" />
+                      <UsersRoundCollaboration className="w-3.5 h-3.5 text-[#5E6AD2]" />
                       Org Permission
                     </span>
                     <span className="text-[11px] font-medium capitalize text-primary bg-primary/10 px-2 py-0.5 rounded">

@@ -29,8 +29,8 @@ import {
   Check,
   Share2,
   Banknote,
-  Sparkles,
 } from 'lucide-react';
+import { UsersRoundCollaboration } from '@/components/icons';
 import {
   Dialog,
   DialogContent,
@@ -537,7 +537,7 @@ export const JobDetailPage: React.FC = () => {
                       <div className="pt-1.5 pl-7 flex flex-wrap items-center gap-2">
                         {isAiScreening ? (
                           <span className="inline-flex items-center gap-1 text-[10.5px] font-medium text-primary bg-primary/10 px-2 py-0.5 rounded border border-primary/20">
-                            <Sparkles className="w-3 h-3" /> AI Screening Agent
+                            <UsersRoundCollaboration className="w-3 h-3" /> AI Screening Agent
                           </span>
                         ) : roundInterviewers.length > 0 ? (
                           roundInterviewers.map((intr, iIdx) => (

@@ -271,33 +271,21 @@ export const loginOrRegisterWithEmailId = async (email: string): Promise<AuthRes
   const normalizedEmail = email.toLowerCase();
   const existingUser = await findUserByEmail(normalizedEmail);
 
-  let user: typeof users.$inferSelect;
-
-  if (existingUser) {
-    // Mark email verified and return user
-    const [updated] = await db
-      .update(users)
-      .set({
-        emailVerified: true,
-        updatedAt: new Date(),
-      })
-      .where(eq(users.id, existingUser.id))
-      .returning();
-
-    user = updated;
-  } else {
-    // Create user via email id oauth
-    const [newUser] = await db
-      .insert(users)
-      .values({
-        email: normalizedEmail,
-        authProvider: 'email_id',
-        emailVerified: true,
-      })
-      .returning();
-
-    user = newUser;
+  if (!existingUser) {
+    throw new Error('No account found for this email. Please sign up first.');
   }
+
+  // Mark email verified and return user
+  const [updated] = await db
+    .update(users)
+    .set({
+      emailVerified: true,
+      updatedAt: new Date(),
+    })
+    .where(eq(users.id, existingUser.id))
+    .returning();
+
+  const user = updated;
 
   // Link user account to interviewer profile if exists and ensure org membership
   await linkInterviewerAndEnsureOrg(user);

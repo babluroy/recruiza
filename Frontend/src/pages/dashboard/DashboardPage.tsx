@@ -20,7 +20,6 @@ import {
   Briefcase,
   Users,
   CalendarCheck,
-  Sparkles,
   ArrowRight,
   TrendingUp,
   CheckCircle2,
@@ -28,6 +27,7 @@ import {
   Video,
   Plus,
 } from 'lucide-react';
+import { UsersRoundCollaboration } from '@/components/icons';
 
 export const DashboardPage: React.FC = () => {
   const { currentOrg } = useOrgStore();
@@ -172,7 +172,7 @@ export const DashboardPage: React.FC = () => {
           <div className="p-3.5 rounded-lg border border-border bg-card">
             <div className="flex items-center justify-between text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
               <span>Shortlisted</span>
-              <Sparkles className="w-3.5 h-3.5 text-[#5E6AD2]" />
+              <UsersRoundCollaboration className="w-3.5 h-3.5 text-[#5E6AD2]" />
             </div>
             <div className="mt-2 flex items-baseline gap-2">
               <span className="text-2xl font-semibold text-foreground tracking-tight">
@@ -371,7 +371,7 @@ export const DashboardPage: React.FC = () => {
           <div className="rounded-lg border border-border bg-card p-4 space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-[13px] font-medium text-foreground flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-[#5E6AD2]" />
+                <UsersRoundCollaboration className="w-3.5 h-3.5 text-[#5E6AD2]" />
                 AI Recruiter Performance
               </span>
               <span className="text-[10px] uppercase font-semibold tracking-wider px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-500/20">

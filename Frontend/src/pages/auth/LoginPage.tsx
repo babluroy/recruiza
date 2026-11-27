@@ -5,14 +5,7 @@ import { useAuthStore } from '../../store/authStore';
 import { useOrgStore } from '../../store/orgStore';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
-import { Mail, Lock, ArrowRight, Sparkles } from 'lucide-react';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from '../../components/ui/dialog';
+import { Mail, Lock, ArrowRight } from 'lucide-react';
 
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
@@ -26,11 +19,6 @@ export const LoginPage: React.FC = () => {
   const [error, setError] = useState<string | null>(
     searchParams.get('error') || searchParams.get('error_description') || null
   );
-
-  // Magic link state
-  const [magicModalOpen, setMagicModalOpen] = useState(false);
-  const [magicEmail, setMagicEmail] = useState('');
-  const [magicSent, setMagicSent] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -62,17 +50,6 @@ export const LoginPage: React.FC = () => {
       }
     } catch (err: any) {
       setError(`Failed to initiate Google login: ${err.message}`);
-    }
-  };
-
-  const handleSendMagicLink = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!magicEmail) return;
-    try {
-      await authApi.sendMagicLink(magicEmail);
-      setMagicSent(true);
-    } catch (err: any) {
-      setError(err.message || 'Failed to send magic link');
     }
   };
 
@@ -167,69 +144,12 @@ export const LoginPage: React.FC = () => {
         </Button>
       </div>
 
-      <div className="text-center pt-1">
-        <button
-          type="button"
-          onClick={() => setMagicModalOpen(true)}
-          className="text-xs text-primary hover:underline flex items-center justify-center gap-1 mx-auto"
-        >
-          <Sparkles className="w-3 h-3 text-[#5E6AD2]" />
-          <span>Passwordless magic link</span>
-        </button>
-      </div>
-
       <div className="text-center text-xs text-muted-foreground pt-1 border-t border-border/60">
         Don't have an account?{' '}
         <Link to="/register" className="text-primary font-medium hover:underline">
           Create organization
         </Link>
       </div>
-
-      {/* Magic Link Modal */}
-      <Dialog open={magicModalOpen} onOpenChange={setMagicModalOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Send Magic Link</DialogTitle>
-            <p className="text-xs text-muted-foreground">
-              Sign in instantly without a password via your work inbox.
-            </p>
-          </DialogHeader>
-          {magicSent ? (
-            <div className="py-4 text-center space-y-2">
-              <p className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
-                Magic link sent!
-              </p>
-              <p className="text-xs text-muted-foreground">
-                Check your inbox at <span className="font-semibold text-foreground">{magicEmail}</span>.
-              </p>
-            </div>
-          ) : (
-            <form onSubmit={handleSendMagicLink} className="space-y-3.5 pt-1">
-              <div>
-                <label className="text-xs font-medium block mb-1 text-foreground">Your Email Address</label>
-                <Input
-                  type="email"
-                  placeholder="name@company.com"
-                  value={magicEmail}
-                  onChange={(e) => setMagicEmail(e.target.value)}
-                  required
-                />
-              </div>
-              <DialogFooter>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setMagicModalOpen(false)}
-                >
-                  Cancel
-                </Button>
-                <Button type="submit" size="sm">Send Magic Link</Button>
-              </DialogFooter>
-            </form>
-          )}
-        </DialogContent>
-      </Dialog>
     </div>
   );
 };

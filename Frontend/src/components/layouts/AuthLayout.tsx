@@ -46,11 +46,6 @@ export const AuthLayout: React.FC = () => {
         <div className="bg-card border border-border rounded-lg p-5 sm:p-6 shadow-subtle">
           <Outlet />
         </div>
-
-        {/* Footer info */}
-        <p className="text-center text-[11px] text-muted-foreground/70">
-          Protected by enterprise-grade security & calendar encryption
-        </p>
       </div>
     </div>
   );

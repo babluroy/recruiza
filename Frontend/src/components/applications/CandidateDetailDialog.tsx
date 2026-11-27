@@ -26,8 +26,8 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '../ui/tabs';
 import { CandidateDetailSkeleton } from '../shared/SkeletonLoaders';
 import { useOrgStore } from '../../store/orgStore';
 import { useAuthStore } from '../../store/authStore';
+import { UsersRoundCollaboration } from '@/components/icons';
 import {
-  Sparkles,
   FileText,
   CheckCircle2,
   XCircle,
@@ -593,7 +593,7 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
                     <div className="p-3.5 rounded-lg bg-muted/30 border border-border space-y-2">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2 font-medium text-xs text-foreground">
-                          <Sparkles className="w-3.5 h-3.5 text-[#5E6AD2]" />
+                          <UsersRoundCollaboration className="w-3.5 h-3.5 text-[#5E6AD2]" />
                           <span>AI Screening Evaluation</span>
                         </div>
                         <span className="text-xs font-semibold px-2 py-0.5 rounded border border-[#5E6AD2]/25 bg-[#5E6AD2]/10 text-[#5E6AD2]">

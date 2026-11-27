@@ -13,8 +13,8 @@ import {
   KanbanPipelineSkeleton,
   PipelineTableSkeleton,
 } from '../../components/shared/SkeletonLoaders';
+import { UsersRoundCollaboration } from '@/components/icons';
 import {
-  Sparkles,
   Search,
   RefreshCw,
   Plus,
@@ -463,7 +463,7 @@ export const ApplicationPipelinePage: React.FC = () => {
 
         {/* AI Fit Score Filter */}
         <div className="flex items-center gap-1.5">
-          <Sparkles className="w-3.5 h-3.5 text-[#5E6AD2] shrink-0" />
+          <UsersRoundCollaboration className="w-3.5 h-3.5 text-[#5E6AD2] shrink-0" />
           <select
             value={minScore || ''}
             onChange={(e) =>
