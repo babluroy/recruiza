@@ -1390,7 +1390,7 @@ export const PublicJobApplyPage: React.FC = () => {
                       <div className="space-y-2">
                         <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
                           <Calendar className="w-3.5 h-3.5 text-primary shrink-0" />
-                          <span>1. Select Date:</span>
+                          <span>Select Date:</span>
                         </label>
 
                         <div className="flex sm:grid sm:grid-cols-5 gap-2 overflow-x-auto pb-1.5 pt-0.5 scrollbar-none snap-x -mx-1 px-1">
@@ -1432,7 +1432,7 @@ export const PublicJobApplyPage: React.FC = () => {
                           <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
                             <Clock className="w-3.5 h-3.5 text-primary shrink-0" />
                             <span>
-                              2. Available Times on{' '}
+                              Available Times on{' '}
                               <span className="text-primary font-bold">
                                 {activeDay.labelDay}, {activeDay.labelDate}
                               </span>
