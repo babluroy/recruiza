@@ -1,0 +1,140 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: ai_hr_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-ai_hr_recruiter}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-ai_hr_recruiter}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ai_hr_network
+
+  redis:
+    image: redis:7-alpine
+    container_name: ai_hr_redis
+    restart: unless-stopped
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ai_hr_network
+
+  backend:
+    build:
+      context: ./Backend
+      dockerfile: Dockerfile
+    container_name: ai_hr_backend
+    restart: unless-stopped
+    ports:
+      - "${BACKEND_PORT:-5001}:5001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 5001
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-ai_hr_recruiter}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
+      JWT_SECRET: ${JWT_SECRET:-super_secret_jwt_key_change_in_production}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:-125378NDCNCM@890DNC}
+      CORS_ORIGIN: "*"
+      BULL_BOARD_USERNAME: ${BULL_BOARD_USERNAME:-admin}
+      BULL_BOARD_PASSWORD: ${BULL_BOARD_PASSWORD:-admin123}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-http://localhost:5001/api/auth/google/callback}
+      OUTLOOK_CLIENT_ID: ${OUTLOOK_CLIENT_ID:-}
+      OUTLOOK_CLIENT_SECRET: ${OUTLOOK_CLIENT_SECRET:-}
+      OUTLOOK_REDIRECT_URI: ${OUTLOOK_REDIRECT_URI:-http://localhost:5001/api/auth/outlook/callback}
+      OUTLOOK_TENANT_ID: ${OUTLOOK_TENANT_ID:-common}
+      SUPABASE_URL: ${SUPABASE_URL:-}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+    networks:
+      - ai_hr_network
+
+  ai:
+    build:
+      context: ./Ai
+      dockerfile: Dockerfile
+    container_name: ai_hr_ai_service
+    restart: unless-stopped
+    ports:
+      - "${AI_PORT:-8000}:8000"
+    depends_on:
+      redis:
+        condition: service_healthy
+      backend:
+        condition: service_started
+    environment:
+      PROJECT_NAME: "AI HR Recruiter Service"
+      API_V1_STR: "/api/v1"
+      ENVIRONMENT: production
+      DEBUG: "False"
+      HOST: "0.0.0.0"
+      PORT: 8000
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      BULLMQ_HOST: redis
+      BULLMQ_PORT: 6379
+      BULLMQ_APPLICATIONS_QUEUE: "screening-processing,process-screening"
+      BULLMQ_CONCURRENCY: 5
+      BULLMQ_WORKER_ENABLED: "True"
+      BACKEND_BASE_URL: "http://backend:5001"
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:-125378NDCNCM@890DNC}
+      USE_STATIC_SCREENING: ${USE_STATIC_SCREENING:-True}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      CORS_ORIGINS: '["http://localhost:3000","http://localhost:5001","http://localhost:8000"]'
+    networks:
+      - ai_hr_network
+
+  frontend:
+    build:
+      context: ./Frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:5001/api}
+    container_name: ai_hr_frontend
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"
+    depends_on:
+      backend:
+        condition: service_started
+    networks:
+      - ai_hr_network
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  ai_hr_network:
+    driver: bridge
