@@ -7,11 +7,25 @@ import apiRoutes from './routes';
 import { notFoundHandler } from './middlewares/notFound.middleware';
 import { errorHandler } from './middlewares/error.middleware';
 import { serverAdapter } from './config/bull-board';
+import { bullBoardAuth } from './middlewares/bullBoardAuth.middleware';
 
 const app: Application = express();
 
 // Security and utility middlewares
-app.use(helmet());
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'", "'unsafe-inline'"],
+        styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+        fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
+        imgSrc: ["'self'", 'data:', 'https:'],
+      },
+    },
+    crossOriginEmbedderPolicy: false,
+  })
+);
 
 const allowedOrigins = [
   'http://localhost:3000',
@@ -50,7 +64,7 @@ app.get('/', (_req, res) => {
   });
 });
 
-app.use("/admin/queues", serverAdapter.getRouter());
+app.use("/admin/queues", bullBoardAuth, serverAdapter.getRouter());
 
 // Main API Routes
 app.use('/api', apiRoutes);

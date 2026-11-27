@@ -2,6 +2,7 @@ import dotenv from 'dotenv';
 import path from 'path';
 
 dotenv.config({ path: path.resolve(process.cwd(), '.env') });
+dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
 export const config = {
   port: parseInt(process.env.PORT || '5001', 10),
@@ -36,5 +37,9 @@ export const config = {
     from: process.env.SMTP_FROM || process.env.SMTP_USER || 'no-reply@ai-hr-recruiter.local',
   },
   resendApiKey: process.env.RESEND_API_KEY || '',
+  bullBoard: {
+    username: process.env.BULL_BOARD_USERNAME || 'admin',
+    password: process.env.BULL_BOARD_PASSWORD || (process.env.NODE_ENV === 'production' ? '' : 'admin123'),
+  },
 };
 

@@ -175,8 +175,14 @@ Automated and on-demand calendar scheduling for interviewers and candidates.
 2. **On-Demand & Reschedule:** Recruiter or interviewer can call `POST /api/calendar/sync/:interviewId` or update interview rounds, which automatically updates the events in Google Calendar and Outlook Calendar.
 3. **Universal Compatibility:** Even if OAuth is not connected, the email confirmation includes an interactive RFC 5545 iCalendar MIME part and 1-click Google & Outlook web URLs so events are automatically recognized and added to their calendars.
 
-### BULL BOARD 
-http://localhost:5001/admin/queues/queue/screening-processing/1
+### BULL BOARD (Queue Management Dashboard)
+The BullMQ dashboard is available at `/admin/queues` and is protected with authentication:
+- **URL:** `http://localhost:5001/admin/queues`
+- **Authentication Methods:**
+  - **HTTP Basic Auth:** Browser prompt with `BULL_BOARD_USERNAME` & `BULL_BOARD_PASSWORD` (Default: `admin` / `admin123` in development)
+  - **Bearer Token:** `Authorization: Bearer <jwt_token>` or `?token=<jwt_token>`
+  - **Internal Service API Key:** `X-Internal-Api-Key: <key>` or `?apiKey=<key>`
+- **Direct Queue View:** `http://localhost:5001/admin/queues/queue/screening-processing/1`
 ---
 
 ## ⚙️ Environment Variables (`.env`)
