@@ -20,9 +20,9 @@ A high-performance Node.js backend built with **TypeScript**, **Express**, **Dri
   - 🛡️ JWT Tokens & Protected Middleware (`jsonwebtoken`)
   - 🔒 Multi-Tenant Organization Isolation (`X-Org-Id` header enforcement)
 - **Calendar & Video Meetings**:
-  - Google Calendar API & Google Meet link generation
-  - Microsoft Graph Calendar API & Microsoft Teams meeting creation
   - RFC 5545 standard iCalendar (`.ics`) downloadable invites and MIME email attachments
+  - 1-Click web calendar links for Google Calendar, Outlook Live, and Office 365
+  - Automated calendar synchronization, meeting links (Google Meet, Jitsi), and auto-cancellation
 - **Email Service**: Nodemailer (Gmail / Custom SMTP) and Resend API
 - **Validation**: Zod schema validation
 - **Security & Logging**: Helmet, CORS, Morgan
@@ -201,27 +201,25 @@ All application endpoints are prefixed with `/api`. Multi-tenant endpoints requi
 | `DELETE`| `/api/interviewers/:id`| Remove interviewer from roster | `Bearer <token>` + `X-Org-Id` |
 
 ### 6. Interviews & Auto-Scheduling (`/api/interviews`)
-| Method | Endpoint | Description | Auth |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/api/interviews` | List scheduled interviews | `Bearer <token>` + `X-Org-Id` |
-| `POST` | `/api/interviews` | Manually schedule an interview round | `Bearer <token>` + `X-Org-Id` |
-| `GET` | `/api/interviews/:id` | Get interview details, meeting link, and notes | `Bearer <token>` |
-| `PATCH`| `/api/interviews/:id` | Reschedule or change interview status | `Bearer <token>` |
-| `POST` | `/api/interviews/:id/feedback` | Submit interviewer score & evaluation notes | `Bearer <token>` |
-| `POST` | `/api/interviews/:id/sync-calendar` | Synchronize interview with Google & Outlook | `Bearer <token>` |
-| `GET` | `/api/interviews/:id/calendar-links` | Retrieve 1-click Google & Outlook web URLs | `Bearer <token>` |
-
-### 7. Calendar Integration (`/api/calendar`)
 | Method | Endpoint | Description | Auth / Headers |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/api/calendar/connect/google` | Get Google Calendar OAuth URL | `Bearer <token>` |
-| `GET` | `/api/calendar/connect/outlook` | Get Outlook Calendar OAuth URL | `Bearer <token>` |
-| `GET` | `/api/calendar/callback/google` | Handle Google Calendar OAuth callback | Query: `?code=...&state=...` |
-| `GET` | `/api/calendar/callback/outlook`| Handle Outlook Calendar OAuth callback | Query: `?code=...&state=...` |
-| `GET` | `/api/calendar/status` | Current user/interviewer calendar connection status | `Bearer <token>` |
-| `POST` | `/api/calendar/sync/:interviewId` | Create or update Google Meet and Teams events | `Bearer <token>` |
-| `GET` | `/api/calendar/export/:interviewId.ics` | Download standard RFC 5545 `.ics` file | Public |
-| `DELETE`| `/api/calendar/events/:interviewId` | Delete calendar events from external calendars | `Bearer <token>` |
+| `GET` | `/api/interviews` | List scheduled interviews for organization | `Bearer <token>` + `X-Org-Id` |
+| `GET` | `/api/interviews/:id` | Get interview details, meeting link, and notes | `Bearer <token>` + `X-Org-Id` |
+| `POST` | `/api/interviews/:id/cancel` | Cancel interview and update status | `Bearer <token>` + `X-Org-Id` |
+| `DELETE`| `/api/interviews/:id` | Cancel interview | `Bearer <token>` + `X-Org-Id` |
+| `POST` | `/api/interviews/:id/sync-calendar` | Synchronize interview and generate meeting links | `Bearer <token>` + `X-Org-Id` |
+| `GET` | `/api/interviews/:id/calendar-links` | Retrieve 1-click Google & Outlook web URLs | `Bearer <token>` + `X-Org-Id` |
+| `GET` | `/api/interviews/:id/export.ics` | Download standard RFC 5545 `.ics` file | Public |
+| `DELETE`| `/api/interviews/:id/calendar` | Cancel calendar event status | `Bearer <token>` + `X-Org-Id` |
+| `POST` | `/api/interviews/:id/feedback` | Submit interviewer score & evaluation notes | `Bearer <token>` or signed token |
+
+### 7. Calendar Integration & Invites (`/api/calendar`)
+| Method | Endpoint | Description | Auth / Headers |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/api/calendar/sync/:interviewId` | Synchronize interview meeting link and generate iCalendar (.ics) event data | `Bearer <token>` + `X-Org-Id` |
+| `GET` | `/api/calendar/links/:interviewId` | Retrieve 1-click web links (Google Calendar, Outlook Live, Office 365) and meeting link | `Bearer <token>` + `X-Org-Id` |
+| `GET` | `/api/calendar/export/:interviewId.ics` | Download standard RFC 5545 `.ics` file (also supports `/export/:interviewId`) | Public |
+| `DELETE`| `/api/calendar/events/:interviewId` | Cancel calendar event status for the specified interview | `Bearer <token>` + `X-Org-Id` |
 
 ### 8. Bull Board Queue Dashboard (`/admin/queues`)
 Protected monitoring dashboard for BullMQ queues (`screening-processing`, `process-screening`):
