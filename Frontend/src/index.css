@@ -4,77 +4,77 @@
 
 @layer base {
   :root {
-    /* Balanced Modern Palette - WCAG AAA/AA Compliant */
-    --background: 210 40% 98%;           /* #F8FAFC - slate-50 */
-    --foreground: 222 47% 11%;          /* #0F172A - slate-900 (15:1 contrast) */
+    /* Modern Editorial Talent Bureau Palette - High-Trust Pine & Warm Stone */
+    --background: 210 14% 98%;           /* #F8F9FA - Porcelain Alabaster */
+    --foreground: 216 28% 7%;            /* #0D1117 - Ink Obsidian */
     
-    --card: 0 0% 100%;                   /* #FFFFFF */
-    --card-foreground: 222 47% 11%;     /* #0F172A */
+    --card: 0 0% 100%;                   /* #FFFFFF - Warm Chalk */
+    --card-foreground: 216 28% 7%;       /* #0D1117 */
 
     --popover: 0 0% 100%;                /* #FFFFFF */
-    --popover-foreground: 222 47% 11%;  /* #0F172A */
+    --popover-foreground: 216 28% 7%;   /* #0D1117 */
 
-    --primary: 239 84% 60%;              /* #4F46E5 - indigo-600 */
+    --primary: 169 70% 18%;              /* #0C3E35 - Deep Pine */
     --primary-foreground: 0 0% 100%;     /* #FFFFFF */
 
-    --secondary: 214 32% 95%;           /* #F1F5F9 - slate-100 */
-    --secondary-foreground: 222 47% 11%;/* #0F172A */
+    --secondary: 160 10% 95%;            /* #F0F3F2 - Soft Warm Stone */
+    --secondary-foreground: 216 28% 7%;  /* #0D1117 */
 
-    --muted: 214 32% 95%;               /* #F1F5F9 */
-    --muted-foreground: 215 16% 40%;      /* #526071 - slate-600 (5.8:1 AAA contrast) */
+    --muted: 160 10% 95%;                /* #F0F3F2 */
+    --muted-foreground: 156 12% 35%;     /* #4D5E57 - Muted Patina */
 
-    --accent: 214 32% 95%;              /* #F1F5F9 */
-    --accent-foreground: 222 47% 11%;   /* #0F172A */
+    --accent: 160 10% 95%;               /* #F0F3F2 */
+    --accent-foreground: 216 28% 7%;    /* #0D1117 */
 
-    --destructive: 0 84.2% 50%;          /* #DC2626 */
+    --destructive: 0 75% 48%;           /* #D62828 */
     --destructive-foreground: 0 0% 100%;
 
-    --border: 214 32% 91%;              /* #E2E8F0 - slate-200 */
-    --input: 214 32% 91%;               /* #E2E8F0 */
-    --ring: 239 84% 60%;                 /* #4F46E5 */
+    --border: 160 8% 89%;               /* #E2E6E4 - Refined hairline border */
+    --input: 160 8% 89%;                /* #E2E6E4 */
+    --ring: 169 70% 18%;                /* #0C3E35 */
 
     --sidebar: 0 0% 100%;                /* #FFFFFF */
-    --sidebar-foreground: 222 47% 11%;  /* #0F172A */
-    --sidebar-border: 214 32% 91%;      /* #E2E8F0 */
-    --sidebar-muted: 214 32% 95%;       /* #F1F5F9 */
+    --sidebar-foreground: 216 28% 7%;   /* #0D1117 */
+    --sidebar-border: 160 8% 90%;       /* #E4E8E6 */
+    --sidebar-muted: 160 10% 96%;        /* #F2F5F4 */
 
-    --radius: 0.5rem;                    /* 8px 8-point grid aligned */
+    --radius: 0.5rem;                    /* 8px clean structural geometry */
   }
 
   .dark {
-    /* Balanced Dark Mode - Slate Obsidian */
-    --background: 222 47% 7%;           /* #0B0F19 */
-    --foreground: 210 40% 98%;          /* #F8FAFC */
+    /* Balanced Dark Mode - Forest Obsidian */
+    --background: 167 33% 5%;            /* #091210 - Deep Forest Slate */
+    --foreground: 150 7% 96%;            /* #F3F5F4 - Chalk White */
 
-    --card: 222 47% 11%;                /* #0F172A */
-    --card-foreground: 210 40% 98%;     /* #F8FAFC */
+    --card: 165 27% 9%;                 /* #101C19 */
+    --card-foreground: 150 7% 96%;      /* #F3F5F4 */
 
-    --popover: 222 47% 11%;             /* #0F172A */
-    --popover-foreground: 210 40% 98%;  /* #F8FAFC */
+    --popover: 165 27% 9%;              /* #101C19 */
+    --popover-foreground: 150 7% 96%;   /* #F3F5F4 */
 
-    --primary: 239 84% 67%;              /* #6366F1 - indigo-500 */
-    --primary-foreground: 0 0% 100%;
+    --primary: 166 65% 42%;             /* #24B091 - Pine Bright */
+    --primary-foreground: 167 33% 5%;   /* #091210 */
 
-    --secondary: 217 33% 17%;           /* #1E293B - slate-800 */
-    --secondary-foreground: 210 40% 98%;
+    --secondary: 164 27% 12%;           /* #162723 */
+    --secondary-foreground: 150 7% 96%;
 
-    --muted: 217 33% 17%;               /* #1E293B */
-    --muted-foreground: 215 20% 65%;      /* #94A3B8 - slate-400 (7.2:1 AAA contrast) */
+    --muted: 164 27% 12%;               /* #162723 */
+    --muted-foreground: 162 11% 58%;    /* #889E97 */
 
-    --accent: 217 33% 17%;              /* #1E293B */
-    --accent-foreground: 210 40% 98%;
+    --accent: 164 27% 12%;              /* #162723 */
+    --accent-foreground: 150 7% 96%;
 
-    --destructive: 0 84.2% 60%;          /* #EF4444 */
+    --destructive: 0 75% 58%;           /* #F85149 */
     --destructive-foreground: 0 0% 100%;
 
-    --border: 217 33% 20%;              /* #1E293B */
-    --input: 217 33% 20%;               /* #1E293B */
-    --ring: 239 84% 67%;                 /* #6366F1 */
+    --border: 165 22% 16%;              /* #1F332E */
+    --input: 165 22% 16%;               /* #1F332E */
+    --ring: 166 65% 42%;                /* #24B091 */
 
-    --sidebar: 222 47% 9%;              /* #0D121F */
-    --sidebar-foreground: 210 40% 98%;  /* #F8FAFC */
-    --sidebar-border: 217 33% 18%;      /* #1E293B */
-    --sidebar-muted: 217 33% 15%;       /* #172033 */
+    --sidebar: 165 30% 7%;              /* #0C1714 */
+    --sidebar-foreground: 150 7% 96%;   /* #F3F5F4 */
+    --sidebar-border: 165 22% 14%;       /* #1B2C28 */
+    --sidebar-muted: 164 25% 11%;        /* #142420 */
   }
 }
 

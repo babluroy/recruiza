@@ -99,114 +99,114 @@ export const DashboardPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-1 border-b border-border/50">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-2 border-b border-border/70">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-foreground">
-            Recruiting Overview
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground font-display">
+            Recruitment Operations
           </h1>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Monitor pipeline velocity, autonomous screenings, and live interview schedules.
+            Real-time pipeline velocity, AI screening evaluations, and confirmed interview schedules.
           </p>
         </div>
 
         <div className="flex items-center gap-2">
           <Link to="/jobs/create">
-            <Button variant="outline" size="sm" className="gap-1.5 text-xs">
+            <Button variant="outline" size="sm" className="gap-1.5 text-xs font-medium">
               <Plus className="w-3.5 h-3.5" />
-              New Job
+              Create job
             </Button>
           </Link>
           <Link to="/applications">
-            <Button size="sm" className="gap-1.5 text-xs">
+            <Button size="sm" className="gap-1.5 text-xs font-medium">
               <Users className="w-3.5 h-3.5" />
-              ATS Pipeline
+              Open ATS pipeline
             </Button>
           </Link>
         </div>
       </div>
 
-      {/* Linear Compact Metric Cards */}
+      {/* Talent Pulse Bar (Unified Executive Metric Strip) */}
       {loading ? (
         <StatsCardsSkeleton count={4} />
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-border bg-card border border-border rounded-lg shadow-xs overflow-hidden">
           {/* Metric 1 */}
-          <div className="p-3.5 rounded-lg border border-border bg-card">
-            <div className="flex items-center justify-between text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
-              <span>Total Jobs</span>
-              <Briefcase className="w-3.5 h-3.5 text-muted-foreground" />
+          <div className="p-4 sm:p-5 flex flex-col justify-between">
+            <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
+              <span>Active roles</span>
+              <Briefcase className="w-3.5 h-3.5 text-muted-foreground/70" />
             </div>
-            <div className="mt-2 flex items-baseline gap-2">
-              <span className="text-2xl font-semibold text-foreground tracking-tight">
-                {safeJobs.length}
+            <div className="mt-2.5 flex items-baseline gap-2">
+              <span className="text-2xl font-bold text-foreground tracking-tight tabular-nums font-display">
+                {publishedJobs.length}
               </span>
-              <span className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">
-                {publishedJobs.length} published
+              <span className="text-xs text-muted-foreground">
+                of {safeJobs.length} total
               </span>
             </div>
             <p className="text-[11px] text-muted-foreground mt-1">
-              {safeJobs.length - publishedJobs.length} drafts / closed
+              {safeJobs.length - publishedJobs.length} drafts or archived
             </p>
           </div>
 
           {/* Metric 2 */}
-          <div className="p-3.5 rounded-lg border border-border bg-card">
-            <div className="flex items-center justify-between text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
-              <span>Total Candidates</span>
-              <Users className="w-3.5 h-3.5 text-muted-foreground" />
+          <div className="p-4 sm:p-5 flex flex-col justify-between">
+            <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
+              <span>Total applicants</span>
+              <Users className="w-3.5 h-3.5 text-muted-foreground/70" />
             </div>
-            <div className="mt-2 flex items-baseline gap-2">
-              <span className="text-2xl font-semibold text-foreground tracking-tight">
+            <div className="mt-2.5 flex items-baseline gap-2">
+              <span className="text-2xl font-bold text-foreground tracking-tight tabular-nums font-display">
                 {safeApplications.length}
               </span>
-              <span className="text-xs text-muted-foreground font-medium">
-                across roles
+              <span className="text-xs text-muted-foreground">
+                in pipeline
               </span>
             </div>
             <p className="text-[11px] text-muted-foreground mt-1">
-              Processed through screening pipeline
+              Autonomous ingestion active
             </p>
           </div>
 
           {/* Metric 3 */}
-          <div className="p-3.5 rounded-lg border border-border bg-card">
-            <div className="flex items-center justify-between text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
-              <span>Shortlisted</span>
-              <UsersRoundCollaboration className="w-3.5 h-3.5 text-[#5E6AD2]" />
+          <div className="p-4 sm:p-5 flex flex-col justify-between">
+            <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
+              <span>AI qualified candidates</span>
+              <UsersRoundCollaboration className="w-3.5 h-3.5 text-primary" />
             </div>
-            <div className="mt-2 flex items-baseline gap-2">
-              <span className="text-2xl font-semibold text-foreground tracking-tight">
+            <div className="mt-2.5 flex items-baseline gap-2">
+              <span className="text-2xl font-bold text-foreground tracking-tight tabular-nums font-display">
                 {shortlistedCandidates.length}
               </span>
-              <span className="text-xs text-[#5E6AD2] font-medium">
+              <span className="text-xs text-primary font-medium">
                 {safeApplications.length > 0
                   ? `${Math.round(
                     (shortlistedCandidates.length / safeApplications.length) * 100
-                  )}% rate`
+                  )}% qualification`
                   : '0% rate'}
               </span>
             </div>
             <p className="text-[11px] text-muted-foreground mt-1">
-              Passed AI screening criteria
+              Passed AI threshold
             </p>
           </div>
 
           {/* Metric 4 */}
-          <div className="p-3.5 rounded-lg border border-border bg-card">
-            <div className="flex items-center justify-between text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
-              <span>Interviews Scheduled</span>
-              <CalendarCheck className="w-3.5 h-3.5 text-muted-foreground" />
+          <div className="p-4 sm:p-5 flex flex-col justify-between">
+            <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
+              <span>Scheduled interviews</span>
+              <CalendarCheck className="w-3.5 h-3.5 text-muted-foreground/70" />
             </div>
-            <div className="mt-2 flex items-baseline gap-2">
-              <span className="text-2xl font-semibold text-foreground tracking-tight">
+            <div className="mt-2.5 flex items-baseline gap-2">
+              <span className="text-2xl font-bold text-foreground tracking-tight tabular-nums font-display">
                 {safeInterviews.length}
               </span>
-              <span className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">
-                Synced
+              <span className="text-xs text-emerald-700 dark:text-emerald-400 font-medium">
+                Confirmed
               </span>
             </div>
             <p className="text-[11px] text-muted-foreground mt-1">
-              Across active interview pipelines
+              Synced with calendar pool
             </p>
           </div>
         </div>
@@ -260,8 +260,8 @@ export const DashboardPage: React.FC = () => {
                           </span>
                           {app.aiMatchScore !== null &&
                             app.aiMatchScore !== undefined && (
-                              <span className="text-[10.5px] px-1.5 py-0.2 rounded font-medium border border-[#5E6AD2]/25 bg-[#5E6AD2]/10 text-[#5E6AD2] shrink-0">
-                                {app.aiMatchScore}% Match
+                              <span className="text-[11px] px-1.5 py-0.5 rounded font-medium border border-primary/20 bg-primary/10 text-primary dark:text-primary-foreground shrink-0 tabular-nums">
+                                {app.aiMatchScore}% match
                               </span>
                             )}
                         </div>
@@ -368,18 +368,18 @@ export const DashboardPage: React.FC = () => {
         {/* Right Col: AI Recruitment Performance & Decision Queue */}
         <div className="space-y-4">
           {/* AI Screening Precision Card */}
-          <div className="rounded-lg border border-border bg-card p-4 space-y-3">
+          <div className="rounded-lg border border-border bg-card p-4 space-y-3 shadow-xs">
             <div className="flex items-center justify-between">
               <span className="text-[13px] font-medium text-foreground flex items-center gap-1.5">
-                <UsersRoundCollaboration className="w-3.5 h-3.5 text-[#5E6AD2]" />
-                AI Recruiter Performance
+                <UsersRoundCollaboration className="w-3.5 h-3.5 text-primary" />
+                AI screening precision
               </span>
-              <span className="text-[10px] uppercase font-semibold tracking-wider px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-500/20">
+              <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-600/20">
                 Active
               </span>
             </div>
 
-            <div className="p-3 rounded-md bg-muted/40 border border-border/60">
+            <div className="p-3 rounded-md bg-secondary/50 border border-border/60">
               <div className="text-[11px] text-muted-foreground">
                 Average Match Quality
               </div>
@@ -388,10 +388,10 @@ export const DashboardPage: React.FC = () => {
                   <Skeleton className="h-7 w-20" />
                 ) : (
                   <>
-                    <span className="text-2xl font-bold tracking-tight text-foreground">
+                    <span className="text-2xl font-bold tracking-tight text-foreground font-display tabular-nums">
                       {avgMatchScore}%
                     </span>
-                    <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-0.5">
+                    <span className="text-[11px] text-emerald-700 dark:text-emerald-400 font-medium flex items-center gap-0.5">
                       <TrendingUp className="w-3 h-3" /> High relevance
                     </span>
                   </>
@@ -408,7 +408,7 @@ export const DashboardPage: React.FC = () => {
                 {loading ? (
                   <Skeleton className="h-4 w-8" />
                 ) : (
-                  <span className="font-medium text-foreground">
+                  <span className="font-medium text-foreground tabular-nums">
                     {safeApplications.length}
                   </span>
                 )}
@@ -418,7 +418,7 @@ export const DashboardPage: React.FC = () => {
                 {loading ? (
                   <Skeleton className="h-4 w-24" />
                 ) : (
-                  <span className="font-medium text-[#5E6AD2]">
+                  <span className="font-medium text-amber-700 dark:text-amber-400 tabular-nums">
                     {safePending.length} awaiting review
                   </span>
                 )}
@@ -427,13 +427,13 @@ export const DashboardPage: React.FC = () => {
           </div>
 
           {/* Quick Decision Queue Card */}
-          <div className="rounded-lg border border-border bg-card p-4 space-y-3">
+          <div className="rounded-lg border border-border bg-card p-4 space-y-3 shadow-xs">
             <div className="flex items-center justify-between">
               <span className="text-[13px] font-medium text-foreground flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5 text-amber-500" />
-                Action Items ({loading ? '...' : safePending.length})
+                <Clock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                Action docket ({loading ? '...' : safePending.length})
               </span>
-              <Link to="/applications" className="text-[11px] text-primary hover:underline">
+              <Link to="/applications" className="text-[11px] text-primary hover:underline font-medium">
                 Open ATS
               </Link>
             </div>

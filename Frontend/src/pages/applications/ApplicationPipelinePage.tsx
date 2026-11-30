@@ -463,7 +463,7 @@ export const ApplicationPipelinePage: React.FC = () => {
 
         {/* AI Fit Score Filter */}
         <div className="flex items-center gap-1.5">
-          <UsersRoundCollaboration className="w-3.5 h-3.5 text-[#5E6AD2] shrink-0" />
+          <UsersRoundCollaboration className="w-3.5 h-3.5 text-primary shrink-0" />
           <select
             value={minScore || ''}
             onChange={(e) =>
@@ -638,8 +638,8 @@ export const ApplicationPipelinePage: React.FC = () => {
 
                           {candidate.aiMatchScore !== null &&
                             candidate.aiMatchScore !== undefined && (
-                              <span className="text-[10.5px] font-semibold px-1.5 py-0.5 rounded border border-[#5E6AD2]/25 bg-[#5E6AD2]/10 text-[#5E6AD2] shrink-0 font-mono">
-                                {candidate.aiMatchScore}% Fit
+                              <span className="text-[11px] font-medium px-1.5 py-0.5 rounded border border-primary/20 bg-primary/10 text-primary dark:text-primary-foreground shrink-0 tabular-nums">
+                                {candidate.aiMatchScore}% fit
                               </span>
                             )}
                         </div>
@@ -876,7 +876,7 @@ export const ApplicationPipelinePage: React.FC = () => {
                         {/* AI Match Score */}
                         <td className="py-3 px-4">
                           {candidate.aiMatchScore !== null && candidate.aiMatchScore !== undefined ? (
-                            <span className="text-[11px] font-semibold px-2 py-0.5 rounded border border-[#5E6AD2]/25 bg-[#5E6AD2]/10 text-[#5E6AD2] font-mono">
+                            <span className="text-[11px] font-medium px-2 py-0.5 rounded border border-primary/20 bg-primary/10 text-primary dark:text-primary-foreground tabular-nums">
                               {candidate.aiMatchScore}%
                             </span>
                           ) : (

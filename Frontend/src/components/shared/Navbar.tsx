@@ -76,10 +76,10 @@ export const Navbar: React.FC = () => {
             </button>
           )}
 
-          <div className="flex items-center gap-2 text-sm">
-            <span className="text-muted-foreground hidden sm:inline">Workspace</span>
-            <span className="text-muted-foreground/60 hidden sm:inline">/</span>
-            <span className="font-semibold text-foreground">{currentTitle}</span>
+          <div className="flex items-center gap-2 text-xs sm:text-sm">
+            <span className="text-muted-foreground/80 hidden sm:inline">Workspace</span>
+            <span className="text-muted-foreground/40 hidden sm:inline">/</span>
+            <span className="font-semibold text-foreground tracking-tight">{currentTitle}</span>
           </div>
         </div>
 
