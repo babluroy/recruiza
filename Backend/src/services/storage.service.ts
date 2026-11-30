@@ -9,6 +9,10 @@ const BUCKET_NAME = 'resumes';
 export const uploadResumeToStorage = async (
   file: Express.Multer.File
 ): Promise<string> => {
+  if (!supabase) {
+    throw new Error('Supabase Storage is not configured. Please set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.');
+  }
+
   const fileExt = file.originalname.split('.').pop();
   const uniqueName = `${crypto.randomUUID()}.${fileExt}`;
 
@@ -62,6 +66,8 @@ export const uploadResumeToStorage = async (
 export const deleteResumeFromStorage = async (
   resumeUrl: string
 ): Promise<void> => {
+  if (!supabase) return;
+
   try {
     const url = new URL(resumeUrl);
     const pathParts = url.pathname.split(`/object/public/${BUCKET_NAME}/`);

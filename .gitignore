@@ -1,0 +1,38 @@
+# Environment variables & secrets (CRITICAL: Never commit to Git)
+.env
+.env.local
+.env.*.local
+.env.development
+.env.test
+.env.production
+*.env
+!.env.example
+!*/.env.example
+
+# Dependencies
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Build outputs
+dist/
+build/
+.pytest_cache/
+
+# System and IDE files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+.idea/
+.vscode/
+
+# Local data & uploads
+postgres_data/
+redis_data/
+test-files/
