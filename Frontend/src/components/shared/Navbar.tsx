@@ -52,23 +52,23 @@ export const Navbar: React.FC = () => {
 
   return (
     <>
-      <header className="h-12 border-b border-border bg-card/80 backdrop-blur px-4 sm:px-6 flex items-center justify-between sticky top-0 z-30 select-none">
+      <header className="h-14 border-b border-border bg-card/80 backdrop-blur px-4 sm:px-6 flex items-center justify-between sticky top-0 z-30 select-none">
         {/* Left: Mobile Toggle + (Desktop Open Button when collapsed) + Breadcrumb */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5">
           <button
             type="button"
             onClick={() => setMobileOpen(true)}
-            className="md:hidden p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+            className="md:hidden p-2 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             aria-label="Open navigation"
           >
-            <Menu className="w-4 h-4" />
+            <Menu className="w-5 h-5" />
           </button>
 
           {isCollapsed && (
             <button
               type="button"
               onClick={toggleSidebar}
-              className="hidden md:flex p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors mr-0.5"
+              className="hidden md:flex p-2 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               title="Open sidebar (⌘B)"
               aria-label="Open sidebar"
             >
@@ -76,15 +76,15 @@ export const Navbar: React.FC = () => {
             </button>
           )}
 
-          <div className="flex items-center gap-2 text-[13px]">
-            <span className="text-muted-foreground/80 hidden sm:inline">Workspace</span>
-            <span className="text-muted-foreground/40 hidden sm:inline">/</span>
-            <span className="font-medium text-foreground">{currentTitle}</span>
+          <div className="flex items-center gap-2 text-sm">
+            <span className="text-muted-foreground hidden sm:inline">Workspace</span>
+            <span className="text-muted-foreground/60 hidden sm:inline">/</span>
+            <span className="font-semibold text-foreground">{currentTitle}</span>
           </div>
         </div>
 
         {/* Right: Theme Toggle, User Profile & Logout */}
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-2">
           {/* Dark Mode Toggle */}
           <Button
             variant="ghost"
@@ -93,7 +93,7 @@ export const Navbar: React.FC = () => {
             className="text-muted-foreground hover:text-foreground"
             title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
           >
-            {theme === 'dark' ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+            {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
           </Button>
 
           <div className="h-4 w-px bg-border mx-1"></div>
@@ -103,26 +103,26 @@ export const Navbar: React.FC = () => {
             <button
               type="button"
               onClick={() => setUserDropdownOpen(!userDropdownOpen)}
-              className="flex items-center gap-2 pl-1.5 pr-2 py-1 rounded-md text-xs text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors group cursor-pointer"
+              className="flex items-center gap-2.5 pl-2 pr-2.5 py-1.5 rounded-lg text-sm text-muted-foreground hover:text-foreground hover:bg-muted transition-colors group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               title="Account & profile settings"
             >
-              <div className="w-6 h-6 rounded-full bg-secondary border border-border flex items-center justify-center text-[11px] font-semibold text-foreground shrink-0">
+              <div className="w-7 h-7 rounded-full bg-secondary border border-border flex items-center justify-center text-xs font-semibold text-foreground shrink-0 shadow-subtle">
                 {user?.name
                   ? user.name.charAt(0).toUpperCase()
                   : user?.email
                   ? user.email.charAt(0).toUpperCase()
                   : 'U'}
               </div>
-              <div className="hidden sm:flex flex-col text-left max-w-[130px]">
-                <span className="font-medium text-foreground truncate text-[12px] leading-tight">
+              <div className="hidden sm:flex flex-col text-left max-w-[140px]">
+                <span className="font-medium text-foreground truncate text-xs leading-tight">
                   {user?.name || user?.email?.split('@')[0]}
                 </span>
-                <span className="text-[10px] text-muted-foreground truncate leading-tight">
+                <span className="text-xs text-muted-foreground truncate leading-tight">
                   {user?.email}
                 </span>
               </div>
               <ChevronDown
-                className={`w-3 h-3 text-muted-foreground/60 transition-transform ${
+                className={`w-3.5 h-3.5 text-muted-foreground/80 transition-transform ${
                   userDropdownOpen ? 'rotate-180 text-foreground' : ''
                 }`}
               />
@@ -134,17 +134,17 @@ export const Navbar: React.FC = () => {
                   className="fixed inset-0 z-40"
                   onClick={() => setUserDropdownOpen(false)}
                 />
-                <div className="absolute right-0 top-full mt-1.5 w-56 bg-popover border border-border rounded-lg shadow-popover z-50 py-1 text-xs animate-in fade-in-50 zoom-in-95">
+                <div className="absolute right-0 top-full mt-2 w-60 bg-popover border border-border rounded-xl shadow-popover z-50 p-1.5 text-sm animate-in fade-in-50 zoom-in-95">
                   {/* User info header */}
-                  <div className="px-3 py-2 border-b border-border/60">
-                    <span className="font-medium text-foreground block truncate text-xs">
+                  <div className="px-3 py-2.5 border-b border-border/80">
+                    <span className="font-semibold text-foreground block truncate text-sm">
                       {user?.name || 'Recruiter'}
                     </span>
-                    <span className="text-[11px] text-muted-foreground block truncate">
+                    <span className="text-xs text-muted-foreground block truncate mt-0.5">
                       {user?.email}
                     </span>
                     {user?.role && (
-                      <span className="inline-block mt-1 text-[10px] capitalize px-1.5 py-0.2 rounded bg-secondary text-secondary-foreground border border-border/60">
+                      <span className="inline-block mt-1.5 text-xs font-medium capitalize px-2 py-0.5 rounded-full bg-secondary text-secondary-foreground border border-border/60">
                         {user.role}
                       </span>
                     )}
@@ -155,33 +155,33 @@ export const Navbar: React.FC = () => {
                     <Link
                       to="/profile"
                       onClick={() => setUserDropdownOpen(false)}
-                      className="flex items-center gap-2 px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors"
+                      className="flex items-center gap-2.5 px-3 py-2 text-sm text-foreground/80 hover:text-foreground hover:bg-muted rounded-lg transition-colors"
                     >
-                      <User className="w-3.5 h-3.5 text-muted-foreground" />
+                      <User className="w-4 h-4 text-muted-foreground" />
                       <span>My Profile</span>
                     </Link>
 
                     <Link
                       to="/organization"
                       onClick={() => setUserDropdownOpen(false)}
-                      className="flex items-center gap-2 px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors"
+                      className="flex items-center gap-2.5 px-3 py-2 text-sm text-foreground/80 hover:text-foreground hover:bg-muted rounded-lg transition-colors"
                     >
-                      <Building2 className="w-3.5 h-3.5 text-muted-foreground" />
+                      <Building2 className="w-4 h-4 text-muted-foreground" />
                       <span>Organization Settings</span>
                     </Link>
                   </div>
 
                   {/* Logout section */}
-                  <div className="pt-1 border-t border-border/60">
+                  <div className="pt-1 border-t border-border/80">
                     <button
                       type="button"
                       onClick={() => {
                         setUserDropdownOpen(false);
                         logout();
                       }}
-                      className="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors text-left"
+                      className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-destructive hover:bg-destructive/10 rounded-lg transition-colors text-left cursor-pointer"
                     >
-                      <LogOut className="w-3.5 h-3.5" />
+                      <LogOut className="w-4 h-4" />
                       <span>Log out</span>
                     </button>
                   </div>

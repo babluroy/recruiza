@@ -310,11 +310,10 @@ export const InterviewersPage: React.FC = () => {
               key={filter}
               type="button"
               onClick={() => setFilterActive(filter)}
-              className={`px-2.5 py-1 rounded-md text-xs font-medium capitalize transition-colors ${
-                filterActive === filter
+              className={`px-2.5 py-1 rounded-md text-xs font-medium capitalize transition-colors ${filterActive === filter
                   ? 'bg-background text-foreground shadow-sm'
                   : 'text-muted-foreground hover:text-foreground'
-              }`}
+                }`}
             >
               {filter}
             </button>
@@ -347,103 +346,101 @@ export const InterviewersPage: React.FC = () => {
       ) : (
         <div className="flex-1 min-h-0 overflow-y-auto pr-0.5">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-          {safeInterviewers.map((interviewer) => (
-            <div
-              key={interviewer.id}
-              className="p-4 rounded-lg border border-border bg-card hover:border-zinc-300 dark:hover:border-zinc-700 transition-colors flex flex-col justify-between space-y-3"
-            >
-              <div className="space-y-2.5">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-8 h-8 rounded-full bg-secondary border border-border flex items-center justify-center text-xs font-semibold text-foreground shrink-0">
-                      {interviewer.name.charAt(0).toUpperCase()}
+            {safeInterviewers.map((interviewer) => (
+              <div
+                key={interviewer.id}
+                className="p-4 rounded-lg border border-border bg-card hover:border-zinc-300 dark:hover:border-zinc-700 transition-colors flex flex-col justify-between space-y-3"
+              >
+                <div className="space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="w-8 h-8 rounded-full bg-secondary border border-border flex items-center justify-center text-xs font-semibold text-foreground shrink-0">
+                        {interviewer.name.charAt(0).toUpperCase()}
+                      </div>
+                      <div className="min-w-0">
+                        <span className="text-[13.5px] font-medium text-foreground block truncate">
+                          {interviewer.name}
+                        </span>
+                        <span className="text-xs text-muted-foreground block truncate">
+                          {interviewer.email}
+                        </span>
+                      </div>
                     </div>
-                    <div className="min-w-0">
-                      <span className="text-[13.5px] font-medium text-foreground block truncate">
-                        {interviewer.name}
-                      </span>
-                      <span className="text-xs text-muted-foreground block truncate">
-                        {interviewer.email}
-                      </span>
+
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleActive(interviewer)}
+                        title="Toggle active status"
+                        className={`inline-flex items-center gap-1 text-[10.5px] px-2 py-0.5 rounded-full font-medium border cursor-pointer transition-colors ${interviewer.isActive
+                            ? 'border-emerald-500/20 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-400'
+                            : 'border-border bg-secondary text-muted-foreground hover:bg-secondary/80'
+                          }`}
+                      >
+                        <span
+                          className={`w-1.5 h-1.5 rounded-full ${interviewer.isActive ? 'bg-emerald-500' : 'bg-zinc-400'
+                            }`}
+                        />
+                        {interviewer.isActive ? 'Active' : 'Inactive'}
+                      </button>
+
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                        onClick={() => handleOpenEdit(interviewer)}
+                        title="Edit Interviewer"
+                      >
+                        <Edit2 className="w-3.5 h-3.5" />
+                      </Button>
+
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        disabled={deletingId === interviewer.id}
+                        className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                        onClick={() => setInterviewerToDelete(interviewer)}
+                        title="Delete Interviewer"
+                      >
+                        {deletingId === interviewer.id ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <Trash2 className="w-3.5 h-3.5" />
+                        )}
+                      </Button>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-1 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => handleToggleActive(interviewer)}
-                      title="Toggle active status"
-                      className={`inline-flex items-center gap-1 text-[10.5px] px-2 py-0.5 rounded-full font-medium border cursor-pointer transition-colors ${
-                        interviewer.isActive
-                          ? 'border-emerald-500/20 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-400'
-                          : 'border-border bg-secondary text-muted-foreground hover:bg-secondary/80'
-                      }`}
-                    >
+                  {/* Skill Chips */}
+                  <div className="flex flex-wrap gap-1">
+                    {interviewer.roles?.map((role, i) => (
                       <span
-                        className={`w-1.5 h-1.5 rounded-full ${
-                          interviewer.isActive ? 'bg-emerald-500' : 'bg-zinc-400'
-                        }`}
-                      />
-                      {interviewer.isActive ? 'Active' : 'Inactive'}
-                    </button>
-
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-7 w-7 text-muted-foreground hover:text-foreground"
-                      onClick={() => handleOpenEdit(interviewer)}
-                      title="Edit Interviewer"
-                    >
-                      <Edit2 className="w-3.5 h-3.5" />
-                    </Button>
-
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      disabled={deletingId === interviewer.id}
-                      className="h-7 w-7 text-muted-foreground hover:text-destructive"
-                      onClick={() => setInterviewerToDelete(interviewer)}
-                      title="Delete Interviewer"
-                    >
-                      {deletingId === interviewer.id ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      ) : (
-                        <Trash2 className="w-3.5 h-3.5" />
-                      )}
-                    </Button>
+                        key={i}
+                        className="text-[11px] bg-secondary border border-border/60 text-secondary-foreground px-1.5 py-0.2 rounded font-medium"
+                      >
+                        {role}
+                      </span>
+                    ))}
                   </div>
                 </div>
 
-                {/* Skill Chips */}
-                <div className="flex flex-wrap gap-1">
-                  {interviewer.roles?.map((role, i) => (
-                    <span
-                      key={i}
-                      className="text-[11px] bg-secondary border border-border/60 text-secondary-foreground px-1.5 py-0.2 rounded font-medium"
-                    >
-                      {role}
-                    </span>
-                  ))}
+                {/* Card Footer Actions */}
+                <div className="pt-2 border-t border-border flex items-center justify-between text-xs text-muted-foreground">
+                  <span className="flex items-center gap-1 text-[11px]">
+                    <Clock className="w-3 h-3 text-muted-foreground/70" />
+                    {interviewer.availability?.length || 0} slots configured
+                  </span>
+                  <Button
+                    variant="outline"
+                    size="xs"
+                    className="text-[11.5px] h-7"
+                    onClick={() => handleOpenAvailability(interviewer)}
+                  >
+                    Availability
+                  </Button>
                 </div>
               </div>
-
-              {/* Card Footer Actions */}
-              <div className="pt-2 border-t border-border flex items-center justify-between text-xs text-muted-foreground">
-                <span className="flex items-center gap-1 text-[11px]">
-                  <Clock className="w-3 h-3 text-muted-foreground/70" />
-                  {interviewer.availability?.length || 0} slots configured
-                </span>
-                <Button
-                  variant="outline"
-                  size="xs"
-                  className="text-[11.5px] h-7"
-                  onClick={() => handleOpenAvailability(interviewer)}
-                >
-                  Availability
-                </Button>
-              </div>
-            </div>
-          ))}
+            ))}
           </div>
         </div>
       )}
@@ -502,11 +499,10 @@ export const InterviewersPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setPage(p)}
-                        className={`w-7 h-7 rounded text-xs font-medium transition-colors ${
-                          p === page
+                        className={`w-7 h-7 rounded text-xs font-medium transition-colors ${p === page
                             ? 'bg-primary text-primary-foreground font-semibold'
                             : 'text-muted-foreground hover:text-foreground hover:bg-muted'
-                        }`}
+                          }`}
                       >
                         {p}
                       </button>
