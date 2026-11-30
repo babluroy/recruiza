@@ -1,21 +1,30 @@
 # 🚀 AI HR Recruiter Agent - Backend Service
 
-A high-performance Node.js backend built with **TypeScript**, **Express**, **Drizzle ORM**, **PostgreSQL**, **JWT Authentication**, and **OAuth 2.0 (Google & Outlook / Microsoft)**.
+A high-performance Node.js backend built with **TypeScript**, **Express**, **Drizzle ORM**, **PostgreSQL**, **BullMQ & Redis**, **Supabase Storage**, **JWT Authentication**, **OAuth 2.0 (Google & Outlook / Microsoft)**, and **Calendar Integrations (Google Meet & Microsoft Teams)**.
 
 ---
 
 ## 🛠️ Tech Stack & Architecture
 
-- **Runtime**: Node.js & Express.js
+- **Runtime & Framework**: Node.js & Express.js
 - **Language**: TypeScript
 - **Database & ORM**: PostgreSQL & Drizzle ORM (`drizzle-kit`)
-- **Authentication**: 
-  - 🔑 Email & Password Signup/Login (`bcryptjs` hashing)
-  - 🔵 Google / Gmail OAuth 2.0
-  - 🟠 Outlook / Microsoft OAuth 2.0 & Graph API
-  - ✉️ Email ID Passwordless (Magic Link)
+- **Queue & Background Jobs**: BullMQ & Redis (screening dispatch, background interview processing)
+- **Queue Management Dashboard**: Bull Board (`/admin/queues` with Basic Auth & JWT protection)
+- **Object Storage**: Supabase Storage (candidate resumes and document uploads)
+- **Authentication & Security**:
+  - 🔑 Email & Password Signup/Login (`bcryptjs`)
+  - 🔵 Google OAuth 2.0
+  - 🟠 Outlook / Microsoft Graph OAuth 2.0
+  - ✉️ Passwordless Magic Link Authentication
   - 🛡️ JWT Tokens & Protected Middleware (`jsonwebtoken`)
-- **Validation**: Zod
+  - 🔒 Multi-Tenant Organization Isolation (`X-Org-Id` header enforcement)
+- **Calendar & Video Meetings**:
+  - Google Calendar API & Google Meet link generation
+  - Microsoft Graph Calendar API & Microsoft Teams meeting creation
+  - RFC 5545 standard iCalendar (`.ics`) downloadable invites and MIME email attachments
+- **Email Service**: Nodemailer (Gmail / Custom SMTP) and Resend API
+- **Validation**: Zod schema validation
 - **Security & Logging**: Helmet, CORS, Morgan
 
 ---
@@ -24,188 +33,254 @@ A high-performance Node.js backend built with **TypeScript**, **Express**, **Dri
 
 ```text
 Backend/
-├── drizzle/                # Generated SQL migration files
+├── drizzle/                     # Generated SQL migration files
 ├── src/
-│   ├── config/             # Environment variable configuration
+│   ├── config/                  # Environment variable configuration (Zod validated)
 │   │   └── env.ts
-│   ├── controllers/        # Route request/response controllers
-│   │   ├── auth/           # Authentication controllers (Google, Outlook, Email/Password, Email ID)
-│   │   │   └── index.ts
-│   │   ├── candidate.controller.ts
-│   │   └── health.controller.ts
-│   ├── db_schemas/         # Drizzle ORM PostgreSQL schemas
-│   │   ├── auth/           # Users & Magic Tokens table schemas
-│   │   │   └── index.ts
-│   │   └── index.ts        # Database connection & schema export
-│   ├── middlewares/        # Custom Express middlewares
-│   │   ├── auth.middleware.ts     # JWT Token verification middleware
-│   │   ├── error.middleware.ts    # Global error handler
+│   ├── controllers/             # Route request/response controllers
+│   │   ├── auth/                # Google, Outlook, Email/Password, Magic Link controllers
+│   │   ├── calendar/            # Google & Outlook calendar sync controllers
+│   │   ├── interviewers/        # Interviewer roster & availability controllers
+│   │   ├── interviews/          # Interview scheduling & feedback controllers
+│   │   ├── jobApplications/     # Candidate applications, resume upload & AI screening callback
+│   │   ├── jobPosts/            # Job posts CRUD & interview round stages
+│   │   ├── orgMembers/          # Organization member invites & role management
+│   │   ├── orgs/                # Multi-tenant workspace organizations
+│   │   ├── profile/             # User profile controllers
+│   │   └── health.controller.ts # Health check controller
+│   ├── db_schemas/              # Drizzle ORM PostgreSQL schemas
+│   │   ├── auth/                # Users & Magic Tokens schemas
+│   │   ├── interviewers/        # Interviewers & availability schedules
+│   │   ├── interviews/          # Scheduled interviews & interview feedback
+│   │   ├── job-applications/    # Candidate applications, screening scores, stage history
+│   │   ├── job-posts/           # Job postings & round stage definitions
+│   │   ├── org-members/         # Organization membership & roles
+│   │   ├── orgs/                # Organizations
+│   │   ├── profile/             # User profiles
+│   │   └── index.ts             # Schema aggregations & database client export
+│   ├── middlewares/             # Express middlewares
+│   │   ├── auth.middleware.ts   # JWT verification & tenant context
+│   │   ├── error.middleware.ts  # Global error handler
 │   │   └── notFound.middleware.ts # 404 route handler
-│   ├── routes/             # API routes
-│   │   ├── auth.routes.ts   # /api/auth routes
-│   │   ├── candidate.routes.ts
-│   │   ├── health.routes.ts
-│   │   └── index.ts        # Central API router
-│   ├── services/           # Business & Auth logic layer
-│   │   ├── auth.service.ts  # Password registration/login & OAuth user upserts
-│   │   ├── candidate.service.ts
-│   │   └── oauth.service.ts # Google, Outlook Graph API, & Magic Link services
-│   ├── types/              # TypeScript definitions & ambient extensions
-│   │   ├── express.d.ts    # Extended Express Request user payload
-│   │   └── index.ts        # Interfaces & types
-│   ├── utils/              # Helper utilities
-│   │   ├── jwt.ts          # JWT sign & verify utilities
-│   │   └── responseHandler.ts # Standardized API response formatters
-│   ├── app.ts              # Express App setup & middleware assembly
-│   └── server.ts           # HTTP Server entry point
-├── .env                    # Active environment configuration
-├── .env.example            # Environment template
-├── drizzle.config.ts       # Drizzle Kit migration configuration
-├── nodemon.json            # Development server configuration
-├── package.json            # Node project metadata & scripts
-└── tsconfig.json           # TypeScript compiler configuration
+│   ├── routes/                  # API route definitions
+│   │   ├── auth.routes.ts       # /api/auth
+│   │   ├── calendar.routes.ts   # /api/calendar
+│   │   ├── health.routes.ts     # /api/health
+│   │   ├── interviewer.routes.ts# /api/interviewers
+│   │   ├── interview.routes.ts  # /api/interviews
+│   │   ├── jobApplication.routes.ts # /api/job-applications
+│   │   ├── jobPost.routes.ts    # /api/job-posts
+│   │   ├── org.routes.ts        # /api/orgs
+│   │   ├── orgMember.routes.ts  # /api/org-members
+│   │   ├── profile.routes.ts    # /api/profiles
+│   │   ├── applicationInterviewRound.routes.ts # /api/application-interview-rounds
+│   │   └── index.ts             # Central API router assembly
+│   ├── services/                # Business logic layer
+│   │   ├── auth.service.ts      # Authentication & OAuth user upserts
+│   │   ├── calendar.service.ts  # Google Meet, MS Teams & .ics calendar sync
+│   │   ├── email.service.ts     # SMTP / Resend transactional emails
+│   │   ├── interviewer.service.ts # Interviewer roster & slot calculations
+│   │   ├── interviewScheduling.service.ts # Auto-scheduling algorithms
+│   │   ├── jobApplication.service.ts # Applications, screening queue dispatch & callbacks
+│   │   ├── jobPost.service.ts   # Job posts & hiring pipeline configs
+│   │   ├── oauth.service.ts     # OAuth tokens & profile exchange
+│   │   ├── org.service.ts       # Workspace management
+│   │   ├── orgMember.service.ts # Team access management
+│   │   ├── profile.service.ts   # User profile management
+│   │   └── storage.service.ts   # Supabase Storage client
+│   ├── types/                   # TypeScript interfaces & Express typings
+│   │   ├── express.d.ts         # User payload on Express Request
+│   │   └── index.ts
+│   ├── utils/                   # Helpers (JWT sign/verify, response formatters)
+│   ├── app.ts                   # Express app setup, Bull Board mounting & middleware
+│   └── server.ts                # HTTP server initialization
+├── .env.example                 # Environment template
+├── .env                         # Active local environment
+├── drizzle.config.ts            # Drizzle Kit migration configuration
+├── nodemon.json                 # Dev server live-reload config
+├── package.json
+└── tsconfig.json
 ```
 
 ---
 
 ## ⚡ CLI Commands Reference
 
-### 1. Installation & Environment
+### 1. Installation & Setup
 ```bash
-# Install all npm dependencies
+# Install npm dependencies
 npm install
 
-# Copy environment template to .env
+# Copy environment template
 cp .env.example .env
 ```
 
-### 2. Development & Server Running
+### 2. Development & Production
 ```bash
-# Start development server with live reloads (Nodemon + ts-node)
+# Start development server with live reload (Nodemon + ts-node)
 npm run dev
 
 # Build TypeScript to Javascript (dist/)
 npm run build
 
-# Start production server from compiled dist/
+# Start production server from dist/
 npm start
 ```
 
 ### 3. Database & Migrations (Drizzle ORM)
 ```bash
-# 1. Instant Schema Push (Recommended for Local Development)
-# Directly syncs TypeScript schemas in src/db_schemas/ with PostgreSQL
+# Push schema changes directly to PostgreSQL (Best for rapid local dev)
 npm run db:push
 
-# 2. Generate SQL Migration Files (Best for Production/Staging)
-# Creates a new .sql migration file in ./drizzle folder based on schema changes
+# Generate SQL migration files in ./drizzle folder
 npm run db:generate
 
-# 3. Execute SQL Migrations
-# Runs pending SQL migration files against the PostgreSQL database
+# Execute pending SQL migrations against the database
 npm run db:migrate
 ```
 
 ---
 
-## 🔑 Authentication API Reference
+## 🔑 Comprehensive API Reference
 
-All API routes are prefixed with `/api`.
+All application endpoints are prefixed with `/api`. Multi-tenant endpoints require the `X-Org-Id: <org_id>` header.
 
-### 1. Email & Password Authentication
-| Method | Endpoint | Description | Body / Parameters |
+### 1. Authentication (`/api/auth`)
+| Method | Endpoint | Description | Auth / Parameters |
 | :--- | :--- | :--- | :--- |
-| `POST` | `/api/auth/register` | Register with Email & Password | `{ "email": "user@example.com", "password": "password123", "name": "John Doe" }` |
-| `POST` | `/api/auth/login` | Login with Email & Password | `{ "email": "user@example.com", "password": "password123" }` |
+| `POST` | `/api/auth/register` | Register with Email & Password | Body: `{ email, password, name }` |
+| `POST` | `/api/auth/login` | Login with Email & Password | Body: `{ email, password }` |
+| `GET` | `/api/auth/me` | Fetch currently authenticated user | `Bearer <token>` |
+| `GET` | `/api/auth/google/url` | Get Google OAuth authorization URL | Public |
+| `GET` | `/api/auth/google/callback`| Google OAuth callback handler | Query: `?code=...` |
+| `POST` | `/api/auth/google` | Direct Google token exchange | Body: `{ idToken }` or `{ accessToken }` |
+| `GET` | `/api/auth/outlook/url` | Get Microsoft Outlook OAuth URL | Public |
+| `GET` | `/api/auth/outlook/callback`| Outlook OAuth callback handler | Query: `?code=...` |
+| `POST` | `/api/auth/outlook` | Direct Outlook token exchange | Body: `{ accessToken }` |
+| `POST` | `/api/auth/email-id/send` | Send passwordless magic link | Body: `{ email }` |
+| `POST` | `/api/auth/email-id/verify`| Verify magic link token | Body: `{ email, token }` |
 
-### 2. Google / Gmail OAuth 2.0
-| Method | Endpoint | Description | Details |
+### 2. Organizations & Members (`/api/orgs` & `/api/org-members`)
+| Method | Endpoint | Description | Auth |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/api/auth/google/url` | Get Google Authorization URL | Returns redirect URL for browser Google Login screen |
-| `GET` | `/api/auth/google/callback` | Google OAuth Callback | OAuth 2.0 redirect code exchange handler |
-| `POST` | `/api/auth/google` | Direct Google Token Auth | Body: `{ "idToken": "google_id_token" }` or `{ "accessToken": "google_access_token" }` |
+| `GET` | `/api/orgs` | List organizations the user belongs to | `Bearer <token>` |
+| `POST` | `/api/orgs` | Create a new organization workspace | `Bearer <token>` |
+| `GET` | `/api/orgs/:id` | Get organization details | `Bearer <token>` |
+| `PUT` | `/api/orgs/:id` | Update organization details | `Bearer <token>` |
+| `GET` | `/api/org-members` | List members of current organization | `Bearer <token>` + `X-Org-Id` |
+| `POST` | `/api/org-members` | Invite new member to organization | `Bearer <token>` + `X-Org-Id` |
+| `PATCH` | `/api/org-members/:id`| Update member role (admin / member) | `Bearer <token>` + `X-Org-Id` |
+| `DELETE`| `/api/org-members/:id`| Remove member from organization | `Bearer <token>` + `X-Org-Id` |
 
-### 3. Outlook / Microsoft OAuth 2.0
-| Method | Endpoint | Description | Details |
+### 3. Job Posts (`/api/job-posts`)
+| Method | Endpoint | Description | Auth |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/api/auth/outlook/url` | Get Outlook Authorization URL | Returns redirect URL for Microsoft login |
-| `GET` | `/api/auth/outlook/callback` | Outlook OAuth Callback | Microsoft Graph OAuth callback handler |
-| `POST` | `/api/auth/outlook` | Direct Outlook Token Auth | Body: `{ "accessToken": "microsoft_graph_access_token" }` |
+| `GET` | `/api/job-posts` | List jobs for active organization | `Bearer <token>` + `X-Org-Id` |
+| `POST` | `/api/job-posts` | Create a new job post with interview rounds | `Bearer <token>` + `X-Org-Id` |
+| `GET` | `/api/job-posts/:id` | Get job post details & configured rounds | Public / `Bearer <token>` |
+| `PUT` | `/api/job-posts/:id` | Update job details and requirements | `Bearer <token>` + `X-Org-Id` |
+| `DELETE`| `/api/job-posts/:id`| Delete job post | `Bearer <token>` + `X-Org-Id` |
 
-### 4. Email ID Passwordless Auth (Magic Link)
-| Method | Endpoint | Description | Body / Parameters |
+### 4. Job Applications & AI Screening (`/api/job-applications`)
+| Method | Endpoint | Description | Auth / Headers |
 | :--- | :--- | :--- | :--- |
-| `POST` | `/api/auth/email-id/send` | Request Email ID OAuth token | `{ "email": "user@example.com" }` |
-| `POST` | `/api/auth/email-id/verify` | Verify token & sign in / register | `{ "email": "user@example.com", "token": "magic_token" }` |
+| `GET` | `/api/job-applications` | List applications (filterable by job / status) | `Bearer <token>` + `X-Org-Id` |
+| `POST` | `/api/job-applications` | Submit application with resume (`multipart/form-data`) | Public |
+| `GET` | `/api/job-applications/:id` | Get application details & AI match score | `Bearer <token>` |
+| `PATCH`| `/api/job-applications/:id/status` | Update candidate stage (Applied, Screening, Interview, etc.) | `Bearer <token>` |
+| `POST` | `/api/job-applications/:id/screen` | Manually dispatch application to AI screening queue | `Bearer <token>` |
+| `POST` | `/api/job-applications/:id/ai-screening-result` | Callback from AI worker with scores and recommendations | `X-Internal-Api-Key` or `Bearer <token>` |
 
-### 5. Protected User Profile & Health
-| Method | Endpoint | Description | Headers |
+### 5. Interviewers & Availability (`/api/interviewers`)
+| Method | Endpoint | Description | Auth |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/api/auth/me` | Fetch authenticated user profile | `Authorization: Bearer <jwt_token>` |
-| `GET` | `/api/health` | Service health status | None |
-| `GET` | `/` | Root API welcome message | None |
+| `GET` | `/api/interviewers` | List interviewer roster and active calendar statuses | `Bearer <token>` + `X-Org-Id` |
+| `POST` | `/api/interviewers` | Add interviewer to organization | `Bearer <token>` + `X-Org-Id` |
+| `GET` | `/api/interviewers/:id` | Get interviewer profile & weekly availability windows | `Bearer <token>` |
+| `PUT` | `/api/interviewers/:id` | Update interviewer info or availability matrix | `Bearer <token>` + `X-Org-Id` |
+| `DELETE`| `/api/interviewers/:id`| Remove interviewer from roster | `Bearer <token>` + `X-Org-Id` |
+
+### 6. Interviews & Auto-Scheduling (`/api/interviews`)
+| Method | Endpoint | Description | Auth |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/interviews` | List scheduled interviews | `Bearer <token>` + `X-Org-Id` |
+| `POST` | `/api/interviews` | Manually schedule an interview round | `Bearer <token>` + `X-Org-Id` |
+| `GET` | `/api/interviews/:id` | Get interview details, meeting link, and notes | `Bearer <token>` |
+| `PATCH`| `/api/interviews/:id` | Reschedule or change interview status | `Bearer <token>` |
+| `POST` | `/api/interviews/:id/feedback` | Submit interviewer score & evaluation notes | `Bearer <token>` |
+| `POST` | `/api/interviews/:id/sync-calendar` | Synchronize interview with Google & Outlook | `Bearer <token>` |
+| `GET` | `/api/interviews/:id/calendar-links` | Retrieve 1-click Google & Outlook web URLs | `Bearer <token>` |
+
+### 7. Calendar Integration (`/api/calendar`)
+| Method | Endpoint | Description | Auth / Headers |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/calendar/connect/google` | Get Google Calendar OAuth URL | `Bearer <token>` |
+| `GET` | `/api/calendar/connect/outlook` | Get Outlook Calendar OAuth URL | `Bearer <token>` |
+| `GET` | `/api/calendar/callback/google` | Handle Google Calendar OAuth callback | Query: `?code=...&state=...` |
+| `GET` | `/api/calendar/callback/outlook`| Handle Outlook Calendar OAuth callback | Query: `?code=...&state=...` |
+| `GET` | `/api/calendar/status` | Current user/interviewer calendar connection status | `Bearer <token>` |
+| `POST` | `/api/calendar/sync/:interviewId` | Create or update Google Meet and Teams events | `Bearer <token>` |
+| `GET` | `/api/calendar/export/:interviewId.ics` | Download standard RFC 5545 `.ics` file | Public |
+| `DELETE`| `/api/calendar/events/:interviewId` | Delete calendar events from external calendars | `Bearer <token>` |
+
+### 8. Bull Board Queue Dashboard (`/admin/queues`)
+Protected monitoring dashboard for BullMQ queues (`screening-processing`, `process-screening`):
+- **URL:** [http://localhost:5001/admin/queues](http://localhost:5001/admin/queues)
+- **Authentication:**
+  - HTTP Basic Auth using `BULL_BOARD_USERNAME` & `BULL_BOARD_PASSWORD` (Default: `admin` / `admin123`)
+  - Or pass JWT token: `Authorization: Bearer <jwt_token>` or `?token=<jwt_token>`
+  - Or pass service key: `X-Internal-Api-Key: <key>` or `?apiKey=<key>`
 
 ---
 
-## 📅 Google & Outlook Calendar Integration
-
-Automated and on-demand calendar scheduling for interviewers and candidates.
-
-### 1. Calendar OAuth & Connection Endpoints
-| Method | Endpoint | Description | Headers / Query |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/api/calendar/connect/google` | Get Google OAuth consent URL with Google Calendar scopes | `Authorization: Bearer <jwt_token>` |
-| `GET` | `/api/calendar/connect/outlook` | Get Outlook OAuth consent URL with Microsoft Graph Calendar scopes | `Authorization: Bearer <jwt_token>` |
-| `GET` | `/api/calendar/callback/google` | OAuth callback to connect Google Calendar to user / interviewer | Query: `?code=...&state=...` |
-| `GET` | `/api/calendar/callback/outlook` | OAuth callback to connect Outlook Calendar to user / interviewer | Query: `?code=...&state=...` |
-| `GET` | `/api/calendar/status` | Check Google & Outlook calendar connection status | `Authorization: Bearer <jwt_token>` |
-
-### 2. Interview Calendar Sync & Export Endpoints
-| Method | Endpoint | Description | Headers / Query |
-| :--- | :--- | :--- | :--- |
-| `POST` | `/api/calendar/sync/:interviewId` | Sync interview event to Google Calendar (Meet) and Outlook (Teams) | `Authorization: Bearer <jwt_token>` |
-| `POST` | `/api/interviews/:interviewId/sync-calendar` | Direct shortcut to sync calendar for an interview | `Authorization: Bearer <jwt_token>` |
-| `GET` | `/api/calendar/links/:interviewId` | Get 1-click Google, Outlook Live, and Office 365 add links | `Authorization: Bearer <jwt_token>` |
-| `GET` | `/api/interviews/:interviewId/calendar-links` | Direct shortcut to get 1-click calendar add links | `Authorization: Bearer <jwt_token>` |
-| `GET` | `/api/calendar/export/:interviewId.ics` | Download standard RFC 5545 iCalendar (`.ics`) invite | None (Public / Downloadable) |
-| `DELETE` | `/api/calendar/events/:interviewId` | Cancel & delete calendar events from Google and Outlook | `Authorization: Bearer <jwt_token>` |
-
-### 3. How Calendar Scheduling Works
-1. **Automated on Screening Acceptance:** When AI screening accepts a candidate, the system automatically schedules the interview, generates calendar events (with Google Meet or Microsoft Teams link), and emails both the interviewer and candidate with standard `.ics` invites + 1-click calendar buttons.
-2. **On-Demand & Reschedule:** Recruiter or interviewer can call `POST /api/calendar/sync/:interviewId` or update interview rounds, which automatically updates the events in Google Calendar and Outlook Calendar.
-3. **Universal Compatibility:** Even if OAuth is not connected, the email confirmation includes an interactive RFC 5545 iCalendar MIME part and 1-click Google & Outlook web URLs so events are automatically recognized and added to their calendars.
-
-### BULL BOARD (Queue Management Dashboard)
-The BullMQ dashboard is available at `/admin/queues` and is protected with authentication:
-- **URL:** `http://localhost:5001/admin/queues`
-- **Authentication Methods:**
-  - **HTTP Basic Auth:** Browser prompt with `BULL_BOARD_USERNAME` & `BULL_BOARD_PASSWORD` (Default: `admin` / `admin123` in development)
-  - **Bearer Token:** `Authorization: Bearer <jwt_token>` or `?token=<jwt_token>`
-  - **Internal Service API Key:** `X-Internal-Api-Key: <key>` or `?apiKey=<key>`
-- **Direct Queue View:** `http://localhost:5001/admin/queues/queue/screening-processing/1`
----
-
-## ⚙️ Environment Variables (`.env`)
+## ⚙️ Environment Variables Reference (`.env`)
 
 ```env
+# Server
 PORT=5001
 NODE_ENV=development
 CORS_ORIGIN=*
-DATABASE_URL=postgresql://babluroy@localhost:5432/ai_hr_recruiter
 
-# JWT Credentials
+# PostgreSQL Database
+DATABASE_URL=postgresql://postgres:password@localhost:5432/mydb
+
+# JWT Authentication
 JWT_SECRET=your_super_secret_jwt_key
 JWT_EXPIRES_IN=7d
 FRONTEND_URL=http://localhost:3000
 
-# Google OAuth Credentials
+# Google OAuth (Authentication & Calendar)
 GOOGLE_CLIENT_ID=your_google_client_id.apps.googleusercontent.com
 GOOGLE_CLIENT_SECRET=your_google_client_secret
 GOOGLE_REDIRECT_URI=http://localhost:5001/api/auth/google/callback
 
-# Outlook / Microsoft OAuth Credentials
+# Outlook / Microsoft OAuth (Authentication & Graph API)
 OUTLOOK_CLIENT_ID=your_microsoft_application_client_id_guid
 OUTLOOK_CLIENT_SECRET=your_microsoft_client_secret_value
 OUTLOOK_REDIRECT_URI=http://localhost:5001/api/auth/outlook/callback
 OUTLOOK_TENANT_ID=common
+
+# Supabase Storage (Resume PDF uploads)
+SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=your_supabase_service_role_key
+
+# Internal Service Auth (AI Worker -> Backend communication)
+INTERNAL_API_KEY=your-internal-service-api-key
+
+# Redis Configuration (BullMQ Message Broker)
+REDIS_HOST=localhost
+REDIS_PORT=6379
+
+# Email Service (SMTP Nodemailer or Resend)
+RESEND_API_KEY=
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=465
+SMTP_SECURE=true
+SMTP_USER=your_email@gmail.com
+SMTP_PASS=your_16_character_google_app_password
+SMTP_FROM="AI HR Recruiter" <your_email@gmail.com>
+
+# Bull Board Dashboard Security
+BULL_BOARD_USERNAME=admin
+BULL_BOARD_PASSWORD=your_secure_bull_board_password
 ```
