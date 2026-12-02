@@ -639,7 +639,7 @@ export const ApplicationPipelinePage: React.FC = () => {
                           {candidate.aiMatchScore !== null &&
                             candidate.aiMatchScore !== undefined && (
                               <span className="text-[11px] font-medium px-1.5 py-0.5 rounded border border-primary/20 bg-primary/10 text-primary dark:text-primary-foreground shrink-0 tabular-nums">
-                                {candidate.aiMatchScore}% fit
+                                {candidate.aiMatchScore}/10 Fit Score
                               </span>
                             )}
                         </div>

@@ -597,7 +597,7 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
                           <span>AI Screening Evaluation</span>
                         </div>
                         <span className="text-xs font-semibold px-2 py-0.5 rounded border border-primary/20 bg-primary/10 text-primary dark:text-primary-foreground tabular-nums">
-                          {candidate.aiMatchScore}% Fit Score
+                          {candidate.aiMatchScore}/10 Fit Score
                         </span>
                       </div>
                       {candidate.aiScreeningSummary && (
