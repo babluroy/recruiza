@@ -32,10 +32,19 @@ export const magicLinkVerifySchema = z.object({
   token: z.string().min(1, 'Token is required'),
 });
 
-export const registerWithOrgSchema = z.object({
-  email: z.string().email('Invalid email address'),
-  password: z.string().min(6, 'Password must be at least 6 characters long'),
-  companyName: z.string().min(1, 'Company name is required'),
-  phone: z.string().optional(),
-  plan: z.string().optional().default('enterprise'),
-});
+export const registerWithOrgSchema = z.preprocess(
+  (body: any) => {
+    if (body && typeof body === 'object') {
+      const companyName = body.companyName || body.orgName;
+      return { ...body, companyName };
+    }
+    return body;
+  },
+  z.object({
+    email: z.string().email('Invalid email address'),
+    password: z.string().min(6, 'Password must be at least 6 characters long'),
+    companyName: z.string().min(1, 'Company name is required'),
+    phone: z.string().optional(),
+    plan: z.string().optional().default('enterprise'),
+  })
+);

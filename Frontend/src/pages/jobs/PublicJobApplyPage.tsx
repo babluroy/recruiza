@@ -877,8 +877,6 @@ export const PublicJobApplyPage: React.FC = () => {
                   ? 'bg-card border-border'
                   : 'bg-emerald-500/10 border-emerald-500/30'
                   }`}>
-                  <DollarSign className={`w-3.5 h-3.5 shrink-0 ${isHideSalary ? 'text-muted-foreground' : 'text-emerald-600 dark:text-emerald-400'
-                    }`} />
                   <span className={`font-medium shrink-0 ${isHideSalary ? 'text-muted-foreground' : 'text-emerald-700 dark:text-emerald-300'
                     }`}>
                     {isHideSalary ? 'Salary:' : 'Salary Range:'}
@@ -1017,8 +1015,6 @@ export const PublicJobApplyPage: React.FC = () => {
                     : 'border-emerald-500/30 bg-emerald-500/5'
                     }`}>
                     <div className="flex items-center gap-1.5">
-                      <DollarSign className={`w-3.5 h-3.5 shrink-0 ${isHideSalary ? 'text-muted-foreground' : 'text-emerald-600 dark:text-emerald-400'
-                        }`} />
                       <span className={`text-[10px] sm:text-[10.5px] font-semibold uppercase tracking-wider truncate ${isHideSalary ? 'text-muted-foreground' : 'text-emerald-600 dark:text-emerald-400'
                         }`}>
                         {isHideSalary ? 'Salary' : 'Salary Range'}

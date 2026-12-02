@@ -16,9 +16,12 @@ export const authApi = {
     name: string;
     orgName: string;
   }) => {
-    return api.post<any, ApiResponse<{ token: string; user: User; organization: Organization }>>(
+    return api.post<any, ApiResponse<{ token: string; user: User; organization?: Organization; org?: Organization }>>(
       '/auth/register-with-org',
-      payload
+      {
+        ...payload,
+        companyName: payload.orgName,
+      }
     );
   },
 

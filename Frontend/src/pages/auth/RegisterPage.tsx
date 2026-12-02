@@ -34,8 +34,9 @@ export const RegisterPage: React.FC = () => {
 
       if (res.data) {
         setAuth(res.data.user, res.data.token);
-        if (res.data.organization) {
-          setCurrentOrg(res.data.organization);
+        const orgData = res.data.organization || res.data.org;
+        if (orgData) {
+          setCurrentOrg(orgData);
         }
         navigate('/dashboard');
       }
