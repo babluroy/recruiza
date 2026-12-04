@@ -53,7 +53,7 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
         return {
           label: 'AI Screening',
           dot: 'bg-primary',
-          style: 'border-primary/20 bg-primary/10 text-primary dark:text-primary-foreground font-medium',
+          style: 'border-primary/20 bg-primary/10 text-primary font-medium',
           icon: null,
         };
       case 'ai_accepted':
@@ -82,7 +82,7 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
         return {
           label: 'Interviewing',
           dot: 'bg-primary',
-          style: 'border-primary/20 bg-primary/10 text-primary dark:text-primary-foreground font-medium',
+          style: 'border-primary/20 bg-primary/10 text-primary font-medium',
           icon: null,
         };
       case 'offered':

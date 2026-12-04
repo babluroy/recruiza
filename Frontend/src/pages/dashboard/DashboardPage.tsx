@@ -260,7 +260,7 @@ export const DashboardPage: React.FC = () => {
                           </span>
                           {app.aiMatchScore !== null &&
                             app.aiMatchScore !== undefined && (
-                              <span className="text-[11px] px-1.5 py-0.5 rounded font-medium border border-primary/20 bg-primary/10 text-primary dark:text-primary-foreground shrink-0 tabular-nums">
+                              <span className="text-[11px] px-1.5 py-0.5 rounded font-medium border border-primary/20 bg-primary/10 text-primary dark:text-white shrink-0 tabular-nums">
                                 {app.aiMatchScore}% match
                               </span>
                             )}

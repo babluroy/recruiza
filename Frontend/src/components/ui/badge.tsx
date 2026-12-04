@@ -20,7 +20,7 @@ const badgeVariants = cva(
         warning:
           "border-amber-500/20 bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-800/40",
         purple:
-          "border-primary/20 bg-primary/10 text-primary dark:text-primary-foreground",
+          "border-primary/20 bg-primary/10 text-primary",
       },
     },
     defaultVariants: {

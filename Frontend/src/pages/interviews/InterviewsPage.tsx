@@ -348,7 +348,7 @@ export const InterviewsPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => handleOpenCandidate(interview.applicationId, 'rounds')}
-                      className="text-[11px] font-medium px-2 py-0.5 rounded-full border border-primary/20 bg-primary/10 text-primary dark:text-primary-foreground hover:bg-primary/20 transition-colors cursor-pointer"
+                      className="text-[11px] font-medium px-2 py-0.5 rounded-full border border-primary/20 bg-primary/10 text-primary hover:bg-primary/20 transition-colors cursor-pointer"
                       title="View candidate interview rounds"
                     >
                       Round {interview.roundNumber}

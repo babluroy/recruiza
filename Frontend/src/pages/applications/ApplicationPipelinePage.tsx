@@ -638,7 +638,7 @@ export const ApplicationPipelinePage: React.FC = () => {
 
                           {candidate.aiMatchScore !== null &&
                             candidate.aiMatchScore !== undefined && (
-                              <span className="text-[11px] font-medium px-1.5 py-0.5 rounded border border-primary/20 bg-primary/10 text-primary dark:text-primary-foreground shrink-0 tabular-nums">
+                              <span className="text-[11px] font-medium px-1.5 py-0.5 rounded border border-primary/20 bg-primary/10 text-primary dark:text-white shrink-0 tabular-nums">
                                 {candidate.aiMatchScore}/10 Fit Score
                               </span>
                             )}
@@ -876,7 +876,7 @@ export const ApplicationPipelinePage: React.FC = () => {
                         {/* AI Match Score */}
                         <td className="py-3 px-4">
                           {candidate.aiMatchScore !== null && candidate.aiMatchScore !== undefined ? (
-                            <span className="text-[11px] font-medium px-2 py-0.5 rounded border border-primary/20 bg-primary/10 text-primary dark:text-primary-foreground tabular-nums">
+                            <span className="text-[11px] font-medium px-2 py-0.5 rounded border border-primary/20 bg-primary/10 text-primary dark:text-white tabular-nums">
                               {candidate.aiMatchScore}%
                             </span>
                           ) : (

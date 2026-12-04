@@ -596,7 +596,7 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
                           <UsersRoundCollaboration className="w-3.5 h-3.5 text-primary" />
                           <span>AI Screening Evaluation</span>
                         </div>
-                        <span className="text-xs font-semibold px-2 py-0.5 rounded border border-primary/20 bg-primary/10 text-primary dark:text-primary-foreground tabular-nums">
+                        <span className="text-xs font-semibold px-2 py-0.5 rounded border border-primary/20 bg-primary/10 text-primary dark:text-white tabular-nums">
                           {candidate.aiMatchScore}/10 Fit Score
                         </span>
                       </div>

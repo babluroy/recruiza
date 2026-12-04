@@ -1,0 +1,89 @@
+import type { Metadata } from "next";
+import { Geist, Geist_Mono } from "next/font/google";
+import "./globals.css";
+import { ThemeProvider } from "@/components/ThemeProvider";
+
+const geistSans = Geist({
+  variable: "--font-geist-sans",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+});
+
+const geistMono = Geist_Mono({
+  variable: "--font-geist-mono",
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+});
+
+export const metadata: Metadata = {
+  title: "RecruitAI | AI Recruitment Platform & Automated Interview Scheduling",
+  description:
+    "Automate PDF resume screening, generate shareable job application links, manage multi round ATS pipelines, and auto schedule candidate interviews in one workspace.",
+  keywords: [
+    "AI HR recruiter",
+    "AI recruitment platform",
+    "automated resume screening",
+    "AI applicant tracking system",
+    "automated interview scheduling software",
+    "automatic job link generation",
+    "candidate fit scoring",
+    "multi round interview pipeline",
+  ],
+  openGraph: {
+    type: "website",
+    siteName: "RecruitAI",
+    title: "RecruitAI | AI Recruitment Platform & Automated Interview Scheduling",
+    description:
+      "Screen resumes automatically, share instant job application links, and schedule qualified candidates without manual back and forth.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "RecruitAI | AI Recruitment Platform & Automated Interview Scheduling",
+    description:
+      "Screen resumes automatically, share instant job application links, and schedule qualified candidates without manual back and forth.",
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
+};
+
+const themeInitScript = `
+  (function() {
+    try {
+      var saved = localStorage.getItem('linear-theme');
+      var root = document.documentElement;
+      if (saved === 'dark' || (saved === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        root.classList.add('dark');
+      } else {
+        root.classList.remove('dark');
+      }
+    } catch (e) {}
+  })();
+`;
+
+export default function RootLayout({ children }: LayoutProps<"/">) {
+  return (
+    <html
+      lang="en"
+      className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+      suppressHydrationWarning
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
+      <body
+        className="min-h-screen flex flex-col bg-background text-foreground font-sans"
+        suppressHydrationWarning
+      >
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground button-sm"
+        >
+          Skip to main content
+        </a>
+        <ThemeProvider>{children}</ThemeProvider>
+      </body>
+    </html>
+  );
+}
