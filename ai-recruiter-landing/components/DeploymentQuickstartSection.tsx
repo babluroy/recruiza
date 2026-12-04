@@ -2,14 +2,17 @@ import React from "react";
 import Link from "next/link";
 import { RevealSection } from "./MotionPrimitives";
 import { CodeBlock } from "./docs/CodeBlock";
-import { ArrowRightIcon, TerminalWindowIcon } from "./PhosphorIcons";
+import { ArrowRightIcon, GithubLogoIcon, TerminalWindowIcon } from "./PhosphorIcons";
+import { GITHUB_CLONE_URL, GITHUB_REPO_URL } from "@/lib/siteConfig";
 
-const QUICKSTART_COMMANDS = `cp .env.example .env
+const QUICKSTART_COMMANDS = `git clone ${GITHUB_CLONE_URL}
+cd recruiza
+cp .env.example .env
 docker compose up -d --build
 docker compose ps`;
 
 const STEPS = [
-  { step: "1", label: "Copy .env.example to .env" },
+  { step: "1", label: "Clone repo & copy .env" },
   { step: "2", label: "Start frontend, backend & AI" },
   { step: "3", label: "Open your app URL & sign in" },
 ];
@@ -67,6 +70,15 @@ export function DeploymentQuickstartSection() {
               >
                 View architecture
               </Link>
+              <a
+                href={GITHUB_REPO_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-background px-3.5 py-2 button-sm text-foreground hover:bg-muted hover:-translate-y-0.5 active:scale-[0.98] motion-weighted transition-[background-color,transform] duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <GithubLogoIcon className="w-3.5 h-3.5" />
+                <span>View on GitHub</span>
+              </a>
             </div>
           </div>
 

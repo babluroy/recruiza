@@ -102,17 +102,19 @@ export const DOC_PAGES: DocPage[] = [
       {
         type: "heading",
         id: "configure-env",
-        title: "1. Configure environment variables",
+        title: "1. Clone & configure environment variables",
       },
       {
         type: "paragraph",
-        text: "Copy the root .env.example template into .env before starting the containers. Secrets are injected at runtime and are never baked into Docker images.",
+        text: "Clone the Recruiza repository (https://github.com/babluroy/recruiza) and copy the root .env.example template into .env before starting the containers. Secrets are injected at runtime and are never baked into Docker images.",
       },
       {
         type: "code",
         language: "bash",
         filename: "terminal",
-        code: `cp .env.example .env`,
+        code: `git clone https://github.com/babluroy/recruiza.git
+cd recruiza
+cp .env.example .env`,
       },
       {
         type: "callout",
@@ -766,7 +768,7 @@ X-Org-Id: <organization_uuid>`,
     blocks: [
       {
         type: "paragraph",
-        text: "Contributions of all kinds are welcome — from bug fixes and LangGraph screening improvements to new calendar integrations and documentation updates.",
+        text: "Contributions of all kinds are welcome at https://github.com/babluroy/recruiza — from bug fixes and LangGraph screening improvements to new calendar integrations and documentation updates.",
       },
       {
         type: "heading",

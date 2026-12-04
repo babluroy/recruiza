@@ -12,6 +12,7 @@ import {
   CodeIcon,
   CpuIcon,
   GitBranchIcon,
+  GithubLogoIcon,
   KeyIcon,
   MagnifyingGlassIcon,
   RobotIcon,
@@ -28,6 +29,7 @@ import {
   DocPage,
   getAdjacentDocs,
 } from "@/lib/docsData";
+import { GITHUB_REPO_URL } from "@/lib/siteConfig";
 
 const ICON_MAP: Record<DocIconName, React.ComponentType<{ className?: string }>> = {
   book: BookOpenIcon,
@@ -382,13 +384,24 @@ export function DocsShell({ doc }: DocsShellProps) {
                 <p className="caption-5 text-muted-foreground">
                   Self-host with Docker Compose or run Backend, AI, and Frontend locally.
                 </p>
-                <Link
-                  href="/docs/contributing"
-                  className="inline-flex items-center gap-1.5 caption-3 text-primary hover:underline pt-1"
-                >
-                  <span>Contribution guide</span>
-                  <ArrowRightIcon className="w-3 h-3" />
-                </Link>
+                <div className="flex flex-col gap-1.5 pt-1">
+                  <a
+                    href={GITHUB_REPO_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 caption-3 text-primary hover:underline"
+                  >
+                    <GithubLogoIcon className="w-3.5 h-3.5" />
+                    <span>GitHub repository</span>
+                  </a>
+                  <Link
+                    href="/docs/contributing"
+                    className="inline-flex items-center gap-1.5 caption-3 text-primary hover:underline"
+                  >
+                    <span>Contribution guide</span>
+                    <ArrowRightIcon className="w-3 h-3" />
+                  </Link>
+                </div>
               </div>
             </aside>
           </div>

@@ -7,7 +7,8 @@ import { DeploymentQuickstartSection } from "@/components/DeploymentQuickstartSe
 import { EnterpriseHostedSection } from "@/components/EnterpriseHostedSection";
 import { Footer } from "@/components/Footer";
 import { HeroEntrance, TaglineReveal } from "@/components/MotionPrimitives";
-import { ArrowRightIcon } from "@/components/PhosphorIcons";
+import { ArrowRightIcon, GithubLogoIcon } from "@/components/PhosphorIcons";
+import { GITHUB_REPO_URL } from "@/lib/siteConfig";
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "");
 
@@ -60,6 +61,16 @@ export default function Home() {
                     className="inline-flex items-center justify-center rounded-lg border border-border bg-card text-foreground px-3 py-2 button-md hover:bg-muted hover:-translate-y-0.5 active:scale-[0.98] motion-weighted transition-[background-color,transform] duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
                   >
                     Explore features
+                  </a>
+
+                  <a
+                    href={GITHUB_REPO_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-card text-foreground px-3 py-2 button-md hover:bg-muted hover:-translate-y-0.5 active:scale-[0.98] motion-weighted transition-[background-color,transform] duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
+                  >
+                    <GithubLogoIcon className="w-4 h-4" />
+                    <span>GitHub</span>
                   </a>
                 </div>
               </HeroEntrance>

@@ -1,6 +1,7 @@
 import React from "react";
 import Link from "next/link";
-import { RobotIcon } from "./PhosphorIcons";
+import { GithubLogoIcon, RobotIcon } from "./PhosphorIcons";
+import { GITHUB_REPO_URL } from "@/lib/siteConfig";
 
 export function Footer() {
   return (
@@ -52,6 +53,15 @@ export function Footer() {
             >
               Docs
             </Link>
+            <a
+              href={GITHUB_REPO_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 caption-1 text-muted-foreground hover:text-foreground motion-weighted transition-colors duration-300"
+            >
+              <GithubLogoIcon className="w-3.5 h-3.5" />
+              <span>GitHub</span>
+            </a>
             <Link
               href="/privacy"
               className="caption-1 text-muted-foreground hover:text-foreground motion-weighted transition-colors duration-300"

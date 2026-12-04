@@ -3,8 +3,9 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { RobotIcon, SunIcon, MoonIcon, ArrowRightIcon } from "./PhosphorIcons";
+import { RobotIcon, SunIcon, MoonIcon, ArrowRightIcon, GithubLogoIcon } from "./PhosphorIcons";
 import { useTheme } from "./ThemeProvider";
+import { GITHUB_REPO_URL } from "@/lib/siteConfig";
 
 const NAV_ITEMS = [
   { href: "/#flow", label: "How it works", id: "flow" },
@@ -102,6 +103,17 @@ export function Navbar() {
           </div>
 
           <div className="flex items-center gap-2">
+            <a
+              href={GITHUB_REPO_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="View Recruiza on GitHub"
+              title="GitHub repository"
+              className="w-8 h-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted motion-weighted transition-[color,background-color,transform] duration-300 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <GithubLogoIcon className="w-4 h-4" />
+            </a>
+
             <button
               type="button"
               onClick={toggleTheme}
@@ -189,6 +201,16 @@ export function Navbar() {
               mobileOpen ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6"
             }`}
           >
+            <a
+              href={GITHUB_REPO_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setMobileOpen(false)}
+              className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-card text-foreground px-4 py-3 button-md active:scale-[0.98] motion-weighted transition-transform duration-300"
+            >
+              <GithubLogoIcon className="w-4 h-4" />
+              <span>View on GitHub</span>
+            </a>
             {APP_URL && (
               <a
                 href={signInHref}
