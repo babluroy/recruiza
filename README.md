@@ -4,6 +4,20 @@ An autonomous AI-powered recruitment, resume screening, candidate ranking, and i
 
 ---
 
+## UI Preview
+
+### Candidate Pipeline & ATS
+Autonomous resume evaluation, AI fit scoring, stage progression, and interview round tracking across Board and List views.
+
+![Candidate Pipeline & ATS](docs/screenshots/candidate-pipeline-ats.png)
+
+### Job Postings
+Manage open roles, interview round pipelines, criteria, deadlines, and direct public apply links.
+
+![Job Postings](docs/screenshots/job-postings.png)
+
+---
+
 ## Architecture
 
 The platform runs as a multi-container microservices architecture orchestrated with Docker Compose on a shared bridge network (`ai_hr_network`):

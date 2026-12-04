@@ -2,6 +2,7 @@ import React from "react";
 import { Navbar } from "@/components/Navbar";
 import { HeroWorkspacePreview } from "@/components/HeroWorkspacePreview";
 import { FeaturesSection } from "@/components/FeaturesSection";
+import { ProductPreviewSection } from "@/components/ProductPreviewSection";
 import { DeploymentQuickstartSection } from "@/components/DeploymentQuickstartSection";
 import { EnterpriseHostedSection } from "@/components/EnterpriseHostedSection";
 import { Footer } from "@/components/Footer";
@@ -31,7 +32,7 @@ export default function Home() {
 
               <HeroEntrance delayMs={60}>
                 <h1 className="heading-1 hero-heading-gradient max-w-[680px]">
-                  Auto screen candidates
+                  AI screens candidates
                   <br />
                   the moment they apply.
                 </h1>
@@ -74,6 +75,9 @@ export default function Home() {
 
         {/* Core Features */}
         <FeaturesSection />
+
+        {/* Product UI Screenshots */}
+        <ProductPreviewSection />
 
         {/* Tagline Reveal */}
         <section aria-label="Core promise" className="py-16 sm:py-20 px-4 sm:px-6 lg:px-10">

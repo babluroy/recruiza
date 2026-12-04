@@ -11,7 +11,7 @@ docker compose ps`;
 const STEPS = [
   { step: "1", label: "Copy .env.example to .env" },
   { step: "2", label: "Start frontend, backend & AI" },
-  { step: "3", label: "Open http://localhost:3000" },
+  { step: "3", label: "Open your app URL & sign in" },
 ];
 
 export function DeploymentQuickstartSection() {
@@ -39,14 +39,17 @@ export function DeploymentQuickstartSection() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2 caption-4 text-muted-foreground">
-              <span className="rounded-md border border-border bg-background px-2.5 py-1 font-mono">
-                Frontend :3000
+              <span className="rounded-md border border-border bg-background px-2.5 py-1">
+                Frontend
               </span>
-              <span className="rounded-md border border-border bg-background px-2.5 py-1 font-mono">
-                Backend :5001
+              <span className="rounded-md border border-border bg-background px-2.5 py-1">
+                Backend API
               </span>
-              <span className="rounded-md border border-border bg-background px-2.5 py-1 font-mono">
-                AI :8000
+              <span className="rounded-md border border-border bg-background px-2.5 py-1">
+                AI Service
+              </span>
+              <span className="rounded-md border border-border bg-background px-2.5 py-1">
+                Docker Compose
               </span>
             </div>
 

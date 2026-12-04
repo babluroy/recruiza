@@ -13,7 +13,7 @@ const getInitialTheme = (): Theme => {
   if (saved && ['light', 'dark', 'system'].includes(saved)) {
     return saved;
   }
-  return 'light'; // Default to light as requested in primary palette
+  return 'dark'; // Default to dark
 };
 
 const applyThemeToDOM = (theme: Theme) => {

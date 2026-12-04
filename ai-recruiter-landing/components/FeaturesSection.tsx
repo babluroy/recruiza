@@ -20,7 +20,7 @@ const FEATURES = [
     icon: RobotIcon,
     title: "Transparent AI screening",
     description:
-      "Evaluates incoming PDF resumes against your criteria with clear fit scores, matched skills, gaps, and full human overrides.",
+      "Evaluates incoming resumes against your criteria with clear fit scores, matched skills, gaps, and full human overrides.",
   },
   {
     icon: CalendarCheckIcon,
@@ -32,7 +32,7 @@ const FEATURES = [
     icon: KanbanIcon,
     title: "Unified ATS pipeline",
     description:
-      "Track every candidate across stages in Board or List views with AI summaries, round status, and pending offer alerts.",
+      "Track every candidate across stages with AI summaries, round status, and pending offer alerts.",
   },
   {
     icon: ListChecksIcon,
@@ -61,7 +61,7 @@ export function FeaturesSection() {
             Everything your team needs to screen and schedule
           </h2>
           <p className="body-3 text-muted-foreground">
-            Built to remove manual busywork while keeping recruiters and hiring managers in full
+            Built to remove manual work while keeping recruiters and hiring managers in full
             control.
           </p>
         </div>

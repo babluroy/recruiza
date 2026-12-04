@@ -318,38 +318,51 @@
   animation: tour-progress 4000ms linear forwards;
 }
 
-@keyframes flow-step-progress {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-
 @keyframes flow-travel-x {
   0% {
-    transform: translateX(-22px);
+    transform: translateX(-100%);
     opacity: 0;
   }
   20% {
-    opacity: 1;
+    opacity: 0.95;
   }
   80% {
-    opacity: 1;
+    opacity: 0.95;
   }
   100% {
-    transform: translateX(22px);
+    transform: translateX(200%);
     opacity: 0;
   }
 }
 
-.animate-flow-progress {
-  animation: flow-step-progress 2600ms linear forwards;
+@keyframes flow-travel-y {
+  0% {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.95;
+  }
+  80% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: translateY(200%);
+    opacity: 0;
+  }
+}
+
+.flow-bar-fill {
+  transform: scaleX(0);
+  transform-origin: left center;
 }
 
 .animate-flow-travel-x {
-  animation: flow-travel-x 1300ms cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  animation: flow-travel-x 1500ms cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.animate-flow-travel-y {
+  animation: flow-travel-y 1500ms cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -361,8 +374,8 @@
   .animate-panel-enter,
   .animate-panel-next,
   .animate-panel-prev,
-  .animate-flow-progress,
-  .animate-flow-travel-x {
+  .animate-flow-travel-x,
+  .animate-flow-travel-y {
     animation-name: none;
     opacity: 1;
     transform: none;

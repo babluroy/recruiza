@@ -59,7 +59,7 @@ export function RevealSection({ children, className = "", id }: RevealSectionPro
         for (const entry of entries) {
           if (entry.isIntersecting && !animated) {
             animated = true;
-            el.animate(
+            const anim = el.animate(
               [
                 { opacity: 0.05, transform: "translateY(32px)" },
                 { opacity: 1, transform: "translateY(0)" },
@@ -70,6 +70,9 @@ export function RevealSection({ children, className = "", id }: RevealSectionPro
                 fill: "both",
               }
             );
+            anim.onfinish = () => {
+              anim.cancel();
+            };
             observer.disconnect();
             break;
           }

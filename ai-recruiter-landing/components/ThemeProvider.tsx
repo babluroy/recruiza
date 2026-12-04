@@ -10,23 +10,24 @@ interface ThemeContextValue {
 }
 
 const ThemeContext = createContext<ThemeContextValue>({
-  theme: "light",
+  theme: "dark",
   toggleTheme: () => {},
 });
 
 const listeners = new Set<() => void>();
 
 function getThemeSnapshot(): Theme {
-  if (typeof window === "undefined") return "light";
+  if (typeof window === "undefined") return "dark";
   const saved = localStorage.getItem("linear-theme");
-  const isDark =
-    saved === "dark" ||
-    (saved === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
-  return isDark ? "dark" : "light";
+  if (saved === "light") return "light";
+  if (saved === "system") {
+    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+  return "dark";
 }
 
 function getServerSnapshot(): Theme {
-  return "light";
+  return "dark";
 }
 
 function subscribeTheme(listener: () => void) {

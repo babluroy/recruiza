@@ -54,10 +54,10 @@ const themeInitScript = `
     try {
       var saved = localStorage.getItem('linear-theme');
       var root = document.documentElement;
-      if (saved === 'dark' || (saved === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-        root.classList.add('dark');
-      } else {
+      if (saved === 'light' || (saved === 'system' && !window.matchMedia('(prefers-color-scheme: dark)').matches)) {
         root.classList.remove('dark');
+      } else {
+        root.classList.add('dark');
       }
     } catch (e) {}
   })();
@@ -67,7 +67,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} antialiased dark`}
       suppressHydrationWarning
     >
       <head>

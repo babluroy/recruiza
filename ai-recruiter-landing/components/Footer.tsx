@@ -66,11 +66,6 @@ export function Footer() {
             </Link>
           </nav>
         </div>
-
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 caption-5 text-muted-foreground">
-          <p>Recruiza Talent Platform. All rights reserved.</p>
-          <p>Structured recruitment workflows with human in the loop decision control.</p>
-        </div>
       </div>
     </footer>
   );

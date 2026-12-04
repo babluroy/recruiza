@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   RobotIcon,
   CalendarCheckIcon,
@@ -19,7 +19,12 @@ import {
 } from "./PhosphorIcons";
 import { usePrefersReducedMotion } from "./MotionPrimitives";
 
-const STEP_DURATION_MS = 2600;
+const STEP_DURATION_MS = 2800;
+
+const easeStepProgress = (t: number) => {
+  const clamped = Math.min(1, Math.max(0, t));
+  return 1 - Math.pow(1 - clamped, 1.25);
+};
 
 const STAGE_LABELS = [
   "01/04 · Candidate applies",
@@ -56,28 +61,56 @@ const OUTCOME_PATHS = [
 interface FlowConnectorProps {
   index: number;
   activeStep: number;
+  isAnimating: boolean;
 }
 
-function FlowConnector({ index, activeStep }: FlowConnectorProps) {
+function FlowConnector({ index, activeStep, isAnimating }: FlowConnectorProps) {
   const isFlowing = activeStep === index;
   const isCompleted = activeStep > index;
 
   return (
     <div
       aria-hidden="true"
-      className="flex items-center justify-center py-1 lg:py-0 lg:px-1 shrink-0"
+      className="relative flex items-center justify-center py-2 lg:py-0 lg:w-14 shrink-0"
     >
-      <span
-        className={`w-8 h-8 shrink-0 rounded-full border flex items-center justify-center motion-weighted transition-colors duration-300 ${
-          isFlowing
+      {/* Desktop horizontal connecting track */}
+      <span className="hidden lg:block absolute inset-x-0 top-1/2 -translate-y-1/2 h-[2px] rounded-full bg-border overflow-hidden">
+        {isCompleted && (
+          <span className="block h-full w-full bg-primary/45 motion-weighted transition-opacity duration-300" />
+        )}
+        {isFlowing && (
+          <span
+            className="block h-full w-1/2 rounded-full bg-primary animate-flow-travel-x"
+            style={{ animationPlayState: isAnimating ? "running" : "paused" }}
+          />
+        )}
+      </span>
+
+      {/* Mobile vertical connecting track */}
+      <span className="lg:hidden absolute inset-y-0 left-1/2 -translate-x-1/2 w-[2px] rounded-full bg-border overflow-hidden">
+        {isCompleted && (
+          <span className="block w-full h-full bg-primary/45 motion-weighted transition-opacity duration-300" />
+        )}
+        {isFlowing && (
+          <span
+            className="block w-full h-1/2 rounded-full bg-primary animate-flow-travel-y"
+            style={{ animationPlayState: isAnimating ? "running" : "paused" }}
+          />
+        )}
+      </span>
+
+      <span className="relative z-10 rounded-full bg-card">
+        <span
+          className={`w-7 h-7 shrink-0 rounded-full border flex items-center justify-center motion-weighted transition-colors duration-300 ${isFlowing
             ? "border-primary bg-primary text-primary-foreground shadow-sm"
             : isCompleted
               ? "border-primary/40 bg-primary/10 text-primary"
               : "border-border bg-background text-muted-foreground"
-        }`}
-      >
-        <ArrowDownIcon className="w-4 h-4 lg:hidden" />
-        <ArrowRightIcon className="w-4 h-4 hidden lg:block" />
+            }`}
+        >
+          <ArrowDownIcon className="w-3.5 h-3.5 lg:hidden" />
+          <ArrowRightIcon className="w-3.5 h-3.5 hidden lg:block" />
+        </span>
       </span>
     </div>
   );
@@ -87,30 +120,124 @@ export function HeroWorkspacePreview() {
   const prefersReduced = usePrefersReducedMotion();
   const [activeStep, setActiveStep] = useState(0);
   const [isPlaying, setIsPlaying] = useState(true);
+  const [isInView, setIsInView] = useState(true);
+  const [isTabVisible, setIsTabVisible] = useState(true);
 
-  const effectivePlaying = isPlaying && !prefersReduced;
+  const containerRef = useRef<HTMLDivElement>(null);
+  const cardProgressRefs = useRef<(HTMLSpanElement | null)[]>([null, null, null, null]);
+  const railProgressRefs = useRef<(HTMLSpanElement | null)[]>([null, null, null, null]);
+  const elapsedRef = useRef(0);
+  const lastFrameRef = useRef<number | null>(null);
+
+  const userPlaying = isPlaying && !prefersReduced;
+  const effectivePlaying = userPlaying && isInView && isTabVisible;
 
   useEffect(() => {
-    if (!effectivePlaying) return;
+    const el = containerRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
 
-    const timer = window.setInterval(() => {
-      setActiveStep((prev) => (prev + 1) % 4);
-    }, STEP_DURATION_MS);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry) {
+          setIsInView(entry.isIntersecting);
+        }
+      },
+      { threshold: 0.1 }
+    );
 
-    return () => window.clearInterval(timer);
-  }, [effectivePlaying]);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      setIsTabVisible(document.visibilityState === "visible");
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => document.removeEventListener("visibilitychange", handleVisibilityChange);
+  }, []);
+
+  useEffect(() => {
+    const syncBars = (activeProgress: number) => {
+      for (let i = 0; i < 4; i++) {
+        const scale =
+          i < activeStep
+            ? 1
+            : i > activeStep
+              ? 0
+              : prefersReduced
+                ? 1
+                : easeStepProgress(activeProgress);
+        const transform = `scaleX(${scale.toFixed(4)})`;
+
+        const cardBar = cardProgressRefs.current[i];
+        if (cardBar) {
+          cardBar.style.transform = transform;
+        }
+        const railBar = railProgressRefs.current[i];
+        if (railBar) {
+          railBar.style.transform = transform;
+        }
+      }
+    };
+
+    syncBars(elapsedRef.current / STEP_DURATION_MS);
+
+    if (!effectivePlaying) {
+      lastFrameRef.current = null;
+      return;
+    }
+
+    let rafId = 0;
+
+    const tick = (now: number) => {
+      if (lastFrameRef.current === null) {
+        lastFrameRef.current = now;
+      }
+      const delta = Math.min(64, Math.max(0, now - lastFrameRef.current));
+      lastFrameRef.current = now;
+
+      elapsedRef.current += delta;
+
+      if (elapsedRef.current >= STEP_DURATION_MS) {
+        elapsedRef.current = 0;
+        lastFrameRef.current = null;
+        syncBars(1);
+        setActiveStep((prev) => (prev + 1) % 4);
+        return;
+      }
+
+      syncBars(elapsedRef.current / STEP_DURATION_MS);
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      lastFrameRef.current = null;
+    };
+  }, [activeStep, effectivePlaying, prefersReduced]);
+
+  const handleSelectStep = (idx: number) => {
+    elapsedRef.current = 0;
+    lastFrameRef.current = null;
+    setActiveStep(idx);
+  };
 
   const cardClass = (index: number) => {
     const isActive = activeStep === index;
     const isCompleted = activeStep > index;
 
     if (isActive) {
-      return "relative overflow-hidden rounded-xl border border-primary ring-2 ring-primary/15 bg-background p-4 flex flex-col justify-between gap-4 lg:-translate-y-0.5 shadow-sm motion-weighted transition-[border-color,box-shadow,transform,opacity] duration-300 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+      return "relative rounded-xl border border-primary ring-2 ring-primary/15 bg-background p-4 flex flex-col justify-between gap-4 lg:-translate-y-0.5 shadow-sm motion-weighted transition-[border-color,box-shadow,transform,opacity] duration-300 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
     }
     if (isCompleted) {
-      return "relative overflow-hidden rounded-xl border border-primary/35 bg-background p-4 flex flex-col justify-between gap-4 motion-weighted transition-[border-color,box-shadow,transform,opacity] duration-300 lg:hover:-translate-y-0.5 hover:border-primary/60 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+      return "relative rounded-xl border border-primary/35 bg-background p-4 flex flex-col justify-between gap-4 motion-weighted transition-[border-color,box-shadow,transform,opacity] duration-300 lg:hover:-translate-y-0.5 hover:border-primary/60 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
     }
-    return "relative overflow-hidden rounded-xl border border-border bg-background/75 opacity-85 hover:opacity-100 p-4 flex flex-col justify-between gap-4 motion-weighted transition-[border-color,box-shadow,transform,opacity] duration-300 lg:hover:-translate-y-0.5 hover:border-primary/40 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+    return "relative rounded-xl border border-border bg-background/75 opacity-85 hover:opacity-100 p-4 flex flex-col justify-between gap-4 motion-weighted transition-[border-color,box-shadow,transform,opacity] duration-300 lg:hover:-translate-y-0.5 hover:border-primary/40 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
   };
 
   const iconClass = (index: number) => {
@@ -127,15 +254,26 @@ export function HeroWorkspacePreview() {
   };
 
   const stepProgressBar = (index: number) => {
-    if (activeStep !== index) return null;
+    const isActive = activeStep === index;
+    const isCompleted = activeStep > index;
+
     return (
-      <span
-        key={`progress-${index}-${effectivePlaying ? "run" : "paused"}`}
+      <div
         aria-hidden="true"
-        className={`absolute top-0 inset-x-0 h-0.5 bg-primary origin-left ${
-          effectivePlaying ? "animate-flow-progress" : "scale-x-100"
-        }`}
-      />
+        className="mt-1 h-[3px] w-full rounded-full bg-primary/12 overflow-hidden"
+      >
+        <span
+          ref={(el) => {
+            cardProgressRefs.current[index] = el;
+          }}
+          className={`block h-full w-full rounded-full flow-bar-fill transition-colors duration-300 ${isActive
+            ? "bg-primary"
+            : isCompleted
+              ? "bg-primary/40"
+              : "bg-transparent"
+            }`}
+        />
+      </div>
     );
   };
 
@@ -155,9 +293,8 @@ export function HeroWorkspacePreview() {
           <CheckCircleIcon className="w-3.5 h-3.5 text-primary" />
         )}
         <span
-          className={`font-mono caption-3 tabular-nums ${
-            isActive || isCompleted ? "text-primary" : "text-muted-foreground"
-          }`}
+          className={`font-mono caption-3 tabular-nums ${isActive || isCompleted ? "text-primary" : "text-muted-foreground"
+            }`}
         >
           {num}
         </span>
@@ -166,7 +303,10 @@ export function HeroWorkspacePreview() {
   };
 
   return (
-    <div className="relative z-10 w-full max-w-[1400px] mx-auto rounded-2xl border border-border bg-card p-6 sm:p-8 space-y-6">
+    <div
+      ref={containerRef}
+      className="relative z-10 w-full max-w-[1400px] mx-auto rounded-2xl border border-border bg-card p-6 sm:p-8 space-y-6"
+    >
       {/* Flow Header with Live Stage Cursor & Play/Pause */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
         <div className="flex items-center gap-2 flex-wrap">
@@ -184,10 +324,10 @@ export function HeroWorkspacePreview() {
           <button
             type="button"
             onClick={() => setIsPlaying((prev) => !prev)}
-            aria-label={effectivePlaying ? "Pause hiring flow animation" : "Play hiring flow animation"}
+            aria-label={userPlaying ? "Pause hiring flow animation" : "Play hiring flow animation"}
             className="inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary px-2.5 py-1 caption-4 text-foreground hover:bg-muted motion-weighted transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            {effectivePlaying ? (
+            {userPlaying ? (
               <>
                 <PauseIcon className="w-3 h-3" />
                 <span>Pause</span>
@@ -213,43 +353,48 @@ export function HeroWorkspacePreview() {
               type="button"
               role="tab"
               aria-selected={isActive}
-              onClick={() => setActiveStep(idx)}
-              className={`relative overflow-hidden rounded-lg border px-2 py-2 text-left transition-colors duration-200 cursor-pointer ${
-                isActive
-                  ? "border-primary bg-primary/10 text-primary"
-                  : isCompleted
-                    ? "border-primary/30 bg-background text-foreground"
-                    : "border-border bg-background text-muted-foreground"
-              }`}
+              onClick={() => handleSelectStep(idx)}
+              className={`rounded-lg border px-2.5 py-2 text-left transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${isActive
+                ? "border-primary bg-primary/10 text-primary"
+                : isCompleted
+                  ? "border-primary/30 bg-background text-foreground"
+                  : "border-border bg-background text-muted-foreground"
+                }`}
             >
-              {isActive && (
-                <span
-                  key={`rail-${idx}-${effectivePlaying ? "run" : "paused"}`}
-                  aria-hidden="true"
-                  className={`absolute top-0 inset-x-0 h-0.5 bg-primary origin-left ${
-                    effectivePlaying ? "animate-flow-progress" : "scale-x-100"
-                  }`}
-                />
-              )}
               <span className="block font-mono text-[10px] leading-none opacity-80">
                 {item.num}
               </span>
               <span className="block text-xs font-medium mt-1 truncate">{item.label}</span>
+              <div
+                aria-hidden="true"
+                className="mt-2 h-[3px] w-full rounded-full bg-primary/12 overflow-hidden"
+              >
+                <span
+                  ref={(el) => {
+                    railProgressRefs.current[idx] = el;
+                  }}
+                  className={`block h-full w-full rounded-full flow-bar-fill transition-colors duration-300 ${isActive
+                    ? "bg-primary"
+                    : isCompleted
+                      ? "bg-primary/40"
+                      : "bg-transparent"
+                    }`}
+                />
+              </div>
             </button>
           );
         })}
       </div>
 
       {/* Four Step Connected Visual Flow */}
-      <div className="flex flex-col lg:grid lg:grid-cols-[1fr_auto_1fr_auto_1fr_auto_1fr] lg:items-stretch gap-2">
+      <div className="flex flex-col lg:grid lg:grid-cols-[1fr_auto_1fr_auto_1fr_auto_1fr] lg:items-stretch gap-1 lg:gap-2">
         {/* Step 01: Share & Apply */}
         <button
           type="button"
-          onClick={() => setActiveStep(0)}
+          onClick={() => handleSelectStep(0)}
           aria-pressed={activeStep === 0}
           className={cardClass(0)}
         >
-          {stepProgressBar(0)}
           <div className="space-y-3 w-full">
             <div className="flex items-center justify-between gap-2">
               <span className={iconClass(0)}>
@@ -270,7 +415,7 @@ export function HeroWorkspacePreview() {
             <div className="rounded-lg bg-secondary px-3 py-2 flex items-center gap-2 min-w-0">
               <LinkIcon className="w-4 h-4 text-primary shrink-0" />
               <span className="font-mono caption-5 text-foreground truncate">
-                app.recruiza.io/apply/42
+                Apply Link
               </span>
             </div>
             <div className="flex items-center gap-2 caption-5 text-muted-foreground">
@@ -281,19 +426,19 @@ export function HeroWorkspacePreview() {
               <ClockIcon className="w-4 h-4 text-primary shrink-0" />
               <span>Preferred slots picked</span>
             </div>
+            {stepProgressBar(0)}
           </div>
         </button>
 
-        <FlowConnector index={0} activeStep={activeStep} />
+        <FlowConnector index={0} activeStep={activeStep} isAnimating={effectivePlaying} />
 
         {/* Step 02: AI Screening */}
         <button
           type="button"
-          onClick={() => setActiveStep(1)}
+          onClick={() => handleSelectStep(1)}
           aria-pressed={activeStep === 1}
           className={cardClass(1)}
         >
-          {stepProgressBar(1)}
           <div className="space-y-3 w-full">
             <div className="flex items-center justify-between gap-2">
               <span className={iconClass(1)}>
@@ -333,19 +478,19 @@ export function HeroWorkspacePreview() {
                 <span>AI Accepted</span>
               </span>
             </div>
+            {stepProgressBar(1)}
           </div>
         </button>
 
-        <FlowConnector index={1} activeStep={activeStep} />
+        <FlowConnector index={1} activeStep={activeStep} isAnimating={effectivePlaying} />
 
         {/* Step 03: Auto Scheduling */}
         <button
           type="button"
-          onClick={() => setActiveStep(2)}
+          onClick={() => handleSelectStep(2)}
           aria-pressed={activeStep === 2}
           className={cardClass(2)}
         >
-          {stepProgressBar(2)}
           <div className="space-y-3 w-full">
             <div className="flex items-center justify-between gap-2">
               <span className={iconClass(2)}>
@@ -375,19 +520,19 @@ export function HeroWorkspacePreview() {
               <CheckCircleIcon className="w-4 h-4 text-primary shrink-0" />
               <span>Calendar invite sent</span>
             </div>
+            {stepProgressBar(2)}
           </div>
         </button>
 
-        <FlowConnector index={2} activeStep={activeStep} />
+        <FlowConnector index={2} activeStep={activeStep} isAnimating={effectivePlaying} />
 
         {/* Step 04: Scorecard & Decision */}
         <button
           type="button"
-          onClick={() => setActiveStep(3)}
+          onClick={() => handleSelectStep(3)}
           aria-pressed={activeStep === 3}
           className={cardClass(3)}
         >
-          {stepProgressBar(3)}
           <div className="space-y-3 w-full">
             <div className="flex items-center justify-between gap-2">
               <span className={iconClass(3)}>
@@ -417,6 +562,7 @@ export function HeroWorkspacePreview() {
               <CheckCircleIcon className="w-4 h-4 text-primary shrink-0" />
               <span>Ready to send offer</span>
             </div>
+            {stepProgressBar(3)}
           </div>
         </button>
       </div>
