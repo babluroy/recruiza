@@ -36,6 +36,12 @@ export function Footer() {
               Features
             </Link>
             <Link
+              href="/#architecture"
+              className="caption-1 text-muted-foreground hover:text-foreground motion-weighted transition-colors duration-300"
+            >
+              Architecture
+            </Link>
+            <Link
               href="/#quickstart"
               className="caption-1 text-muted-foreground hover:text-foreground motion-weighted transition-colors duration-300"
             >

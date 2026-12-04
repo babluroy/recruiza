@@ -690,3 +690,78 @@ export function GithubLogoIcon({ className = "w-4 h-4" }: IconProps) {
     </svg>
   );
 }
+
+export function GlobeIcon({ className = "w-4 h-4" }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 256 256"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={16}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <circle cx="128" cy="128" r="96" />
+      <ellipse cx="128" cy="128" rx="40" ry="96" />
+      <line x1="36" y1="96" x2="220" y2="96" />
+      <line x1="36" y1="160" x2="220" y2="160" />
+    </svg>
+  );
+}
+
+export function DatabaseIcon({ className = "w-4 h-4" }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 256 256"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={16}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <ellipse cx="128" cy="72" rx="88" ry="32" />
+      <path d="M40 72v56c0 17.67 39.4 32 88 32s88-14.33 88-32V72" />
+      <path d="M40 128v56c0 17.67 39.4 32 88 32s88-14.33 88-32v-56" />
+    </svg>
+  );
+}
+
+export function StackIcon({ className = "w-4 h-4" }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 256 256"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={16}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <polygon points="128 32 24 88 128 144 232 88 128 32" />
+      <polyline points="24 128 128 184 232 128" />
+      <polyline points="24 168 128 224 232 168" />
+    </svg>
+  );
+}
+
+export function CloudIcon({ className = "w-4 h-4" }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 256 256"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={16}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <path d="M80 192h96a56 56 0 0 0 10.6-111A72 72 0 0 0 48 104a44 44 0 0 0 32 88Z" />
+    </svg>
+  );
+}

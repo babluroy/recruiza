@@ -365,6 +365,176 @@
   animation: flow-travel-y 1500ms cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
+@keyframes flow-packet-right {
+  0% {
+    transform: translateX(0%);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+}
+
+@keyframes flow-packet-left {
+  0% {
+    transform: translateX(0%);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+}
+
+@keyframes flow-packet-down {
+  0% {
+    transform: translateY(0%);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+}
+
+@keyframes flow-packet-up {
+  0% {
+    transform: translateY(0%);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+}
+
+@keyframes elbow-seg-1 {
+  0% {
+    transform: translateY(0%);
+    opacity: 0;
+  }
+  5% {
+    opacity: 1;
+  }
+  21% {
+    transform: translateY(100%);
+    opacity: 1;
+  }
+  23%,
+  100% {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+}
+
+@keyframes elbow-seg-2 {
+  0%,
+  20% {
+    transform: translateX(0%);
+    opacity: 0;
+  }
+  23% {
+    opacity: 1;
+  }
+  75% {
+    opacity: 1;
+  }
+  78% {
+    transform: translateX(-100%);
+    opacity: 1;
+  }
+  80%,
+  100% {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+}
+
+@keyframes elbow-seg-3 {
+  0%,
+  76% {
+    transform: translateY(0%);
+    opacity: 0;
+  }
+  79% {
+    opacity: 1;
+  }
+  96% {
+    transform: translateY(100%);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+}
+
+@keyframes flow-dash-down {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.animate-flow-packet-right {
+  animation: flow-packet-right 1800ms linear infinite;
+}
+
+.animate-flow-packet-left {
+  animation: flow-packet-left 1800ms linear infinite;
+}
+
+.animate-flow-packet-down {
+  animation: flow-packet-down 1600ms linear infinite;
+}
+
+.animate-flow-packet-up {
+  animation: flow-packet-up 1800ms linear infinite;
+}
+
+.animate-elbow-seg-1 {
+  animation: elbow-seg-1 2200ms linear infinite;
+}
+
+.animate-elbow-seg-2 {
+  animation: elbow-seg-2 2200ms linear infinite;
+}
+
+.animate-elbow-seg-3 {
+  animation: elbow-seg-3 2200ms linear infinite;
+}
+
+.animate-flow-dash-down {
+  animation: flow-dash-down 1100ms linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -375,7 +545,15 @@
   .animate-panel-next,
   .animate-panel-prev,
   .animate-flow-travel-x,
-  .animate-flow-travel-y {
+  .animate-flow-travel-y,
+  .animate-flow-packet-right,
+  .animate-flow-packet-left,
+  .animate-flow-packet-down,
+  .animate-flow-packet-up,
+  .animate-elbow-seg-1,
+  .animate-elbow-seg-2,
+  .animate-elbow-seg-3,
+  .animate-flow-dash-down {
     animation-name: none;
     opacity: 1;
     transform: none;

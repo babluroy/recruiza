@@ -10,6 +10,7 @@ import { GITHUB_REPO_URL } from "@/lib/siteConfig";
 const NAV_ITEMS = [
   { href: "/#flow", label: "How it works", id: "flow" },
   { href: "/#features", label: "Features", id: "features" },
+  { href: "/#architecture", label: "Architecture", id: "architecture" },
   { href: "/#quickstart", label: "Quickstart", id: "quickstart" },
   { href: "/#enterprise", label: "Enterprise", id: "enterprise" },
   { href: "/docs", label: "Docs", id: "docs" },

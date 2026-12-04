@@ -313,7 +313,7 @@ export function HeroWorkspacePreview() {
           <span className="w-2 h-2 rounded-full bg-emerald-600 dark:bg-emerald-400 animate-pulse shrink-0" />
           <p className="caption-3 text-foreground">Hiring flow</p>
           <span className="caption-4 text-muted-foreground">
-            Senior Product Engineer · Sample candidate journey
+            Senior Product Engineer
           </span>
         </div>
 

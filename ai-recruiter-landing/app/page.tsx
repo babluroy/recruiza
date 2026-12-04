@@ -3,6 +3,7 @@ import { Navbar } from "@/components/Navbar";
 import { HeroWorkspacePreview } from "@/components/HeroWorkspacePreview";
 import { FeaturesSection } from "@/components/FeaturesSection";
 import { ProductPreviewSection } from "@/components/ProductPreviewSection";
+import { ArchitectureSection } from "@/components/ArchitectureSection";
 import { DeploymentQuickstartSection } from "@/components/DeploymentQuickstartSection";
 import { EnterpriseHostedSection } from "@/components/EnterpriseHostedSection";
 import { Footer } from "@/components/Footer";
@@ -96,6 +97,9 @@ export default function Home() {
             <TaglineReveal text="Stop sorting resumes by hand and chasing calendars. Let structured AI evaluation surface strong candidates while your team focuses on hiring." />
           </div>
         </section>
+
+        {/* System Architecture Diagram */}
+        <ArchitectureSection />
 
         {/* Deployment Quickstart */}
         <DeploymentQuickstartSection />
