@@ -15,7 +15,30 @@ const geistMono = Geist_Mono({
   weight: ["400", "500", "600"],
 });
 
+function resolveMetadataBase(): URL {
+  const explicitUrl =
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    process.env.SITE_URL ||
+    process.env.NEXT_PUBLIC_LANDING_URL;
+
+  if (explicitUrl) {
+    try {
+      return new URL(explicitUrl.startsWith("http") ? explicitUrl : `https://${explicitUrl}`);
+    } catch {
+      // Fallback to deployment host or localhost below.
+    }
+  }
+
+  const vercelHost = process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL;
+  if (vercelHost) {
+    return new URL(`https://${vercelHost}`);
+  }
+
+  return new URL(`http://localhost:${process.env.PORT || 3000}`);
+}
+
 export const metadata: Metadata = {
+  metadataBase: resolveMetadataBase(),
   title: "Recruiza | AI Recruitment Platform & Automated Interview Scheduling",
   description:
     "Automate PDF resume screening, generate shareable job application links, manage multi round ATS pipelines, and auto schedule candidate interviews in one workspace.",
@@ -32,6 +55,7 @@ export const metadata: Metadata = {
   ],
   openGraph: {
     type: "website",
+    url: "/",
     siteName: "Recruiza",
     title: "Recruiza | AI Recruitment Platform & Automated Interview Scheduling",
     description:
