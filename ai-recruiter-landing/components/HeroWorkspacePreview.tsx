@@ -36,7 +36,7 @@ const STAGE_LABELS = [
 const MOBILE_RAIL_STEPS = [
   { num: "01", label: "Apply" },
   { num: "02", label: "Screen" },
-  { num: "03", label: "Book" },
+  { num: "03", label: "Interview" },
   { num: "04", label: "Offer" },
 ];
 
