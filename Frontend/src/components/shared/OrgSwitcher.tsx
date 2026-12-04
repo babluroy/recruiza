@@ -138,7 +138,7 @@ export const OrgSwitcher: React.FC<OrgSwitcherProps> = ({ isCollapsed = false })
             type="button"
             onClick={() => setIsOpen(!isOpen)}
             className="w-8 h-8 mx-auto flex items-center justify-center rounded-md bg-primary/10 text-primary dark:bg-primary/20 hover:bg-primary/20 text-xs font-semibold transition-colors shrink-0"
-            title={currentOrg?.name || 'RecruitAI Workspace'}
+            title={currentOrg?.name || 'Recruiza Workspace'}
           >
             {orgInitial}
           </button>
@@ -154,7 +154,7 @@ export const OrgSwitcher: React.FC<OrgSwitcherProps> = ({ isCollapsed = false })
               </div>
               <div className="min-w-0 flex-1">
                 <span className="block text-[13px] font-medium text-foreground truncate leading-tight">
-                  {currentOrg?.name || 'RecruitAI Workspace'}
+                  {currentOrg?.name || 'Recruiza Workspace'}
                 </span>
               </div>
             </div>

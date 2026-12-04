@@ -133,7 +133,7 @@ export const exportInterviewIcs = async (req: Request, res: Response) => {
 
     const uid =
       interview.calendarIcsUid ||
-      `interview-${interview.id}-${Date.now()}@ai-hr-recruiter.com`;
+      `interview-${interview.id}-${Date.now()}@recruiza.com`;
 
     const icsContent = generateIcsCalendar({
       uid,

@@ -1,6 +1,6 @@
-# 🤖 AI HR Recruiter - AI Screening Service (FastAPI + LangGraph)
+# 🤖 Recruiza - AI Screening Service (FastAPI + LangGraph)
 
-Production-ready, modular FastAPI service and asynchronous BullMQ worker built for the AI HR Recruiter platform. It powers autonomous resume parsing, candidate scoring, qualification ranking, and interview recommendation via **LangGraph** workflows and LLM reasoning.
+Production-ready, modular FastAPI service and asynchronous BullMQ worker built for the Recruiza platform. It powers autonomous resume parsing, candidate scoring, qualification ranking, and interview recommendation via **LangGraph** workflows and LLM reasoning.
 
 ---
 
@@ -144,7 +144,7 @@ pytest tests/test_screening_worker.py -v
 
 | Variable | Default | Description |
 |---|---|---|
-| `PROJECT_NAME` | `AI HR Recruiter Service` | Display name of the service |
+| `PROJECT_NAME` | `Recruiza AI Service` | Display name of the service |
 | `API_V1_STR` | `/api/v1` | Base prefix for version 1 API routes |
 | `ENVIRONMENT` | `development` | Deployment environment (`development`, `staging`, `production`) |
 | `DEBUG` | `True` | Debug flag and hot-reloading |

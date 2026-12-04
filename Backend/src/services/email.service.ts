@@ -60,7 +60,7 @@ const getTransporter = (): Transporter => {
 
 const sendViaSmtp = async (input: SendEmailInput): Promise<void> => {
   const mailer = getTransporter();
-  const fromAddress = config.smtp.from || config.smtp.user || 'no-reply@ai-hr-recruiter.local';
+  const fromAddress = config.smtp.from || config.smtp.user || 'no-reply@recruiza.local';
 
   const mailOptions: SendMailOptions = {
     from: fromAddress,
@@ -265,7 +265,7 @@ export const sendInterviewConfirmationEmails = async (
     `Please ensure you are available a few minutes before the scheduled start time.`,
     '',
     `Best regards,`,
-    `AI HR Recruiter Team`,
+    `Recruiza Team`,
   ].join('\n');
 
   const interviewerLineHtml = payload.interviewerName || payload.interviewerEmail
@@ -288,7 +288,7 @@ export const sendInterviewConfirmationEmails = async (
       </ul>
       ${calendarButtonsHtml}
       <p>Please ensure you are ready a few minutes before the scheduled time.</p>
-      <p>Best regards,<br/>AI HR Recruiter Team</p>
+      <p>Best regards,<br/>Recruiza Team</p>
     </div>
   `.trim();
 
@@ -320,7 +320,7 @@ export const sendInterviewConfirmationEmails = async (
     ...(payload.feedbackUrl ? ['', `Submit Feedback Link: ${payload.feedbackUrl}`] : []),
     '',
     `Best regards,`,
-    `AI HR Recruiter Team`,
+    `Recruiza Team`,
   ].join('\n');
 
   const interviewerHtml = `
@@ -343,7 +343,7 @@ export const sendInterviewConfirmationEmails = async (
           ? `<p><a href="${payload.feedbackUrl}" style="display: inline-block; padding: 10px 18px; background: #198754; color: #ffffff; text-decoration: none; border-radius: 4px; font-weight: bold;">Submit Interview Feedback</a></p>`
           : ''
       }
-      <p>Best regards,<br/>AI HR Recruiter Team</p>
+      <p>Best regards,<br/>Recruiza Team</p>
     </div>
   `.trim();
 
@@ -400,7 +400,7 @@ export const sendCandidateDecisionEmail = async (
         `We appreciate your interest and wish you the best in your career.`,
         '',
         `Best regards,`,
-        `AI HR Recruiter Team`,
+        `Recruiza Team`,
       ].join('\n')
     : [
         `Hello ${payload.candidateName},`,
@@ -410,7 +410,7 @@ export const sendCandidateDecisionEmail = async (
         `Our team will follow up shortly with the next steps.`,
         '',
         `Best regards,`,
-        `AI HR Recruiter Team`,
+        `Recruiza Team`,
       ].join('\n');
 
   const html = isRejected
@@ -422,7 +422,7 @@ export const sendCandidateDecisionEmail = async (
         <p>After review of your application, we regret to inform you that we will not be moving forward with your application at this time.</p>
         ${payload.notes ? `<p><strong>Notes:</strong> ${payload.notes}</p>` : ''}
         <p>We appreciate your interest and wish you the best in your career.</p>
-        <p>Best regards,<br/>AI HR Recruiter Team</p>
+        <p>Best regards,<br/>Recruiza Team</p>
       </div>
     `.trim()
     : `
@@ -432,7 +432,7 @@ export const sendCandidateDecisionEmail = async (
         <p>Regarding your application for <strong>${payload.jobTitle}</strong>, we are pleased to inform you that you have been selected (<strong>${payload.decisionStatus}</strong>).</p>
         ${payload.notes ? `<p><strong>Notes:</strong> ${payload.notes}</p>` : ''}
         <p>Our team will follow up shortly with the next steps.</p>
-        <p>Best regards,<br/>AI HR Recruiter Team</p>
+        <p>Best regards,<br/>Recruiza Team</p>
       </div>
     `.trim();
 
@@ -450,7 +450,7 @@ export const sendTeamMemberInvitationEmail = async (
   payload: TeamMemberInvitationEmailPayload
 ): Promise<SendEmailResult> => {
   const loginUrl = payload.loginUrl || `${config.frontendUrl}/login`;
-  const subject = `You've been invited to join ${payload.orgName} on AI HR Recruiter`;
+  const subject = `You've been invited to join ${payload.orgName} on Recruiza`;
 
   const credentialsText = payload.password
     ? `\nYour Login Credentials:\nEmail: ${payload.toEmail}\nPassword: ${payload.password}\n`
@@ -459,12 +459,12 @@ export const sendTeamMemberInvitationEmail = async (
   const text = [
     `Hello,`,
     '',
-    `You have been invited${payload.inviterEmail ? ` by ${payload.inviterEmail}` : ''} to join "${payload.orgName}" as a ${payload.role} on AI HR Recruiter.`,
+    `You have been invited${payload.inviterEmail ? ` by ${payload.inviterEmail}` : ''} to join "${payload.orgName}" as a ${payload.role} on Recruiza.`,
     credentialsText,
     `Log in here: ${loginUrl}`,
     '',
     `Best regards,`,
-    `AI HR Recruiter Team`,
+    `Recruiza Team`,
   ].join('\n');
 
   const credentialsHtml = payload.password
@@ -487,7 +487,7 @@ export const sendTeamMemberInvitationEmail = async (
       <h2 style="color: #0f172a; margin-top: 0; font-size: 20px;">Workspace Invitation</h2>
       <p style="font-size: 14px;">Hello,</p>
       <p style="font-size: 14px;">
-        You have been invited${payload.inviterEmail ? ` by <strong>${payload.inviterEmail}</strong>` : ''} to join and collaborate on <strong>${payload.orgName}</strong> on the AI HR Recruiter platform.
+        You have been invited${payload.inviterEmail ? ` by <strong>${payload.inviterEmail}</strong>` : ''} to join and collaborate on <strong>${payload.orgName}</strong> on the Recruiza platform.
       </p>
       <table style="width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 13px;">
         <tr>
@@ -511,7 +511,7 @@ export const sendTeamMemberInvitationEmail = async (
       <p style="font-size: 12px; color: #94a3b8; margin-top: 24px; border-top: 1px solid #f1f5f9; padding-top: 12px;">
         If you did not expect this invitation or believe this was sent in error, you can safely ignore this email.
       </p>
-      <p style="font-size: 13px; color: #64748b; margin-bottom: 0;">Best regards,<br/>AI HR Recruiter Team</p>
+      <p style="font-size: 13px; color: #64748b; margin-bottom: 0;">Best regards,<br/>Recruiza Team</p>
     </div>
   `.trim();
 

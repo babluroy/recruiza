@@ -1,4 +1,4 @@
-# 🚀 AI HR Recruiter Agent - Frontend Application
+# 🚀 Recruiza - Frontend Application
 
 A modern, high-performance recruitment and applicant tracking web application built with **React 18**, **TypeScript**, **Tailwind CSS**, and **shadcn/ui** design patterns, connected to the Express + Drizzle PostgreSQL backend and FastAPI AI screening engine.
 

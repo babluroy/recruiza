@@ -20,12 +20,12 @@ export async function generateMetadata({
 
   if (!doc) {
     return {
-      title: "Documentation Not Found | RecruitAI",
+      title: "Documentation Not Found | Recruiza",
     };
   }
 
   return {
-    title: `${doc.title} | Docs | RecruitAI`,
+    title: `${doc.title} | Docs | Recruiza`,
     description: doc.summary,
   };
 }

@@ -1,4 +1,4 @@
-# RecruitAI Landing Website — Design Scheme & Rules
+# Recruiza Landing Website — Design Scheme & Rules
 
 This design specification is extracted from the `Frontend` application (`tailwind.config.js`, `src/index.css`, `index.html`, and shared UI components) so the landing website shares the exact visual identity, color tokens, typography, and component geometry of the product.
 
@@ -7,7 +7,7 @@ This design specification is extracted from the `Frontend` application (`tailwin
 ## 1. Brand & Visual Direction
 
 - **Theme Name:** Modern Editorial Talent Bureau — *High-Trust Pine & Warm Stone*
-- **Brand Name:** `RecruitAI` (or `AI HR Recruiter`)
+- **Brand Name:** `Recruiza`
 - **Brand Mark:** `Bot` icon from `lucide-react` inside a `bg-primary text-primary-foreground rounded-md` badge (auth/compact) or `bg-primary/10 border border-primary/20 text-primary rounded-xl` badge (public header).
 - **Visual Character:** Editorial, crisp, restrained, and high-trust. Relies on `1px` hairline borders, high-contrast obsidian/chalk neutrals, and deep botanical pine accents rather than flashy gradients or heavy drop shadows.
 - **Default Mode:** Light mode by default, with full `.dark` class support (`localStorage` key: `linear-theme`).

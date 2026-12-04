@@ -35,7 +35,7 @@ export const AuthLayout: React.FC = () => {
             <Bot className="w-5 h-5" />
           </div>
           <h1 className="text-lg font-semibold tracking-tight text-foreground">
-            RecruitAI
+            Recruiza
           </h1>
           <p className="text-xs text-muted-foreground">
             Autonomous talent acquisition and scheduling platform

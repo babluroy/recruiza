@@ -257,7 +257,7 @@ export function DocsShell({ doc }: DocsShellProps) {
               />
               <aside className="relative z-10 w-80 max-w-[85vw] h-full overflow-y-auto border-r border-border bg-card p-5 space-y-4">
                 <div className="flex items-center justify-between pb-2 border-b border-border">
-                  <span className="title-3 text-foreground">RecruitAI Docs</span>
+                  <span className="title-3 text-foreground">Recruiza Docs</span>
                   <button
                     type="button"
                     onClick={() => setMobileSidebarOpen(false)}

@@ -7,9 +7,9 @@ import { ArrowRightIcon } from "@/components/PhosphorIcons";
 import { HeroEntrance } from "@/components/MotionPrimitives";
 
 export const metadata: Metadata = {
-  title: "Terms of Service | RecruitAI",
+  title: "Terms of Service | Recruiza",
   description:
-    "Terms governing workspace access, AI screening assistance, and recruitment workflows on RecruitAI.",
+    "Terms governing workspace access, AI screening assistance, and recruitment workflows on Recruiza.",
 };
 
 export default function TermsPage() {
@@ -30,7 +30,7 @@ export default function TermsPage() {
           <section className="space-y-2">
             <h2 className="heading-6 text-foreground">1. Decision support responsibility</h2>
             <p className="body-6 text-muted-foreground">
-              RecruitAI provides structured AI screening summaries, skill match breakdowns, and
+              Recruiza provides structured AI screening summaries, skill match breakdowns, and
               automated interview coordination to assist hiring teams. Final hiring, offer, and
               rejection decisions remain the responsibility of authorized recruiters and hiring
               managers.
@@ -60,7 +60,7 @@ export default function TermsPage() {
               href="/"
               className="group inline-flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 button-sm text-foreground hover:bg-muted active:scale-[0.98] motion-weighted transition-[background-color,transform] duration-300"
             >
-              <span>Back to RecruitAI home</span>
+              <span>Back to Recruiza home</span>
               <ArrowRightIcon className="w-3.5 h-3.5 motion-weighted transition-transform duration-300 group-hover:translate-x-0.5" />
             </Link>
           </div>

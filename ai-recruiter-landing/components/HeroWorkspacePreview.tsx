@@ -270,7 +270,7 @@ export function HeroWorkspacePreview() {
             <div className="rounded-lg bg-secondary px-3 py-2 flex items-center gap-2 min-w-0">
               <LinkIcon className="w-4 h-4 text-primary shrink-0" />
               <span className="font-mono caption-5 text-foreground truncate">
-                app.recruitai.io/apply/42
+                app.recruiza.io/apply/42
               </span>
             </div>
             <div className="flex items-center gap-2 caption-5 text-muted-foreground">

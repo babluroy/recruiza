@@ -158,7 +158,7 @@ export const generateIcsCalendar = (params: {
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//AI HR Recruiter Agent//Calendar Service//EN',
+    'PRODID:-//Recruiza//Calendar Service//EN',
     'CALSCALE:GREGORIAN',
     `METHOD:${method}`,
     'BEGIN:VEVENT',
@@ -171,7 +171,7 @@ export const generateIcsCalendar = (params: {
     `SUMMARY:${escapeIcsText(params.title)}`,
     `DESCRIPTION:${escapeIcsText(params.description)}`,
     ...(params.location ? [`LOCATION:${escapeIcsText(params.location)}`] : []),
-    `ORGANIZER;CN=AI HR Recruiter:mailto:${config.smtp.from.replace(/.*<([^>]+)>.*/, '$1')}`,
+    `ORGANIZER;CN=Recruiza:mailto:${config.smtp.from.replace(/.*<([^>]+)>.*/, '$1')}`,
     `ATTENDEE;CUTYPE=INDIVIDUAL;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE;CN=${escapeIcsText(
       params.candidate.name
     )}:mailto:${params.candidate.email}`,
@@ -274,12 +274,12 @@ export const syncInterviewCalendarEvents = async (
     ...(candidate.portfolioUrl ? [`Portfolio: ${candidate.portfolioUrl}`] : []),
     ...(candidate.linkedinUrl ? [`LinkedIn: ${candidate.linkedinUrl}`] : []),
     '',
-    'Scheduled via AI HR Recruiter Agent',
+    'Scheduled via Recruiza',
   ].join('\n');
 
   const uid =
     interview.calendarIcsUid ||
-    `interview-${interview.id}-${Date.now()}@ai-hr-recruiter.com`;
+    `interview-${interview.id}-${Date.now()}@recruiza.com`;
 
   const slug = (jobPost.title || 'interview')
     .toLowerCase()

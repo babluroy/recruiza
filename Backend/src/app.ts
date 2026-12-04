@@ -57,7 +57,7 @@ app.use(express.urlencoded({ extended: true }));
 // Testing route
 app.get('/', (_req, res) => {
   res.json({
-    message: 'Welcome to AI HR Recruiter',
+    message: 'Welcome to Recruiza',
     status: 'online',
     docs: '/api/health',
   });

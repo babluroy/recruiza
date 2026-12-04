@@ -10,6 +10,8 @@ import {
   ShieldCheckIcon,
 } from "./PhosphorIcons";
 
+const FORMSPREE_ENDPOINT = "https://formspree.io/f/mnpvayap";
+
 const ENTERPRISE_HIGHLIGHTS = [
   "Dedicated single-tenant or private cloud hosting",
   "Managed updates, backups, and queue scaling",
@@ -36,7 +38,7 @@ export function EnterpriseHostedSection() {
     hiringVolume: string;
   } | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError(null);
 
@@ -71,15 +73,59 @@ export function EnterpriseHostedSection() {
     }
 
     setSubmitting(true);
-    window.setTimeout(() => {
-      setSubmitting(false);
+    try {
+      const response = await fetch(FORMSPREE_ENDPOINT, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          name: trimmedName,
+          email: trimmedEmail,
+          company: trimmedCompany,
+          hiringVolume,
+          requirements: trimmedRequirements,
+        }),
+      });
+
+      if (!response.ok) {
+        let errorMessage = "Unable to submit your inquiry right now. Please try again.";
+        try {
+          const data = (await response.json()) as {
+            error?: string;
+            errors?: Array<{ message?: string }>;
+          };
+          if (data.errors?.length) {
+            const messages = data.errors
+              .map((item) => item.message)
+              .filter((msg): msg is string => Boolean(msg));
+            if (messages.length > 0) {
+              errorMessage = messages.join(" ");
+            }
+          } else if (data.error) {
+            errorMessage = data.error;
+          }
+        } catch {
+          // Fallback to generic error message if response is not JSON.
+        }
+        setError(errorMessage);
+        return;
+      }
+
       setSubmittedData({
         name: trimmedName,
         email: trimmedEmail,
         company: trimmedCompany,
         hiringVolume,
       });
-    }, 600);
+    } catch {
+      setError(
+        "Network error while sending your inquiry. Please check your connection and try again."
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleReset = () => {
@@ -168,7 +214,13 @@ export function EnterpriseHostedSection() {
                   </button>
                 </AnimatedTabPanel>
               ) : (
-                <form onSubmit={handleSubmit} noValidate className="space-y-4">
+                <form
+                  action={FORMSPREE_ENDPOINT}
+                  method="POST"
+                  onSubmit={handleSubmit}
+                  noValidate
+                  className="space-y-4"
+                >
                   <div className="space-y-1">
                     <h3 className="title-2 text-foreground">Request hosted enterprise plan</h3>
                     <p className="caption-2 text-muted-foreground">
@@ -192,6 +244,7 @@ export function EnterpriseHostedSection() {
                       </label>
                       <input
                         id="enterprise-name"
+                        name="name"
                         type="text"
                         required
                         value={name}
@@ -207,6 +260,7 @@ export function EnterpriseHostedSection() {
                       </label>
                       <input
                         id="enterprise-email"
+                        name="email"
                         type="email"
                         required
                         value={email}
@@ -224,6 +278,7 @@ export function EnterpriseHostedSection() {
                       </label>
                       <input
                         id="enterprise-company"
+                        name="company"
                         type="text"
                         required
                         value={company}
@@ -240,6 +295,7 @@ export function EnterpriseHostedSection() {
                       <div className="relative">
                         <select
                           id="enterprise-volume"
+                          name="hiringVolume"
                           required
                           value={hiringVolume}
                           onChange={(e) => setHiringVolume(e.target.value)}
@@ -270,6 +326,7 @@ export function EnterpriseHostedSection() {
                     </label>
                     <textarea
                       id="enterprise-requirements"
+                      name="requirements"
                       required
                       rows={3}
                       value={requirements}

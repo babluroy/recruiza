@@ -78,7 +78,7 @@ export const DOC_PAGES: DocPage[] = [
     icon: "terminal",
     badge: "Recommended",
     summary:
-      "Boot the entire RecruitAI stack — PostgreSQL, Redis, Express Backend, LangGraph AI Service, and React Frontend — with a single Docker Compose command.",
+      "Boot the entire Recruiza stack — PostgreSQL, Redis, Express Backend, LangGraph AI Service, and React Frontend — with a single Docker Compose command.",
     keywords: ["docker", "compose", "install", "quickstart", "setup", "start", "troubleshooting"],
     blocks: [
       {
@@ -118,7 +118,7 @@ export const DOC_PAGES: DocPage[] = [
         type: "callout",
         tone: "warning",
         title: "Quote values containing spaces",
-        text: 'If an environment value contains spaces or angle brackets (for example SMTP_FROM), wrap the entire value in double quotes: SMTP_FROM="RecruitAI <noreply@example.com>".',
+        text: 'If an environment value contains spaces or angle brackets (for example SMTP_FROM), wrap the entire value in double quotes: SMTP_FROM="Recruiza <noreply@example.com>".',
       },
       {
         type: "heading",
@@ -187,18 +187,18 @@ docker compose down -v`,
   },
   {
     slug: "introduction",
-    title: "Introduction to RecruitAI",
+    title: "Introduction to Recruiza",
     shortTitle: "Introduction",
     group: "Getting Started",
     icon: "book",
     badge: "Open Source",
     summary:
       "An open-source, self-hostable AI recruitment platform covering shareable job links, automated resume screening, multi-round ATS pipelines, and conflict-free interview scheduling.",
-    keywords: ["overview", "open source", "ats", "self host", "recruitai", "features"],
+    keywords: ["overview", "open source", "ats", "self host", "recruiza", "features"],
     blocks: [
       {
         type: "paragraph",
-        text: "RecruitAI is built as a modular multi-service platform designed for hiring teams, agencies, and contributors who want full control over their recruitment workflow and candidate data. You can run the entire stack locally or on your own infrastructure with Docker Compose.",
+        text: "Recruiza is built as a modular multi-service platform designed for hiring teams, agencies, and contributors who want full control over their recruitment workflow and candidate data. You can run the entire stack locally or on your own infrastructure with Docker Compose.",
       },
       {
         type: "heading",
@@ -245,7 +245,7 @@ docker compose down -v`,
       },
       {
         type: "paragraph",
-        text: "RecruitAI never hides applicants behind opaque black-box rejections. Every candidate remains visible in your ATS board and list views alongside their structured fit score, extracted skills, and screening notes. Recruiters and hiring managers retain full override authority at every stage.",
+        text: "Recruiza never hides applicants behind opaque black-box rejections. Every candidate remains visible in your ATS board and list views alongside their structured fit score, extracted skills, and screening notes. Recruiters and hiring managers retain full override authority at every stage.",
       },
       {
         type: "callout",
@@ -554,7 +554,7 @@ npm run dev`,
     blocks: [
       {
         type: "paragraph",
-        text: "When a candidate submits an application, RecruitAI offloads resume parsing and evaluation to the Python AI service so public submission requests stay fast and resilient.",
+        text: "When a candidate submits an application, Recruiza offloads resume parsing and evaluation to the Python AI service so public submission requests stay fast and resilient.",
       },
       {
         type: "heading",
@@ -623,7 +623,7 @@ npm run dev`,
     blocks: [
       {
         type: "paragraph",
-        text: "RecruitAI eliminates back-and-forth scheduling emails by capturing candidate time preferences up front and matching them against live interviewer availability.",
+        text: "Recruiza eliminates back-and-forth scheduling emails by capturing candidate time preferences up front and matching them against live interviewer availability.",
       },
       {
         type: "heading",

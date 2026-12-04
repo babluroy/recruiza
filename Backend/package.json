@@ -1,7 +1,7 @@
 {
-  "name": "ai-hr-recruiter-backend",
+  "name": "recruiza-backend",
   "version": "1.0.0",
-  "description": "Backend service for AI HR Recruiter Agent",
+  "description": "Backend service for Recruiza",
   "main": "dist/server.js",
   "scripts": {
     "build": "rimraf dist && tsc",

@@ -1,4 +1,4 @@
-# 🚀 AI HR Recruiter Agent - Backend Service
+# 🚀 Recruiza - Backend Service
 
 A high-performance Node.js backend built with **TypeScript**, **Express**, **Drizzle ORM**, **PostgreSQL**, **BullMQ & Redis**, **Supabase Storage**, **JWT Authentication**, **OAuth 2.0 (Google & Outlook / Microsoft)**, and **Calendar Integrations (Google Meet & Microsoft Teams)**.
 
@@ -276,7 +276,7 @@ SMTP_PORT=465
 SMTP_SECURE=true
 SMTP_USER=your_email@gmail.com
 SMTP_PASS=your_16_character_google_app_password
-SMTP_FROM="AI HR Recruiter" <your_email@gmail.com>
+SMTP_FROM="Recruiza <your_email@gmail.com>"
 
 # Bull Board Dashboard Security
 BULL_BOARD_USERNAME=admin

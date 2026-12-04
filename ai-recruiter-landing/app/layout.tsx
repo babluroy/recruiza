@@ -16,10 +16,11 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "RecruitAI | AI Recruitment Platform & Automated Interview Scheduling",
+  title: "Recruiza | AI Recruitment Platform & Automated Interview Scheduling",
   description:
     "Automate PDF resume screening, generate shareable job application links, manage multi round ATS pipelines, and auto schedule candidate interviews in one workspace.",
   keywords: [
+    "Recruiza",
     "AI HR recruiter",
     "AI recruitment platform",
     "automated resume screening",
@@ -31,14 +32,14 @@ export const metadata: Metadata = {
   ],
   openGraph: {
     type: "website",
-    siteName: "RecruitAI",
-    title: "RecruitAI | AI Recruitment Platform & Automated Interview Scheduling",
+    siteName: "Recruiza",
+    title: "Recruiza | AI Recruitment Platform & Automated Interview Scheduling",
     description:
       "Screen resumes automatically, share instant job application links, and schedule qualified candidates without manual back and forth.",
   },
   twitter: {
     card: "summary_large_image",
-    title: "RecruitAI | AI Recruitment Platform & Automated Interview Scheduling",
+    title: "Recruiza | AI Recruitment Platform & Automated Interview Scheduling",
     description:
       "Screen resumes automatically, share instant job application links, and schedule qualified candidates without manual back and forth.",
   },

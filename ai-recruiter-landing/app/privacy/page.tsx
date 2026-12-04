@@ -7,9 +7,9 @@ import { ArrowRightIcon } from "@/components/PhosphorIcons";
 import { HeroEntrance } from "@/components/MotionPrimitives";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy | RecruitAI",
+  title: "Privacy Policy | Recruiza",
   description:
-    "How RecruitAI handles organization workspaces, candidate applications, resumes, and interview scheduling records.",
+    "How Recruiza handles organization workspaces, candidate applications, resumes, and interview scheduling records.",
 };
 
 export default function PrivacyPage() {
@@ -30,7 +30,7 @@ export default function PrivacyPage() {
           <section className="space-y-2">
             <h2 className="heading-6 text-foreground">1. Workspace and candidate data</h2>
             <p className="body-6 text-muted-foreground">
-              RecruitAI stores organization profiles, job postings, candidate applications,
+              Recruiza stores organization profiles, job postings, candidate applications,
               screening summaries, and interview schedules within isolated tenant workspaces.
               Access to candidate details and uploaded resumes is restricted to authorized
               organization members based on assigned workspace roles.
@@ -61,7 +61,7 @@ export default function PrivacyPage() {
               href="/"
               className="group inline-flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 button-sm text-foreground hover:bg-muted active:scale-[0.98] motion-weighted transition-[background-color,transform] duration-300"
             >
-              <span>Back to RecruitAI home</span>
+              <span>Back to Recruiza home</span>
               <ArrowRightIcon className="w-3.5 h-3.5 motion-weighted transition-transform duration-300 group-hover:translate-x-0.5" />
             </Link>
           </div>

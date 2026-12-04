@@ -23,7 +23,7 @@ export default function NotFound() {
             <p className="font-mono caption-3 text-primary">404</p>
             <h1 className="heading-4 text-foreground">Page not found</h1>
             <p className="body-6 text-muted-foreground">
-              The route you requested does not exist on RecruitAI. Return to the main
+              The route you requested does not exist on Recruiza. Return to the main
               platform overview or explore the documentation.
             </p>
           </div>

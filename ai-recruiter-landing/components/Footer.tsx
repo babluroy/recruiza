@@ -14,7 +14,7 @@ export function Footer() {
               <RobotIcon className="w-4 h-4" />
             </span>
             <div>
-              <p className="title-4 text-foreground">RecruitAI</p>
+              <p className="title-4 text-foreground">Recruiza</p>
               <p className="caption-5 text-muted-foreground">
                 Automated resume screening, shareable job links, and interview scheduling
               </p>
@@ -68,7 +68,7 @@ export function Footer() {
         </div>
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 caption-5 text-muted-foreground">
-          <p>RecruitAI Talent Platform. All rights reserved.</p>
+          <p>Recruiza Talent Platform. All rights reserved.</p>
           <p>Structured recruitment workflows with human in the loop decision control.</p>
         </div>
       </div>

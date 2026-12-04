@@ -6,7 +6,7 @@ import { DOC_PAGES } from "@/lib/docsData";
 const defaultDoc = DOC_PAGES[0];
 
 export const metadata: Metadata = {
-  title: `${defaultDoc.title} | Docs | RecruitAI`,
+  title: `${defaultDoc.title} | Docs | Recruiza`,
   description: defaultDoc.summary,
 };
 

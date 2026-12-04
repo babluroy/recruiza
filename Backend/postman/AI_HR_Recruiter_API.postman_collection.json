@@ -1,8 +1,8 @@
 {
   "info": {
     "_postman_id": "ai-hr-recruiter-api-collection",
-    "name": "AI HR Recruiter Agent API",
-    "description": "Comprehensive Postman collection for AI HR Recruiter Agent API with multi-tenant SaaS isolation, automated environment variable persistence, OAuth flows, Organization Management, Profiles, Job Posts, Resume Screening, Interview Scheduling, and Tenant Security Verifications.",
+    "name": "Recruiza API",
+    "description": "Comprehensive Postman collection for Recruiza API with multi-tenant SaaS isolation, automated environment variable persistence, OAuth flows, Organization Management, Profiles, Job Posts, Resume Screening, Interview Scheduling, and Tenant Security Verifications.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {

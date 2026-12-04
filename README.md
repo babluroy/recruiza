@@ -1,4 +1,4 @@
-# AI HR Recruiter Platform
+# Recruiza Platform
 
 An autonomous AI-powered recruitment, resume screening, candidate ranking, and interview scheduling platform.
 
@@ -70,7 +70,7 @@ cp .env.example .env
 
 Update `.env` with your keys as needed (`JWT_SECRET`, `INTERNAL_API_KEY`, `OPENAI_API_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, Google/Outlook OAuth, SMTP).
 
-> **Note:** `.env` is ignored by both `.gitignore` and `.dockerignore`. Secrets are injected into containers at runtime and are never baked into Docker images. If a value contains spaces or special characters (like `SMTP_FROM`), wrap the entire value in double quotes: `SMTP_FROM="AI HR Recruiter <you@example.com>"`.
+> **Note:** `.env` is ignored by both `.gitignore` and `.dockerignore`. Secrets are injected into containers at runtime and are never baked into Docker images. If a value contains spaces or special characters (like `SMTP_FROM`), wrap the entire value in double quotes: `SMTP_FROM="Recruiza <you@example.com>"`.
 
 ### 2. Build & Start All Containers
 Build the images and start the entire stack in detached mode:

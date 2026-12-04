@@ -34,7 +34,7 @@ export const config = {
     secure: process.env.SMTP_SECURE === 'true',
     user: (process.env.SMTP_USER || '').trim(),
     pass: (process.env.SMTP_PASS || '').trim(),
-    from: process.env.SMTP_FROM || process.env.SMTP_USER || 'no-reply@ai-hr-recruiter.local',
+    from: process.env.SMTP_FROM || process.env.SMTP_USER || 'no-reply@recruiza.local',
   },
   resendApiKey: process.env.RESEND_API_KEY || '',
   bullBoard: {

@@ -1,2 +1,2 @@
-"""AI HR Recruiter AI Service package."""
+"""Recruiza AI Service package."""
 __version__ = "0.1.0"
