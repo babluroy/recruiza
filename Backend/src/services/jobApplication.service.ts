@@ -686,7 +686,26 @@ export const updateJobApplication = async (
   if (input.portfolioUrl !== undefined) updateData.portfolioUrl = input.portfolioUrl;
   if (input.linkedinUrl !== undefined) updateData.linkedinUrl = input.linkedinUrl;
   if (input.preferredSlots !== undefined) updateData.preferredSlots = input.preferredSlots;
-  if (input.status !== undefined) updateData.status = input.status;
+  if (input.status !== undefined) {
+    updateData.status = input.status;
+    const activePipelineStatuses = new Set([
+      'applied',
+      'screening',
+      'ai_in_progress',
+      'manual_review_needed',
+      'interviewing',
+      'ai_accepted',
+      'in_review',
+    ]);
+    if (activePipelineStatuses.has(input.status)) {
+      updateData.decidedAt = null;
+      updateData.decidedBy = null;
+      updateData.finalDecisionNotes = null;
+      if (input.rejectedAtRound === undefined) {
+        updateData.rejectedAtRound = null;
+      }
+    }
+  }
   if (input.currentRoundNumber !== undefined) updateData.currentRoundNumber = input.currentRoundNumber;
   if (input.rejectedAtRound !== undefined) updateData.rejectedAtRound = input.rejectedAtRound;
   if (input.aiMatchScore !== undefined) updateData.aiMatchScore = input.aiMatchScore;

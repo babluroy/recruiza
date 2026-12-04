@@ -47,7 +47,12 @@ const isDecided = (app: JobApplication) =>
   Boolean(app.decidedAt);
 
 const isDecisionPending = (app: JobApplication) =>
-  !isDecided(app) && (Boolean(app.allRoundsPassed) || app.status === 'in_review');
+  !isDecided(app) &&
+  (app.status === 'in_review' ||
+    (Boolean(app.allRoundsPassed) &&
+      !['applied', 'screening', 'ai_in_progress', 'manual_review_needed', 'interviewing', 'ai_accepted'].includes(
+        app.status
+      )));
 
 const PIPELINE_COLUMNS: PipelineColumn[] = [
   {
@@ -203,6 +208,46 @@ export const ApplicationPipelinePage: React.FC = () => {
       setPagination(null);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleCandidateUpdated = (updatedCandidate?: JobApplication) => {
+    if (!updatedCandidate) {
+      fetchApplications();
+      return;
+    }
+
+    if (pendingOnly || (selectedStage !== 'all' && selectedStage !== 'decided')) {
+      fetchApplications();
+      return;
+    }
+
+    const nextApps = applications.some((app) => app.id === updatedCandidate.id)
+      ? applications.map((app) =>
+          app.id === updatedCandidate.id ? { ...app, ...updatedCandidate } : app
+        )
+      : [updatedCandidate, ...applications];
+
+    setApplications(nextApps);
+
+    if (viewMode === 'board') {
+      const mergedCandidate =
+        nextApps.find((app) => app.id === updatedCandidate.id) || updatedCandidate;
+      const targetColumn = PIPELINE_COLUMNS.find((col) => col.filter(mergedCandidate));
+      if (targetColumn) {
+        const targetColumnApps = nextApps.filter((app) => targetColumn.filter(app));
+        const targetIndex = targetColumnApps.findIndex((app) => app.id === mergedCandidate.id);
+        if (targetIndex >= 0) {
+          setColumnVisibleCounts((prev) => {
+            const currentLimit = prev[targetColumn.id] || INITIAL_COLUMN_LIMIT;
+            if (targetIndex < currentLimit) return prev;
+            return {
+              ...prev,
+              [targetColumn.id]: targetIndex + 1,
+            };
+          });
+        }
+      }
     }
   };
 
@@ -1049,7 +1094,7 @@ export const ApplicationPipelinePage: React.FC = () => {
         applicationId={selectedCandidateId}
         open={!!selectedCandidateId}
         onOpenChange={(open) => !open && setSelectedCandidateId(null)}
-        onUpdated={fetchApplications}
+        onUpdated={handleCandidateUpdated}
         initialTab={candidateModalTab}
       />
 

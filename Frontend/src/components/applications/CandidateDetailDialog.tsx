@@ -53,7 +53,7 @@ interface CandidateDetailDialogProps {
   applicationId: number | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onUpdated?: () => void;
+  onUpdated?: (updatedCandidate?: JobApplication) => void;
   initialTab?: 'profile' | 'rounds' | 'decision';
 }
 
@@ -180,10 +180,11 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
     return candidate.currentRoundNumber || 1;
   }, [candidate, rounds]);
 
-  const fetchApplicationDetails = async (id: number) => {
+  const fetchApplicationDetails = async (id: number): Promise<JobApplication | null> => {
     try {
       setLoading(true);
       setError(null);
+      let loadedApp: JobApplication | null = null;
       const [appRes, roundsRes, intRes] = await Promise.allSettled([
         applicationApi.getById(id),
         applicationApi.getRounds(id),
@@ -193,6 +194,7 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
       if (appRes.status === 'fulfilled') {
         const raw = appRes.value.data as any;
         const appData = raw?.data || raw;
+        loadedApp = appData;
         setCandidate(appData);
         // Pre-fill edit fields
         setEditName(appData.name || '');
@@ -228,9 +230,11 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
       if (intRes.status === 'fulfilled') {
         setInterviewers(extractArray<Interviewer>(intRes.value.data, 'interviewers'));
       }
+      return loadedApp;
     } catch (err: any) {
       console.error('Error fetching candidate details', err);
       setError(err.message || 'Failed to load candidate');
+      return null;
     } finally {
       setLoading(false);
     }
@@ -296,10 +300,11 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
         portfolioUrl: editPortfolio.trim() || undefined,
       });
 
-      const updated = (res.data as any) || res;
-      setCandidate(updated);
+      const updated = (res.data as any)?.data || (res.data as any) || res;
+      const mergedUpdated = { ...candidate, ...updated };
+      setCandidate(mergedUpdated);
       setIsEditingProfile(false);
-      onUpdated?.();
+      onUpdated?.(mergedUpdated);
     } catch (err: any) {
       console.error('Failed to update candidate', err);
       setError(err.response?.data?.message || err.message || 'Failed to update candidate profile');
@@ -316,8 +321,8 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
       setError(null);
       setSuccessMessage(null);
       await applicationApi.updateStatus(candidate.id, newStatus);
-      await fetchApplicationDetails(candidate.id);
-      onUpdated?.();
+      const updatedApp = await fetchApplicationDetails(candidate.id);
+      onUpdated?.(updatedApp ?? undefined);
       setSuccessMessage(`Status updated to ${newStatus.replace(/_/g, ' ')}.`);
       setTimeout(() => setSuccessMessage(null), 3000);
     } catch (err: any) {
@@ -350,8 +355,8 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
       setNewRoundName('');
       setNewScheduledAt('');
       setNewRoundStatus('scheduled');
-      await fetchApplicationDetails(candidate.id);
-      onUpdated?.();
+      const updatedApp = await fetchApplicationDetails(candidate.id);
+      onUpdated?.(updatedApp ?? undefined);
     } catch (err: any) {
       console.error('Failed to add round', err);
       setError(err.response?.data?.message || err.message || 'Failed to add interview round');
@@ -387,8 +392,8 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
       });
 
       setReschedulingRound(null);
-      await fetchApplicationDetails(candidate.id);
-      onUpdated?.();
+      const updatedApp = await fetchApplicationDetails(candidate.id);
+      onUpdated?.(updatedApp ?? undefined);
     } catch (err: any) {
       console.error('Failed to reschedule round', err);
       setError(err.response?.data?.message || err.message || 'Failed to reschedule interview round');
@@ -441,8 +446,8 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
       });
 
       setScoringRound(null);
-      await fetchApplicationDetails(candidate.id);
-      onUpdated?.();
+      const updatedApp = await fetchApplicationDetails(candidate.id);
+      onUpdated?.(updatedApp ?? undefined);
     } catch (err: any) {
       console.error('Failed to update round score', err);
       setError(err.response?.data?.message || err.message || 'Failed to update interview evaluation');
@@ -458,8 +463,8 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
       setDeletingRoundId(roundToDeleteId);
       await applicationApi.deleteRound(candidate.id, roundToDeleteId);
       setRoundToDeleteId(null);
-      await fetchApplicationDetails(candidate.id);
-      onUpdated?.();
+      const updatedApp = await fetchApplicationDetails(candidate.id);
+      onUpdated?.(updatedApp ?? undefined);
     } catch (err: any) {
       console.error('Failed to delete round', err);
       setError(err.response?.data?.message || err.message || 'Failed to delete interview round');
@@ -475,13 +480,17 @@ export const CandidateDetailDialog: React.FC<CandidateDetailDialogProps> = ({
       setSubmittingDecision(true);
       setError(null);
       setSuccessMessage(null);
-      await applicationApi.finalizeDecision(candidate.id, {
+      const res = await applicationApi.finalizeDecision(candidate.id, {
         decision,
         notes: decisionNotes.trim() || undefined,
       });
+      const resData = (res.data as any)?.data || (res.data as any);
+      const finalizedApp = resData?.application
+        ? { ...candidate, ...resData.application }
+        : undefined;
 
       setDecisionNotes('');
-      onUpdated?.();
+      onUpdated?.(finalizedApp);
       onOpenChange(false);
     } catch (err: any) {
       console.error('Failed to finalize decision', err);
