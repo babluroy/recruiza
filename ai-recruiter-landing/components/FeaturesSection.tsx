@@ -24,9 +24,9 @@ const FEATURES = [
   },
   {
     icon: CalendarCheckIcon,
-    title: "Availability matched booking",
+    title: "Availability matched schedule",
     description:
-      "Applicants choose preferred windows while applying, and qualified candidates book directly into open interviewer slots.",
+      "Applicants choose preferred windows while applying, and qualified candidates schedule directly into open interviewer slots.",
   },
   {
     icon: KanbanIcon,

@@ -78,7 +78,7 @@ export function Footer() {
               href="/terms"
               className="caption-1 text-muted-foreground hover:text-foreground motion-weighted transition-colors duration-300"
             >
-              Terms of Service
+              Terms of Use
             </Link>
           </nav>
         </div>

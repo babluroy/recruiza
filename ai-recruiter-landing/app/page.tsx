@@ -43,7 +43,7 @@ export default function Home() {
               <HeroEntrance delayMs={120}>
                 <p className="body-3 text-muted-foreground max-w-[680px]">
                   One platform from job creation to AI screening and interview scheduling. Publish
-                  a role link, auto score incoming resumes on apply, and book qualified candidates.
+                  a role link, auto score incoming resumes on apply.
                 </p>
               </HeroEntrance>
 
