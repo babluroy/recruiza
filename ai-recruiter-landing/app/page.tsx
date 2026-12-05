@@ -58,10 +58,10 @@ export default function Home() {
                   </a>
 
                   <a
-                    href="#features"
+                    href="#architecture"
                     className="inline-flex items-center justify-center rounded-lg border border-border bg-card text-foreground px-3 py-2 button-md hover:bg-muted hover:-translate-y-0.5 active:scale-[0.98] motion-weighted transition-[background-color,transform] duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
                   >
-                    Explore features
+                    Architecture
                   </a>
 
                   <a

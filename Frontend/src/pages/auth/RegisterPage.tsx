@@ -127,7 +127,7 @@ export const RegisterPage: React.FC = () => {
         </Button>
       </form>
 
-      <div className="text-center text-xs text-muted-foreground pt-1 border-t border-border/60">
+      <div className="text-center text-xs text-muted-foreground pt-4 border-t border-border/60">
         Already have an account?{' '}
         <Link to="/login" className="text-primary font-medium hover:underline">
           Sign in

@@ -144,7 +144,7 @@ export const LoginPage: React.FC = () => {
         </Button>
       </div>
 
-      <div className="text-center text-xs text-muted-foreground pt-1 border-t border-border/60">
+      <div className="text-center text-xs text-muted-foreground pt-4 border-t border-border/60">
         Don't have an account?{' '}
         <Link to="/register" className="text-primary font-medium hover:underline">
           Create organization
