@@ -91,11 +91,10 @@ export function Navbar() {
                   key={item.id}
                   href={item.href}
                   aria-current={isActive ? "page" : undefined}
-                  className={`px-3 py-2 rounded-lg title-4 motion-weighted transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                    isActive
+                  className={`px-3 py-2 rounded-lg title-4 motion-weighted transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${isActive
                       ? "bg-secondary text-foreground"
                       : "text-muted-foreground hover:text-foreground hover:bg-muted"
-                  }`}
+                    }`}
                 >
                   {item.label}
                 </Link>
@@ -142,7 +141,7 @@ export function Navbar() {
               className="group hidden sm:inline-flex items-center gap-2 rounded-lg bg-primary text-primary-foreground px-3 py-2 button-sm hover:opacity-95 active:scale-[0.98] motion-weighted transition-[opacity,transform] duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
             >
               <span>Get started</span>
-              <ArrowRightIcon className="w-3.5 h-3.5 motion-weighted transition-transform duration-300 group-hover:translate-x-0.5" />
+              <ArrowRightIcon className="w-3.5 h -3.5 motion-weighted transition-transform duration-300 group-hover:translate-x-0.5" />
             </a>
 
             <button
@@ -153,14 +152,12 @@ export function Navbar() {
               className="md:hidden w-8 h-8 rounded-lg flex flex-col items-center justify-center gap-1.5 text-foreground hover:bg-muted motion-weighted transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
             >
               <span
-                className={`block w-4 h-0.5 bg-current rounded-full motion-weighted transition-transform duration-300 ${
-                  mobileOpen ? "translate-y-1 rotate-45" : ""
-                }`}
+                className={`block w-4 h-0.5 bg-current rounded-full motion-weighted transition-transform duration-300 ${mobileOpen ? "translate-y-1 rotate-45" : ""
+                  }`}
               />
               <span
-                className={`block w-4 h-0.5 bg-current rounded-full motion-weighted transition-transform duration-300 ${
-                  mobileOpen ? "-translate-y-1 -rotate-45" : ""
-                }`}
+                className={`block w-4 h-0.5 bg-current rounded-full motion-weighted transition-transform duration-300 ${mobileOpen ? "-translate-y-1 -rotate-45" : ""
+                  }`}
               />
             </button>
           </div>
@@ -170,11 +167,10 @@ export function Navbar() {
       {/* Full height mobile drawer */}
       <div
         aria-hidden={!mobileOpen}
-        className={`fixed inset-0 z-30 md:hidden bg-background/95 backdrop-blur-xl motion-weighted transition-opacity duration-500 ${
-          mobileOpen
+        className={`fixed inset-0 z-30 md:hidden bg-background/95 backdrop-blur-xl motion-weighted transition-opacity duration-500 ${mobileOpen
             ? "opacity-100 pointer-events-auto"
             : "opacity-0 pointer-events-none"
-        }`}
+          }`}
       >
         <div className="h-full flex flex-col justify-between px-6 pt-24 pb-8">
           <div className="flex flex-col gap-3">
@@ -186,9 +182,8 @@ export function Navbar() {
                   href={item.href}
                   onClick={() => setMobileOpen(false)}
                   style={{ transitionDelay: mobileOpen ? `${delayMs}ms` : "0ms" }}
-                  className={`py-3 px-4 rounded-xl border border-border bg-card heading-6 text-foreground motion-weighted transition-[opacity,transform] duration-500 ${
-                    mobileOpen ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6"
-                  }`}
+                  className={`py-3 px-4 rounded-xl border border-border bg-card heading-6 text-foreground motion-weighted transition-[opacity,transform] duration-500 ${mobileOpen ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6"
+                    }`}
                 >
                   {item.label}
                 </Link>
@@ -198,9 +193,8 @@ export function Navbar() {
 
           <div
             style={{ transitionDelay: mobileOpen ? "240ms" : "0ms" }}
-            className={`space-y-3 motion-weighted transition-[opacity,transform] duration-500 ${
-              mobileOpen ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6"
-            }`}
+            className={`space-y-3 motion-weighted transition-[opacity,transform] duration-500 ${mobileOpen ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6"
+              }`}
           >
             <a
               href={GITHUB_REPO_URL}

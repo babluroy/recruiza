@@ -53,12 +53,13 @@ export default function PrivacyPage() {
           </section>
 
           <section className="space-y-2">
-            <h2 className="heading-6 text-foreground">3. Project website and browser storage</h2>
+            <h2 className="heading-6 text-foreground">3. Project website, analytics, and browser storage</h2>
             <p className="body-6 text-muted-foreground">
-              This project and documentation website does not use advertising or analytics tracking
-              cookies. It stores only your selected color theme preference (light, dark, or system)
-              in your browser&apos;s local storage so the interface keeps your preference across
-              visits.
+              This project and documentation website uses Google Analytics to measure aggregate
+              page traffic and understand how visitors use the site, which may set standard
+              analytics cookies in your browser. It also stores your selected color theme
+              preference (light, dark, or system) in your browser&apos;s local storage so the
+              interface keeps your preference across visits.
             </p>
           </section>
 
