@@ -14,8 +14,6 @@ class Settings(BaseSettings):
     # BullMQ / Redis configuration
     BULLMQ_HOST: str = "localhost"
     BULLMQ_PORT: int = 6379
-    REDIS_HOST: str = "localhost"
-    REDIS_PORT: int = 6379
     BULLMQ_APPLICATIONS_QUEUE: str = "screening-processing,process-screening"
     BULLMQ_CONCURRENCY: int = 5
     BULLMQ_WORKER_ENABLED: bool = True

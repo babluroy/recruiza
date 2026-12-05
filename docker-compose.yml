@@ -65,10 +65,6 @@ services:
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-http://localhost:5001/api/auth/google/callback}
-      OUTLOOK_CLIENT_ID: ${OUTLOOK_CLIENT_ID:-}
-      OUTLOOK_CLIENT_SECRET: ${OUTLOOK_CLIENT_SECRET:-}
-      OUTLOOK_REDIRECT_URI: ${OUTLOOK_REDIRECT_URI:-http://localhost:5001/api/auth/outlook/callback}
-      OUTLOOK_TENANT_ID: ${OUTLOOK_TENANT_ID:-common}
       SUPABASE_URL: ${SUPABASE_URL:-}
       SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:-}
       SMTP_HOST: ${SMTP_HOST:-}
@@ -77,7 +73,6 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASS: ${SMTP_PASS:-}
       SMTP_FROM: ${SMTP_FROM:-}
-      RESEND_API_KEY: ${RESEND_API_KEY:-}
     networks:
       - ai_hr_network
 
@@ -100,10 +95,6 @@ services:
       API_V1_STR: "/api/v1"
       ENVIRONMENT: production
       DEBUG: "False"
-      HOST: "0.0.0.0"
-      PORT: 8000
-      REDIS_HOST: redis
-      REDIS_PORT: 6379
       BULLMQ_HOST: redis
       BULLMQ_PORT: 6379
       BULLMQ_APPLICATIONS_QUEUE: "screening-processing,process-screening"
